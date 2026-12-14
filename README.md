@@ -107,3 +107,34 @@ The current renderer uses DOM elements and Shadow DOM. No JSX compilation is nee
 
 Only run trusted prototypes. Model code runs as your Node user, and views run as
 JavaScript in the browser. Use synthetic data. Exports contain the state and inputs.
+
+## Prepopulate the journey map
+
+```sh
+node cli.js atlas --project examples/pico
+node cli.js dev --project examples/pico
+node cli.js export pico-review.html --project examples/pico
+```
+
+The **Journeys** tab opens with a searchable list and step timeline. Selecting a journey jumps
+to its outcome. Select any step to play that checkpoint. View journey on map isolates its cards.
+Map → All branches fits the full tree. Click a heading to zoom to a checkpoint.
+
+HTML export builds this review automatically. Use `export file.html --raw` to skip expansion.
+For a local server, atlas adds the review to the project history, retaining forks and the current
+selection. Run it again after changing scenarios or adding your own branches. Use a copy if you
+want to keep local history separate. The review is a snapshot of the last exploration.
+
+Named paths are replayed from the root and checked against scenarios.json. Additional paths
+include uncovered leaf branches, including existing manual branches. They are not assertions.
+The explorer walks breadth-first, trying each action's input and optional examples array once
+per state, action ID and distinct JSON input. An optional model explorationKey(state) groups
+equivalent states. Pico groups by screen and distinguishes kitchens on menus and substitutions.
+The same action and input can therefore be skipped on other bags or addresses. Include explicit
+scenarios for important combinations. The view receives nextStep with the following action and
+input when available in a selected path. This can prefill controls without changing state.
+
+The default budget is 150 extra attempts, adjustable with `atlas 300` up to 500. Named paths
+are always replayed. A pending count covers known attempts left in the queue, excluding unknown
+descendants. The coverage summary reports rejected attempts and grouping. Free text, unbounded
+loops and unprovided inputs are outside this finite review.

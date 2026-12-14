@@ -83,7 +83,7 @@ function map(h){
     <circle cx="155" cy="50" r="12" stroke="white" stroke-width="3" fill="#e13d1b"/><path d="M151 44L161 50 151 56Z" fill="white"/></svg>`
   return box
 }
-export function render({state:s,h,button,act,actions}){
+export function render({state:s,h,button,act,actions,nextStep}){
   const el=(tag,...kids)=>h(tag,{},...kids)
   const div=(cls,...kids)=>h('div',{class:cls},...kids.map(k=>cls==='row'&&typeof k==='string'?el('span',k):k))
   const tag=(text,good=false)=>h('span',{class:good?'tag good':'tag'},text)
@@ -127,11 +127,12 @@ export function render({state:s,h,button,act,actions}){
       bill(),b('checkout'),ghost('menu','Add more items')):
       frame(title('Your bag is empty'),p('Pick something else from '+s.shop.name+' or try another kitchen.'),b('menu'),ghost('home'))
     case 'checkout':{
+      const draft=nextStep?.action==='pay'?nextStep.input:s
       const select=(options,value)=>el('select',Object.entries(options).map(([k,label])=>h('option',{value:k,selected:k===value},label)))
-      const address=select({Home:'Home · 18 Willow St',Work:'Work · 9 Market Sq',Beach:'Beach · 48 Coast Rd'},s.address)
-      const card=select(cards,s.card)
-      const code=h('input',{value:s.code,placeholder:'Try PICO5',maxlength:16,autocomplete:'off'})
-      const cost=div('',bill())
+      const address=select({Home:'Home · 18 Willow St',Work:'Work · 9 Market Sq',Beach:'Beach · 48 Coast Rd'},draft.address)
+      const card=select(cards,draft.card)
+      const code=h('input',{value:draft.code,placeholder:'Try PICO5',maxlength:16,autocomplete:'off'})
+      const cost=div('',bill(draft.code.trim().toUpperCase()==='PICO5'))
       const pay=h('button',{onclick:()=>act('pay',{address:address.value,card:card.value,code:code.value})},'Place order')
       code.oninput=()=>cost.replaceChildren(bill(code.value.trim().toUpperCase()==='PICO5'))
       return frame(title('Checkout'),el('label','Deliver to',address),el('label','Payment',card),

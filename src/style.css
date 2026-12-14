@@ -47,3 +47,61 @@ header{padding:0 12px;gap:10px}.brand{font-size:0;gap:0}#name{max-width:26vw}.sl
 footer{bottom:14px;left:12px;right:12px}#status{font-size:0;gap:0}#status:before{display:none}
 }
 @media(max-width:560px){#name,#status{display:none}nav{left:44%}.end{gap:4px}#help{margin-left:auto}}
+[hidden]{display:none!important}
+#review{display:grid;grid-template-columns:clamp(265px,24vw,350px) minmax(250px,1fr) minmax(410px,43%);height:calc(100dvh - 68px);background:white}
+#directory,#timeline{border-right:1px solid var(--line);min-height:0;min-width:0}
+#directory{display:flex;flex-direction:column}
+.intro{padding:22px 20px 14px;border-bottom:1px solid var(--line)}
+#review h2{font-size:22px;letter-spacing:-.8px;margin:0 0 6px}
+#stats,#counter,#progress,.journeyRow small,.step small,.step code{color:#68738a;font-weight:400;font-size:13px;line-height:1.5}
+.intro input,.intro select{width:100%;border-radius:8px;border:1px solid #dce1ea;padding:10px;color:inherit;font:inherit;background:#fafbfc;margin-top:14px}
+.intro select{background:white;padding:7px;margin-top:8px}
+#journeyList{padding:8px 10px;overflow:auto;flex:1}
+.journeyRow,.step{display:flex;text-align:left;width:100%;padding:11px 10px;line-height:1.4;font-weight:500;gap:10px}
+.journeyRow small,.step code{margin-left:auto;font-size:12px}
+.badge,.number{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;font-size:12px;font-weight:bold}
+.checked{background:#e2f6ed;color:#13704d}
+.additional{background:#eef0f8;color:#52648b}
+.current{background:#ebf0ff;color:#2851db;font-weight:600}
+details{padding:15px 17px;border-top:1px solid var(--line);font-size:12px;color:#53637f;line-height:1.55;max-height:40%;overflow:auto}
+summary{cursor:pointer}#failures{white-space:pre-wrap}
+#timeline{overflow:auto;padding:32px clamp(18px,2.5vw,44px)}
+#counter{font-size:12px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:10px}
+#journeyName{line-height:1.2;overflow-wrap:anywhere}
+#type{display:inline-block;border-radius:7px;padding:5px 9px;font-size:12px;margin-top:6px}
+#steps{margin:22px 0}
+.step{position:relative;border:1px solid transparent;min-height:73px;justify-content:flex-start;gap:14px;margin-bottom:6px;overflow-wrap:anywhere}
+.step.current{border-color:#bdcdff}
+.number{display:grid;background:white;color:#546078;border:1px solid #ced5e2;width:27px;height:27px}
+.current .number{background:var(--blue);color:white;border:none}
+.step:not(:last-child):after{content:'';position:absolute;left:23px;top:calc(50% + 14px);height:calc(50% - 2px);border-left:1px solid #cad2e3}
+.step:not(:first-child):before{content:'';position:absolute;left:23px;top:0;height:calc(50% - 13px);border-left:1px solid #cad2e3}
+.step b,.step small,#progress{display:block}.step b{font-size:15px}
+.step .payload{font-size:12px;margin-top:4px}
+#showMap{color:var(--blue);padding:10px}
+#preview{background:radial-gradient(#d4d9e6 1px,transparent 1px) 0 0/20px 20px #f6f8fc;display:flex;overflow:auto;padding:20px}
+.viewer{width:min(352px,100%);margin:auto}
+#controls{display:flex;align-items:center;text-align:center;justify-content:space-between;gap:10px;margin-bottom:15px}
+#controls button{border:1px solid var(--line);font-size:18px;padding:8px 12px}
+#controls button:disabled{opacity:.42;cursor:default}
+#screen{box-shadow:0 10px 30px #15295510}
+@media(max-width:1040px){#review{grid-template-columns:240px 1fr 388px}#name{max-width:14vw}}
+@media(max-width:900px){
+#review{display:flex;flex-direction:column;overflow:auto}
+#directory,#timeline,#preview{overflow:visible;flex:none}
+#directory{border-bottom:1px solid var(--line)}
+.intro{display:grid;grid-template-columns:1fr 116px;gap:6px;padding:12px}
+#stats{align-self:center;font-size:11px}.intro select,.intro input{margin:0;min-width:0}
+#journeyList{display:flex;flex:none;gap:6px;scroll-snap-type:x proximity}
+.journeyRow{width:205px;flex:none;border:1px solid var(--line);scroll-snap-align:start;font-size:12px;padding:8px}
+details{padding:6px 14px}#timeline{padding:12px 16px}#steps{display:flex;overflow:auto;margin:10px 0 0;gap:6px}
+.step{width:170px;flex:none;min-height:56px;padding:6px;gap:5px;border-color:var(--line)}
+.step b,.step small{font-size:12px}.step code,.step:before,.step:after,#counter,#type,#showMap{display:none!important}
+#review h2{font-size:17px;margin:0}#preview{padding:14px;flex-grow:1}
+}
+@media(max-width:660px){#name{display:none}nav button{padding:9px 7px;gap:4px}.end button{padding:7px}nav svg{display:none}}
+#scope{position:fixed;left:50%;transform:translateX(-50%);top:80px;padding:4px;display:flex;white-space:nowrap;background:white;border-radius:12px;box-shadow:0 2px 10px #22294316;border:1px solid var(--line);z-index:1}
+#scope button{font-size:13px}
+#scope button:disabled{opacity:.45;cursor:default}
+aside{z-index:2}
+@media(max-width:900px){#steps,#journeyList{position:relative}.step{scroll-snap-align:start}}

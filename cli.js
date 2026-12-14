@@ -4,6 +4,7 @@ import {resolve,join,extname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 import {createHash} from 'node:crypto'
+import {atlas} from './src/atlas.js'
 import {check} from './src/check.js'
 import {standalone} from './src/export.js'
 import {start,step,observe,explore,key} from './src/core.js'
@@ -22,7 +23,7 @@ const [cmd,arg,data]=args
 const print=x=>console.log(JSON.stringify(x,null,2))
 const help=`laguna init DIR
 laguna dev [--port 3000]
-laguna check | export FILE.html
+laguna check | atlas [MAX_ACTIONS] | export FILE.html [--raw]
 laguna inspect [ID] | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
 laguna explore [MAX_ACTIONS] | expect FIELD JSON [--from ID]
@@ -56,9 +57,23 @@ async function main(){
     const scenarios=JSON.parse(readFileSync(file('scenarios.json'),'utf8'))
     return print(check(spec,view,scenarios))
   }
+  async function expanded(limit){
+    const cases=existsSync(file('scenarios.json'))?JSON.parse(readFileSync(file('scenarios.json'),'utf8')):[]
+    const view=await import(pathToFileURL(file('view.js')))
+    return graph=>atlas(spec,view,cases,graph,limit)
+  }
+  if(cmd==='atlas'){
+    const expand=await expanded(Number(arg??150))
+    const {review,nodes}=update(expand)
+    const {routes,...report}=review
+    return print({...report,journeys:routes.length,checkpoints:nodes.length})
+  }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
-    writeFileSync(arg,standalone(root,project,read(),version),{flag:'wx'})
+    const g=read()
+    const output=args.includes('--raw')?g:(await expanded(g.review?.limit))(g)
+    if(output.review) print({journeys:output.review.routes.length,pending:output.review.pending,errors:output.review.errors})
+    writeFileSync(arg,standalone(root,project,output,version),{flag:'wx'})
     return console.log('Wrote '+arg)
   }
   if(cmd==='map') return print(read())

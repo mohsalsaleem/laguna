@@ -4,9 +4,24 @@
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#365ef5"/><path d="M6 16Q11 10 18 15T30 14M6 23Q11 17 18 22T30 21" fill="none" stroke="white" stroke-width="3.3"/></svg>Laguna</div><span class="slash">/</span><b id="name"></b>
-<nav><button id="map" class="on">Map</button><button id="play">Play</button></nav>
+<nav><button id="journeys" hidden>Journeys</button><button id="map" class="on">Map</button><button id="play">Play</button></nav>
 <div class="end"><button id="export">Export</button><button id="inspect">Inspect</button></div>
 </header>
+<main id="review" hidden>
+<section id="directory">
+<div class="intro"><h2>Journeys</h2><div id="stats"></div>
+<input id="search" type="search" placeholder="Search journeys or steps" aria-label="Search journeys or steps">
+<select id="filter" aria-label="Journey type"><option value="all">All journeys</option><option id="checks" value="checked"></option><option id="extras" value="additional"></option></select>
+</div>
+<div id="journeyList"></div>
+<details><summary id="coverage"></summary><p id="limits"></p><p id="failures"></p></details>
+</section>
+<section id="timeline"><div id="counter"></div><h2 id="journeyName"></h2><span id="type"></span>
+<div id="steps"></div><button id="showMap">View journey on map →</button></section>
+<section id="preview"><div class="viewer"><div id="controls"><button id="prev" aria-label="Previous step">←</button><div><b id="checkpoint"></b><small id="progress"></small></div><button id="next" aria-label="Next step">→</button></div>
+<div class="surface" id="screen"></div></div></section>
+</main>
+<div id="scope" hidden><button id="one">Selected journey</button><button id="all">All branches</button></div>
 <div id="stage"><div id="world"></div></div>
 <footer><span id="status"></span><div id="tools"><button id="minus" title="Zoom out">−</button><button id="percent" title="Actual size"></button><button id="plus" title="Zoom in">+</button><button id="fit" title="Fit map"></button></div><button id="help" aria-label="Help">?</button></footer>
 <aside hidden><button id="close" aria-label="Close">×</button><div id="details"></div></aside>

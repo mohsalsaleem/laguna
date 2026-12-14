@@ -44,7 +44,7 @@ Replace all starter content in the project, including the example checks. Keep t
 1. Write model.js first. Give each screen a descriptive title and only expose currently valid actions.
    Store consequential input, selections and simulated outcomes in plain JSON. Model success, errors
    and retry explicitly. Reuse the same data when retrying unless the user changes it.
-2. Seed a compact journey with a shared decision point and distinct playable outcomes. Use
+2. Seed a compact starting journey with a shared decision point and distinct playable outcomes. Use
    {from:'s2', action:'choose', input:{...}} to branch. Finish with {from:'s1'} or select the
    decision point. Repeated identical transitions reuse IDs. Confirm the actual IDs with map.
 3. Build view.js using the SDK. Design a coherent visual identity, realistic copy, clear hierarchy,
@@ -63,9 +63,20 @@ top-level state fields to check at the end. Include the main journey and at leas
 different outcome. Test recovery and retained inputs when applicable.
 
     node "$L/cli.js" check --project "$P"
+    node "$L/cli.js" atlas --project "$P"
     node "$L/cli.js" map --project "$P"
     node "$L/cli.js" inspect s1 --project "$P"
     node "$L/cli.js" export "$P/preview.html" --project "$P"
+
+Run atlas before handing over the canvas. It adds the checked scenarios and explores beyond them.
+Review pending counts and errors. Fix invalid action examples and add scenarios for overlooked
+outcomes. Supply an action's examples array for representative inputs beyond its default input
+(e.g. a declined card). In render, nextStep?.input can prefill the outgoing action's draft in a
+selected journey. Keep original checkpoint state intact. For large or cyclic models define
+explorationKey(state) only when grouped states have equivalent action outcomes. Include any
+flags that affect behavior. Increase the additional action budget with atlas 300 if needed.
+Report the number of named checks and additional paths separately. Explain grouping, skipped
+branches and input limits. Never equate a drained queue with proof of every possible journey.
 
 Fix failures and repeat. Choose a fresh export filename for revisions. The check command tests
 behavior in memory and validates view exports. It cannot confirm the layout or button wiring.

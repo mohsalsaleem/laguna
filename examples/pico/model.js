@@ -22,6 +22,9 @@ function price(s){
 }
 export default {
   name:'Pico · Food delivery',initial,
+  // Vary menus and substitutions by kitchen. Downstream flows share action
+  // behavior across restaurants. The explorer also keys on action ID and input.
+  explorationKey:s=>['menu','sold'].includes(s.screen)?[s.screen,s.shop.name]:s.screen,
   title:s=>s.screen==='menu'?s.shop.name:titles[s.screen],
   actions(s){
     const go=(label,screen,patch={})=>({label,run:()=>({...s,...patch,screen})})

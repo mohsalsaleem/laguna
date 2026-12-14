@@ -1,0 +1,69 @@
+import {key,observe,step,start} from './core.js'
+import {check} from './check.js'
+
+// Replay named scenarios first, sharing prefixes. Then visit each declared
+// action/input once per exploration key, retaining a real checkpoint per edge.
+export function atlas(spec,view,cases=[],source=start(spec),limit=150){
+  if(!Number.isInteger(limit)||limit<1||limit>500) throw Error('Limit must be 1–500')
+  if(!Array.isArray(cases)) throw Error('Expected an array of scenarios')
+  if(cases.length) check(spec,view,cases)
+  let g=source
+  const routes=[],visited=new Set(),errors=[],pending=new Set()
+  const group=state=>spec.explorationKey?spec.explorationKey(structuredClone(state)):state
+  const signature=(state,action,input)=>key([group(state),action,input??null])
+  const root=g.nodes[0].id
+  const lookup=id=>g.nodes.find(n=>n.id===id)
+  const path=id=>{
+    const ids=[]
+    for(let node=lookup(id);node;node=lookup(node.parent)) ids.push(node.id)
+    return ids.reverse()
+  }
+  for(const c of cases){
+    let from=root
+    for(const {action,input} of c.steps){
+      visited.add(signature(lookup(from).state,action,input))
+      g=step(spec,g,{from,action,input})
+      from=g.active
+    }
+    routes.push({name:c.name,ids:path(from),kind:'checked'})
+  }
+  const queue=[root],queued=new Set(queue)
+  let attempts=0
+  for(let cursor=0;cursor<queue.length;cursor++){
+    const from=queue[cursor]
+    const n=observe(spec,g,from)
+    const entries=spec.actions(structuredClone(n.state))
+    const children=new Set(n.children)
+    for(const action of n.actions){
+      const values=[action.input,...(entries[action.id].examples??[])]
+      for(const input of values){
+        const k=signature(n.state,action.id,input)
+        if(visited.has(k)) continue
+        if(attempts>=limit){pending.add(k);continue}
+        visited.add(k)
+        attempts++
+        try{
+          g=step(spec,g,{from,action:action.id,input})
+          children.add(g.active)
+        }catch(e){
+          errors.push({from,action:action.id,input,message:e.message})
+        }
+      }
+    }
+    for(const id of children) if(!queued.has(id)){queue.push(id);queued.add(id)}
+  }
+  // Uncovered leaves include manually authored branches and discovered recoveries.
+  const covered=new Set(routes.flatMap(r=>r.ids))
+  const parents=new Set(g.nodes.map(n=>n.parent))
+  for(const n of g.nodes){
+    if(covered.has(n.id)||parents.has(n.id)) continue
+    const ids=path(n.id)
+    const parent=lookup(n.parent)
+    const name=parent?spec.title(parent.state)+' → '+n.label+' · '+spec.title(n.state):spec.title(n.state)
+    routes.push({name,ids,kind:'additional'})
+  }
+  const screens=new Set(g.nodes.map(n=>spec.title(n.state))).size
+  const review={routes,screens,attempts,limit,errors,pending:pending.size,
+    grouped:!!spec.explorationKey,checked:cases.length,transitions:visited.size-errors.length}
+  return {...g,active:source.active,review}
+}

@@ -52,7 +52,7 @@ export function step(spec,graph,{from=graph.active,action,input=null,fork=false}
     key(n.input)===key(payload) && key(n.state)===key(state))
   if (prior) return {...graph,active:prior.id}
   const id='s'+(graph.nodes.length+1)
-  const next={active:id,nodes:[...graph.nodes,{id,parent:from,action,label:a.label,input:payload,state}]}
+  const next={...graph,active:id,nodes:[...graph.nodes,{id,parent:from,action,label:a.label,input:payload,state}]}
   observe(spec,next)
   return next
 }
