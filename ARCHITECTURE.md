@@ -108,8 +108,20 @@ release. Journey and timeline listeners are scoped to their current lists. A par
 is invalidated on append because its observed children changed.
 
 Frames coalesce viewport changes and prioritize the active checkpoint, live cards, then
-previews and summaries. A new transform cancels queued card mounts. After six milliseconds
-the scheduler yields between jobs. A single slow view or a large synchronous layout can still
+previews and summaries. A new transform cancels queued card mounts. The scheduler yields between jobs. A single slow view or a large synchronous layout can still
 exceed that budget. The inspector displays checkpoints in groups of 100.
 
 See [measurements and profiling](BENCHMARKS.md) for the scope of these improvements.
+
+## Critical rendering in 0.3.1
+
+After a graph update, draw chooses a single camera position. Heading clicks request
+focus directly. The active card mounts or moves in the same task as the graph commit.
+A hosted click can therefore activate a live card during event dispatch. Local project
+mode must first await the graph response. Reusing a compatible tile preserves its view.
+
+Panning and wheel input still coalesce onto the next animation frame. Pending jobs
+belonging to the previous viewport are discarded. The frame scheduler takes 36% of
+the shortest recent valid frame interval, capped at 6 ms and floored at 1 ms. That
+gives about 3 ms at 120 Hz. The deadline uses the frame timestamp so earlier callbacks
+consume the available time. At least one job runs to avoid starving background work.

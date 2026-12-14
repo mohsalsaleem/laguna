@@ -6,8 +6,8 @@ Node.js 22.18+ and a modern browser are sufficient. There are no packages to ins
 [Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
 [Compare v0.2 and v0.3 canvas performance](BENCHMARKS.md) from 100 to 100,000 checkpoints.
 Run `npm run bench:scale` to reproduce the algorithm comparison. With Chrome installed,
-use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) for frame timing
-and checkpoint selection latency.
+use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) to compare v0.3 and
+v0.3.1 frame timing, selection latency, retained heap and GC under normal and throttled CPU.
 
 ## TypeScript runtime and project formats
 
@@ -63,13 +63,13 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
 
 ## Private npx preview
 
-Version 0.3.0 is distributed as a private tarball. Use the actual path to the archive.
+Version 0.3.1 is distributed as a private tarball. Use the actual path to the archive.
 No registry login, global install or package download is required with the local file.
 
 ```sh
-npx --offline --yes ./laguna-prototype-0.3.0.tgz list
-npx --offline --yes ./laguna-prototype-0.3.0.tgz add pico dinner
-npx --offline --yes ./laguna-prototype-0.3.0.tgz export dinner.html --project dinner
+npx --offline --yes ./laguna-prototype-0.3.1.tgz list
+npx --offline --yes ./laguna-prototype-0.3.1.tgz add pico dinner
+npx --offline --yes ./laguna-prototype-0.3.1.tgz export dinner.html --project dinner
 ```
 
 Open dinner.html. The export includes the explored graph. For a live session, run

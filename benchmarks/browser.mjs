@@ -4,7 +4,20 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {stripTypeScriptTypes} from 'node:module'
 import assert from 'node:assert/strict'
 
-const baseline='393ee70deda8fb8cb2103b16cdb649dd8c20f384'
+import pico from '../examples/pico/model.js'
+import {memoryTrial} from './memory.mjs'
+
+const baseline='47a2d3ffc6ca37696a0f3d89192dba78c81d6625'
+const profiles=[
+  {name:'simple',cpu:1,pico:false},
+  {name:'pico',cpu:1,pico:true},
+  {name:'simple-4x',cpu:4,pico:false},
+  {name:'pico-4x',cpu:4,pico:true}
+].filter(p=>!process.env.PROFILE||p.name===process.env.PROFILE)
+assert.ok(profiles.length,'PROFILE must be simple, pico, simple-4x or pico-4x')
+const picoFiles=Object.fromEntries(['model.js','view.js'].map(file=>[file,readFileSync('examples/pico/'+file,'utf8')]))
+const restaurant=pico.actions(pico.initial).pizza.run(pico.initial)
+const picoStates=[pico.initial,restaurant,pico.actions(restaurant).first.run(restaurant),restaurant]
 const runs=Number(process.env.RUNS||3)
 assert.ok(Number.isSafeInteger(runs)&&runs>0)
 const sizes=[100,1000,10000,100000]
@@ -17,7 +30,7 @@ console.log('Chrome',report.chrome)
 const assets={}
 for(const revision of ['before','after']){
   const files=assets[revision]={}
-  for(const file of ['index.html','style.css','app.ts','sdk.ts','core.ts',...(revision==='after'?['canvas.ts']:[])]){
+  for(const file of ['index.html','style.css','app.ts','sdk.ts','core.ts','canvas.ts']){
     const source=revision==='before'?execFileSync('git',['show',baseline+':src/'+file],{encoding:'utf8'}):readFileSync('src/'+file,'utf8')
     files[file.replace(/\.ts$/,'.js')]=file.endsWith('.ts')?stripTypeScriptTypes(source):source
   }
@@ -29,18 +42,21 @@ for(const revision of ['before','after']){
   }`
 }
 
-async function measure(revision,size){
+async function measure(revision,size,profile){
   const page=await browser.newPage({viewport:{width:1440,height:900}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   try{
+    const cdp=await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate',{rate:profile.cpu})
+    const files=profile.pico?{...assets[revision],...picoFiles}:assets[revision]
     await page.route('http://laguna.test/**',route=>{
       const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
-      const body=assets[revision][name]
+      const body=files[name]
       return route.fulfill(body===undefined?{status:404}:{body,contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript'})
     })
-    await page.addInitScript(count=>{
-      const nodes=Array.from({length:count},(_,i)=>({id:'s'+(i+1),parent:i?'s'+(1+((i-1)>>2)):null,state:{number:i+1},action:'next',input:null,label:'Track'}))
+    await page.addInitScript(({count,states})=>{
+      const nodes=Array.from({length:count},(_,i)=>({id:'s'+(i+1),parent:i?'s'+(1+((i-1)>>2)):null,state:states?{...states[i%states.length],number:i+1}:{number:i+1},action:'next',input:null,label:'Track'}))
       window.lagunaSnapshot={version:'bench',hosted:true,graph:{active:'s'+count,nodes}}
       addEventListener('pointerdown',e=>{
         if(e.target.closest('.heading'))window.stats.selectionStart=e.timeStamp
@@ -54,23 +70,35 @@ async function measure(revision,size){
       }).observe({type:'event',durationThreshold:16})
       addEventListener('pointermove',e=>{if(e.buttons)stats.moves++},true)
       addEventListener('wheel',()=>stats.wheels++,true)
+      const selected=()=>document.querySelector('.active.live .heading span')?.textContent==='S'+(count-1)&&
+        !!document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article,main')
+      addEventListener('click',e=>{
+        if(e.composedPath().some(el=>el.classList?.contains('heading')))stats.syncSelection=selected()
+      })
       function frame(t){
         stats.frames.push(t)
-        if(!stats.ready&&document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article')){
+        if(!stats.ready&&document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article,main')){
           stats.ready=true
           requestAnimationFrame(()=>stats.first=performance.now())
         }
-        if(stats.selectionStart&&!stats.selected&&document.querySelector('.active.live .heading span')?.textContent==='S'+(count-1)&&document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article')){
+        if(stats.selectionStart&&!stats.selected&&selected()){
           stats.selected=true
           requestAnimationFrame(()=>stats.selectionMs=performance.now()-stats.selectionStart)
         }
         requestAnimationFrame(frame)
       }
       requestAnimationFrame(frame)
-    },size)
+    },{count:size,states:profile.pico?picoStates:null})
     await page.goto('http://laguna.test/')
     await page.waitForFunction(()=>window.stats.first)
     const tick=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(performance.now())))))
+    // Measure actual rAF cadence independently of the 60 Hz reference limit.
+    const interval=await page.evaluate(async()=>{
+      const samples=[]
+      for(let i=0;i<12;i++)samples.push(await new Promise(resolve=>requestAnimationFrame(resolve)))
+      const gaps=samples.slice(1).map((t,i)=>t-samples[i]).sort((a,b)=>a-b)
+      return gaps[5]
+    })
     const drag=await page.evaluate(()=>{
       const stage=document.querySelector('#stage')
       for(let x=30;x<1400;x+=10)if(document.elementFromPoint(x,400)===stage)return x
@@ -82,7 +110,7 @@ async function measure(revision,size){
     for(let i=1;i<=60;i++)await page.mouse.move(drag,400+Math.round(280*Math.sin(i*Math.PI/30)))
     await page.mouse.up()
     const mid=await tick()
-    await page.mouse.move(720,450)
+    await page.mouse.move(profile.pico?960:720,450)
     for(let i=0;i<30;i++){
       await page.mouse.wheel(0,i<15?45:-45)
       await page.waitForFunction(n=>window.stats.wheels>=n,i+1)
@@ -95,29 +123,33 @@ async function measure(revision,size){
     await page.waitForFunction(()=>window.stats.selectionMs>0)
     const playStart=await tick()
     await page.locator('#play').click()
-    await page.waitForFunction(()=>document.querySelector('#play.on')&&document.querySelectorAll('.card').length===1&&document.querySelector('.active .surface')?.shadowRoot?.querySelector('article'))
+    await page.waitForFunction(()=>document.querySelector('#play.on')&&document.querySelectorAll('.card').length===1&&document.querySelector('.active .surface')?.shadowRoot?.querySelector('article,main'))
     await tick()
     await page.waitForTimeout(150)
     const data=await page.evaluate(()=>window.stats)
-    assert.ok(data.moves>=55)
+    assert.ok(data.moves>=55,'incomplete drag input')
+    if(revision==='after')assert.equal(data.syncSelection,true,'selected card must mount during the click')
+    const memory=await memoryTrial(page,cdp,tick)
     assert.deepEqual(errors,[])
     assert.equal(await page.locator('#message').isVisible(),false)
     function phase(a,b){
       const gaps=data.frames.slice(1).flatMap((t,i)=>t>=a&&t<=b?[t-data.frames[i]]:[]).sort((x,y)=>x-y)
       assert.ok(gaps.length)
       return {frames:gaps.length,p95Ms:gaps[Math.ceil(gaps.length*.95)-1],over25:gaps.filter(g=>g>25).length,
+        late:gaps.filter(g=>g>interval*1.5).length,
         longTasks:data.tasks.filter(([t])=>t>=a&&t<b).length}
     }
     const clicks=data.events.filter(([t])=>t>=playStart).map(([,d])=>d)
-    return {revision,size,readyMs:data.first,pan:phase(start,mid),zoom:phase(mid,end),
+    return {revision,size,profile:profile.name,cpu:profile.cpu,intervalMs:interval,memory,syncSelection:data.syncSelection,readyMs:data.first,pan:phase(start,mid),zoom:phase(mid,end),
       selectionMs:data.selectionMs,playEventMs:clicks.length?Math.max(...clicks):null}
   }finally{await page.close()}
 }
 try{
-  for(const size of sizes)for(let i=0;i<runs;i++){
+  for(const profile of profiles)for(const size of sizes)for(let i=0;i<runs;i++){
     for(const revision of i%2?['after','before']:['before','after']){
-      const row=await measure(revision,size)
-      console.log('RESULT',JSON.stringify(row))
+      console.log(profile.name,size,revision,i+1)
+      const row=await measure(revision,size,profile)
+      console.log('Selection',row.selectionMs.toFixed(1),'ms')
       report.runs.push(row)
       writeFileSync('browser-results.json',JSON.stringify(report,null,2))
     }
@@ -128,10 +160,16 @@ const median=values=>{
   const sorted=values.sort((a,b)=>a-b)
   return Math.round((sorted[Math.floor((runs-1)/2)]+sorted[Math.floor(runs/2)])*5)/10
 }
-console.table(sizes.flatMap(size=>['before','after'].map(revision=>{
+for(const profile of profiles)console.table(sizes.flatMap(size=>['before','after'].map(revision=>{
   const rows=report.runs.filter(row=>row.size===size&&row.revision===revision)
-  return {size,revision,readyMs:median(rows.map(r=>r.readyMs)),
+  return {profile:profile.name,size,revision,readyMs:median(rows.map(r=>r.readyMs)),
     panP95Ms:median(rows.map(r=>r.pan.p95Ms)),zoomP95Ms:median(rows.map(r=>r.zoom.p95Ms)),
     selectMs:median(rows.map(r=>r.selectionMs)),
+    frameMs:median(rows.map(r=>r.intervalMs)),
+    latePct:median(rows.map(r=>100*(r.pan.late+r.zoom.late)/(r.pan.frames+r.zoom.frames))),
+    heapMiB:median(rows.map(r=>r.memory.retained.heapBytes/1048576)),
+    growthMiB:median(rows.map(r=>r.memory.deltaBytes/1048576)),
+    gcCount:median(rows.map(r=>r.memory.events.length)),
+    maxGcMs:median(rows.map(r=>Math.max(0,...r.memory.events.map(e=>e.ms)))),
     slowFramePct:median(rows.map(r=>100*(r.pan.over25+r.zoom.over25)/(r.pan.frames+r.zoom.frames)))}
 })))

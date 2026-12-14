@@ -65,41 +65,73 @@ Use the browser performance timeline to measure dropped frames and presentation 
 
 ## Running the browser comparison
 
-Use a full Git checkout containing commit `393ee70`, Node 22.18+ and installed Google Chrome.
-From the repository root run
+Use a full Git checkout containing v0.3 commit `47a2d3f`, Node 22.18+ and installed
+Google Chrome. Run from the repository root.
 
 ```sh
 npm install
+npm test
 npm run bench:browser
 ```
 
-For a visible window use `HEADED=1 npm run bench:browser`. Set `CHROME_BIN` to a local
-Chromium executable if Chrome is unavailable. Keep the tab in the foreground. The runner
-uses Playwright with a fresh context for each sample and a 1440 × 900 viewport. Both
-versions use the same local delivery card fixture, with requests fulfilled in memory.
-No application server, deployment or credentials are needed.
+The v0.3.1 harness compares the v0.3 code from Git with the current working tree. Each
+profile tests 100, 1,000, 10,000 and 100,000 checkpoints. The default is 96 samples
+across four profiles, two revisions and three alternating pairs per size. The terminal
+prints median results and each completed sample updates `browser-results.json`. Copy
+that file before rerunning if you need to keep the previous result.
 
-The harness loads v0.2 from Git and the candidate from the working tree. At each size it
-alternates the order across three pairs of runs. Override with `RUNS=5` for more samples.
-It writes raw measurements to `browser-results.json` after each sample, replacing any
-previous report in that location. The final console table reports medians across runs.
+| PROFILE | View | Chrome CPU slowdown |
+| --- | --- | ---: |
+| simple | Original delivery card | 1× |
+| pico | Pico restaurant list, menu and bag | 1× |
+| simple-4x | Original delivery card | 4× |
+| pico-4x | Pico restaurant list, menu and bag | 4× |
 
-- Ready time starts at navigation and ends one animation frame after the active card mounts.
-  This includes creating synthetic checkpoints, loading modules and building the layout.
-- Pan and zoom p95 are frame callback intervals in milliseconds during 60 pointer moves
-  and 30 wheel inputs. Slow frame percentage counts intervals over 25 ms across both phases.
-  This is a proxy for stutter. Compositor presentation and exact dropped frames require tracing.
-- Selection time starts at pointer down on the previous checkpoint and ends one frame
-  after the corresponding live card is active. It includes the automatic refocus.
-- Raw output includes main-thread long tasks during pan and zoom and the maximum reported
-  Event Timing duration for Play. A null value means Chrome supplied no qualifying event.
+For a quick check on macOS or Linux run `PROFILE=simple RUNS=1 npm run bench:browser`.
+Set `HEADED=1` to see Chrome and keep it in the foreground. Use `CHROME_BIN` for an
+alternative Chromium executable. A 4× slowdown approximates slower main-thread execution.
+It does not simulate a specific phone or GPU. The benchmark runs locally without CI.
+The GitHub workflow is manual only.
 
-The browser workflow runs when the harness or workflow changes on `laguna`. A successful
-run uploads the raw report as the `chrome-measurements` artifact. Compare results on
-the same machine and refresh rate. Application-specific rendering and persistence can
-change interactive performance.
+Playwright uses a fresh 1440 × 900 context per sample and fulfills requests in memory.
+Both revisions receive identical four-way trees for each profile. Pico uses the checked-out
+model, actions, CSS, SVG illustrations and renderer with repeated example states on a
+synthetic graph. Gestures use the canvas background for Pico wheel events so tall menu
+cards cannot consume the zoom input.
 
-## Local run on December 14, 2026
+### Read the timing results
+
+- Ready time starts at navigation and ends one animation frame after the active card
+  mounts. It includes generating the graph, loading modules and computing layout.
+- Pan and zoom p95 measure frame callback intervals during 60 pointer moves and 30 wheel
+  inputs. Slow frames exceed 25 ms. Late frames exceed 1.5 times the median interval of
+  an idle 12-frame sample. Use the reported cadence to verify high refresh rates.
+  These are stutter indicators. Exact presentation timing requires compositor traces.
+- Selection measures pointer down on the previous checkpoint through one frame after
+  it becomes live and active. The candidate must also have mounted it by the time the
+  click reaches the window. A missed synchronous commit fails the run.
+- Raw data includes long tasks during gestures and the maximum Event Timing duration
+  for Play. Null means Chrome supplied no qualifying event.
+
+Compare the simple profile against the same-machine baseline. The v0.3.1 goals are
+median selection at or below 33 ms and small-map readiness at or below 50 ms on the
+original 60 Hz test setup. These are targets pending local validation.
+
+### Memory and garbage collection
+
+After all interaction timings, the harness returns to Map, forces collection and records
+a starting snapshot. It traces three Play → Map cycles, stops tracing, samples again,
+then forces collection and measures retained JavaScript heap, DOM nodes and listeners.
+Growth is the signed difference between the two post-collection heaps. Compare the
+same profile and size across revisions. A single positive delta can include cache warmup
+and is insufficient to establish a leak. Heap values exclude GPU and other process memory.
+
+GC counts and maximum duration use complete Chrome MinorGC and MajorGC trace events
+during those cycles. Zero means no matching events were observed. Forced collections
+are excluded from the trace. Their raw round-trip times include protocol overhead.
+The report gives a starting point for setting per-profile memory budgets after repeat runs.
+
+## Historical v0.2 versus v0.3 run on December 14, 2026
 
 Candidate `47a2d3f` and baseline `393ee70`, tested on macOS 26.5.2 (arm64)
 with Node 22.20.0, npm 10.9.3, and Chrome 159.0.8154.58. All 16 tests passed.
