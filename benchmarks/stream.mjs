@@ -39,6 +39,14 @@ async function measure(size){
     assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/)
     page=await browser.newPage({viewport:{width:1440,height:900}})
     page.setDefaultTimeout(60000)
+    // Chrome's default inspector cache can evict the 100,000-checkpoint response.
+    const cdp=await page.context().newCDPSession(page)
+    const bodyBudget=32*1024*1024
+    let initialRequest
+    cdp.on('Network.responseReceived',({requestId,response})=>{
+      if(response.url===origin+'/graph')initialRequest=requestId
+    })
+    await cdp.send('Network.enable',{maxTotalBufferSize:bodyBudget,maxResourceBufferSize:bodyBudget})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     async function visible(id){
@@ -49,9 +57,9 @@ async function measure(size){
       await handle.dispose()
       return page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve(performance.now()))))
     }
-    async function packet(response){
+    async function packet(response,buffer){
       assert.match(response.headers()['content-type'],/application\/x-ndjson/)
-      const body=await response.body()
+      const body=buffer??await response.body()
       const [first,...rest]=body.toString().trimEnd().split('\n')
       const {base,total,active}=JSON.parse(first)
       const count=rest.reduce((sum,line)=>sum+JSON.parse(line).nodes.length,0)
@@ -60,9 +68,16 @@ async function measure(size){
     }
     const fullResponse=page.waitForResponse(origin+'/graph')
     const connected=page.waitForResponse(r=>r.url().startsWith(origin+'/graph?since='))
+    // Let cleanup close the page without masking the original error.
+    void fullResponse.catch(()=>{})
+    void connected.catch(()=>{})
     await page.goto(origin)
     const readyMs=await visible(size)
-    const full=await packet(await fullResponse)
+    const response=await fullResponse
+    await response.finished()
+    assert.ok(initialRequest,'DevTools did not track the initial graph response')
+    const {body,base64Encoded}=await cdp.send('Network.getResponseBody',{requestId:initialRequest})
+    const full=await packet(response,Buffer.from(body,base64Encoded?'base64':'utf8'))
     assert.equal(full.count,size)
     assert.equal((await packet(await connected)).count,0)
     async function update(id,expected,...command){

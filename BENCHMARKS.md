@@ -258,3 +258,54 @@ The current runtime keeps one map layout across mode switches and uses a separat
 layout for Play or a single route. This trades memory while playing for fewer
 rebuilds. A new trace is needed to quantify the effect. The previous growth in
 DOM and listener counts also warrants retesting with the corrected readiness checks.
+
+## Browser, soak and stream run on December 14, 2026
+
+Candidate `974cb78` and comparison baseline `ea4d6eb`.
+Measured on macOS 26.5.2 (arm64) with Node 22.20.0, npm 10.9.3, and Chrome 159.0.8154.58. All 25 tests passed.
+
+The first browser invocation stopped because the soak-only cycle guard rejected
+the normal three-cycle run. The browser results use the corrected guard. The
+first stream run reached 100,000 checkpoints, where Chrome evicted the initial
+response from the inspector cache. The reported stream run uses a larger
+capture buffer. All three runs use the same application code.
+
+### Browser
+
+[Browser JSON](benchmarks/results/2026-12-14-974cb78/browser-results.json) contains 96 samples.
+Medians at 100,000 checkpoints:
+
+| Profile | Ready (ms), baseline → candidate | Selection (ms), baseline → candidate | Retained heap (MiB), baseline → candidate |
+| --- | ---: | ---: | ---: |
+| simple | 68.5 → 65.9 | 31.8 → 31.7 | 24.8 → 24.8 |
+| pico | 71.3 → 69.1 | 32.1 → 32.1 | 28.8 → 28.8 |
+| simple-4x | 262 → 261.3 | 30.4 → 31.9 | 24.8 → 24.8 |
+| pico-4x | 280.7 → 285.4 | 30.5 → 32.4 | 28.8 → 28.8 |
+
+All browser performance budgets passed.
+
+### Soak
+
+[Soak JSON](benchmarks/results/2026-12-14-974cb78/browser-soak.json) contains 100 post-collection snapshots
+per revision from 300 Play → Map cycles on a 10,000-checkpoint Pico map.
+The change columns use the retention check’s comparison of samples 2–4 with the final three.
+
+| Revision | Heap (MiB), first → last | Heap change (KiB) | DOM node change | Listener change |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 5.2 → 5.5 | 284.0 | 0 | 0 |
+| Candidate | 5.2 → 5.5 | 284.2 | 0 | 0 |
+
+The candidate passed all three soak retention budgets.
+
+### Stream
+
+[Stream JSON](benchmarks/results/2026-12-14-974cb78/browser-stream.json) contains 12 samples against the real
+development server. Each append transferred one checkpoint, and each restore transferred
+zero checkpoints. The table reports medians.
+
+| Checkpoints | Ready (ms) | Initial graph (MiB) | Append (ms) | Append response (bytes) | Restore (ms) | Restore response (bytes) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 58.7 | 0.016 | 79.6 | 705 | 83.3 | 247 |
+| 1,000 | 56.6 | 0.163 | 79.3 | 712 | 83.5 | 251 |
+| 10,000 | 75.5 | 1.660 | 139.7 | 719 | 149.3 | 255 |
+| 100,000 | 309.1 | 16.880 | 374.9 | 726 | 348.6 | 259 |

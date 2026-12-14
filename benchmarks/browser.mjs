@@ -12,7 +12,7 @@ import {summarize} from './summary.mjs'
 const baseline='ea4d6ebf80f74c0232253f88b311cdfdebc47076'
 const soak=process.argv.includes('--soak')
 const cycles=soak?Number(process.env.CYCLES||300):3
-assert.ok(Number.isSafeInteger(cycles)&&cycles>=30&&cycles%3===0,'CYCLES must be a multiple of three, at least 30')
+if(soak)assert.ok(Number.isSafeInteger(cycles)&&cycles>=30&&cycles%3===0,'CYCLES must be a multiple of three, at least 30')
 const profileName=process.env.PROFILE||(soak?'pico':'')
 const profiles=[
   {name:'simple',cpu:1,pico:false},
