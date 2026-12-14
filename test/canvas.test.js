@@ -64,3 +64,23 @@ test('profiling retains a bounded rolling window',()=>{
   profile.reset()
   assert.deepEqual(profile.report(),{})
 })
+
+test('fast refresh and late starts reduce background work without starvation',()=>{
+  const callbacks=[],log=[]
+  let time=0
+  const jobs=new Frames(cb=>callbacks.push(cb),()=>time)
+  for(let i=0;i<12;i++)jobs.enqueue(String(i),2,()=>{log.push(i);time+=2})
+  callbacks.shift()(0)
+  assert.equal(log.length,3)
+  time=8.33
+  callbacks.shift()(time)
+  assert.equal(log.length,5)
+  time=20
+  callbacks.shift()(16.66)
+  assert.equal(log.length,6)
+  while(callbacks.length){
+    time+=8.33
+    callbacks.shift()(time)
+  }
+  assert.deepEqual(log,Array.from({length:12},(_,i)=>i))
+})

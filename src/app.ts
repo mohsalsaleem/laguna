@@ -58,7 +58,7 @@ if(hosted&&!window.lagunaSnapshot){
   try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
   catch{error(Error('Browser storage unavailable'))}
 }
-async function run(command:Command){
+async function run(command:Command,focus=false){
   if(busy)return
   busy=true
   try{
@@ -66,7 +66,7 @@ async function run(command:Command){
       graph=step(spec,graph,command)
       try{if(!window.lagunaSnapshot)localStorage.setItem(storage,JSON.stringify(graph))}catch{error(Error('Changes saved in memory only'))}
     }else adopt((await request(command)).graph)
-    draw()
+    draw(focus)
   }catch(e){error(e)}finally{busy=false;window.dispatchEvent(new Event('settled'))}
 }
 if(!hosted){
@@ -234,7 +234,6 @@ line.setAttribute('stroke-width','2')
 line.setAttribute('vector-effect','non-scaling-stroke')
 wires.append(line)
 let previousPath=''
-const queued=new Set<string>()
 function release(id:string){
   const tile=mounted.get(id)
   if(!tile)return
@@ -245,7 +244,6 @@ function release(id:string){
 }
 function clearTiles(){
   frames.clear()
-  queued.clear()
   for(const id of mounted.keys())release(id)
   wires.remove()
 }
@@ -274,10 +272,11 @@ function arrange(){
   width=layout.width
   height=layout.height
 }
+function tileMode(){return play||z>=.55?'live':z>=.16?'preview':'summary'}
 function paint(){
   if(reviewing)return
   const viewport=stage.getBoundingClientRect()
-  const mode=play||z>=.55?'live':z>=.16?'preview':'summary'
+  const mode=tileMode()
   const keep=new Set(profile.measure('query',()=>layout.visible(x,y,z,viewport)))
   const path=profile.measure('edges',()=>layout.paths(x,y,z,viewport))
   if(path!==previousPath){
@@ -290,9 +289,7 @@ function paint(){
     const tile=mounted.get(id)
     if(tile)place(id,tile)
     else{
-      queued.add(id)
       frames.enqueue(id,id===graph.active?0:mode==='live'?1:2,()=>{
-        queued.delete(id)
         profile.measure('mount',()=>createTile(id,mode))
       })
     }
@@ -305,10 +302,9 @@ function place(id:string,tile:Tile){
 }
 function createTile(id:string,mode:string){
   const raw=lookup(id)
-  const select=async()=>{
+  const select=()=>{
     if(graph.review&&!single)selected=routeFor(id)
-    await run({from:id})
-    if(!play&&positions.has(id))focusNode()
+    return run({from:id},true)
   }
   const title=h('button',{class:'heading',onclick:select},h('span',{},id.toUpperCase()),spec.title(raw.state))
   if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
@@ -347,8 +343,8 @@ function createTile(id:string,mode:string){
 
 let x=0,y=0,z=1,width=0,height=0
 function transform(){
-  for(const id of queued)frames.cancel(id)
-  queued.clear()
+  // Every pending mount belongs to the old viewport.
+  frames.clear()
   frames.enqueue('viewport',0,()=>profile.measure('paint',paint))
   world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
   $('percent').textContent=Math.round(z*100)+'%'
@@ -373,7 +369,7 @@ function zoom(value:number,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
   const next=Math.max(.002,Math.min(2,value))
   x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next;transform()
 }
-function draw():void{
+function draw(focus=false):void{
   if(graph.review&&!graph.review.routes[selected]?.ids.includes(graph.active)){
     const i=routeFor(graph.active)
     if(i>=0){selected=i;single=false}
@@ -408,8 +404,23 @@ function draw():void{
   activeCard.select(graph.active)
   profile.measure('layout',arrange)
   if(!panel.hidden)inspect()
-  if(fitAll||single&&!play)fit(true)
-  else fit()
+  // Choose the camera once. Mount the selected card in this task, before
+  // yielding to the browser, even when the previous tile was a preview.
+  if(focus&&!play)focusNode()
+  else fit(fitAll||single&&!play)
+  const mode=tileMode()
+  const id=graph.active
+  const tile=mounted.get(id)
+  if(tile?.mode===mode)place(id,tile)
+  else{
+    release(id)
+    profile.measure('mount',()=>createTile(id,mode))
+  }
+  // A one-card world has no other mounts or connectors to reconcile.
+  if(positions.size===1){
+    frames.cancel('viewport')
+    if(previousPath){line.setAttribute('d','');previousPath=''}
+  }
   fitAll=false
 }
 function inspect(){

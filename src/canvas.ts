@@ -154,9 +154,22 @@ type Job=()=>void
 export class Frames {
   private queues=[new Map<string,Job>(),new Map<string,Job>(),new Map<string,Job>()]
   private scheduled=false
-  private frame:(cb:Job)=>void
+  private frame:(cb:(time:number)=>void)=>void
+  private lastFrame?:number
+  private intervals:number[]=[]
+  private deadline(start:number){
+    // Use recent fast frames so a missed refresh never increases the budget.
+    const gap=start-(this.lastFrame??start)
+    this.lastFrame=start
+    if(gap>0&&gap<32){
+      this.intervals.push(gap)
+      if(this.intervals.length>12)this.intervals.shift()
+    }
+    const interval=Math.min(1000/60,...this.intervals)
+    return start+Math.max(1,interval*.36)
+  }
   private clock:()=>number
-  constructor(frame:(cb:Job)=>void=cb=>requestAnimationFrame(cb),clock=()=>performance.now()){
+  constructor(frame:(cb:(time:number)=>void)=>void=cb=>requestAnimationFrame(cb),clock=()=>performance.now()){
     this.frame=frame
     this.clock=clock
   }
@@ -170,8 +183,8 @@ export class Frames {
   private schedule(){
     if(this.scheduled||!this.queues.some(q=>q.size))return
     this.scheduled=true
-    this.frame(()=>{
-      const deadline=this.clock()+6
+    this.frame((start)=>{
+      const deadline=this.deadline(start??this.clock())
       try{
         do{
           const q=this.queues.find(q=>q.size)
