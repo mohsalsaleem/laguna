@@ -47,6 +47,36 @@ Read [the authoring contract](starter/AGENTS.md) and the scaffold. For a second 
 see [the library model](examples/library/model.js) and [view](examples/library/view.js).
 Replace all starter content in the project, including the example checks. Keep the runtime unchanged.
 
+## Iterate with a reviewer
+
+Edit the project’s model and view to define new behavior and visuals. Use the agent
+session to exercise that behavior. For a live review keep dev running in a separate
+process. Send one JSON object per line to the agent process and read one response at
+a time. For agents without a persistent shell, save one request as JSON and supply
+its path immediately after `agent`.
+
+    node "$L/cli.js" dev --project "$P"
+    node "$L/cli.js" agent --project "$P"
+
+Start with `{"op":"inspect"}` to see the current state, action IDs, inputs, examples
+and revision. Use `from` to inspect a different checkpoint without moving the reviewer.
+Build a preview from actions the model actually exposes. Give shared checkpoints
+short local names with `as`, branch using `from:"$name"`, and assert consequential
+fields with `expect`. See [the Pico payment plan](examples/pico/author.json).
+
+    node "$L/cli.js" agent "$L/examples/pico/author.json" --project "$L/examples/pico"
+
+Read the trace and repair the indicated step if it fails. Preview IDs are provisional.
+To save a reviewed plan, resend its steps with `op` set to `apply` and include the
+preview's `revision`. Use `focus` to select the checkpoint the reviewer should see.
+On a conflict, inspect again and update the plan against the new state. Use one
+apply per meaningful milestone so the live canvas shows coherent intermediate work.
+
+When the reviewer discovers a useful path, request `capture` with a scenario name
+and a list of state fields to assert. Inspect the resulting scenario and merge it
+into scenarios.json, preserving existing cases. Run `check` and `atlas` before
+delivery. Use the protocol documentation in README.md for details.
+
 ## Build for exploration
 
 1. Write model.js first. Give each screen a descriptive title and only expose currently valid actions.
@@ -90,7 +120,7 @@ Fix failures and repeat. Choose a fresh export filename for revisions. The check
 behavior in memory and validates view exports. It cannot confirm the layout or button wiring.
 When browser testing is available, open the exported file or serve it locally, exercise both paths,
 check Map and Play, and fix runtime errors, overflow or unusable controls. For live local review run
-`node "$L/cli.js" dev --project "$P" --port 3000` on an available port. Restart after model edits.
+`node "$L/cli.js" dev --project "$P" --port 3000` on an available port. The dev server reloads when the model changes.
 A local URL on a remote machine may be inaccessible to the user. Prefer a downloadable HTML artifact.
 Do not publish externally unless requested.
 

@@ -17,7 +17,13 @@ Draft form values are transient until submitted. Put anything that must survive 
 Use laguna (or node /path/to/laguna/cli.js) from this directory. Run map, inspect ID, act ACTION
 '{"key":"value"}' --from ID and expect FIELD 'JSON' to verify at least two paths. Test with a
 temporary copy if the user already has a graph. Start dev and give the user a short walkthrough.
-Restart dev after model edits. Preserve existing journeys unless the user requests a reset.
+The dev server reloads after model edits. Preserve existing journeys unless the user requests a reset.
+
+Use laguna agent for a JSON-lines session or laguna agent plan.json for a single request.
+Start with {"op":"inspect"}. Preview a batch before saving it with apply and the returned
+revision. Label steps with as and reference those labels as $name in later from or focus
+fields. Use capture to turn the selected path into a replayed scenario. Merge it into
+scenarios.json and run check and atlas. Never discard prior cases when revising a project.
 
 Replace scenarios.json with named test cases for your model. Each starts from the initial state.
 Specify steps as an array of {action,input?}, and expect as the top-level fields to compare after

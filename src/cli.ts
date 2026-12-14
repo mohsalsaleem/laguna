@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 
 import {catalog,buildRegistry,install,skill,version as packageVersion} from './registry.js'
+import {agent} from './session.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
 import {createHash} from 'node:crypto'
@@ -38,6 +39,7 @@ laguna add NAME|ITEM.json|HTTPS_URL [DIR]
 laguna skill codex|claude
 laguna registry build DIR [--project DIR --name SLUG]
 laguna dev [--port 3000]
+laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna doctor | describe | actions [ID] | coverage | check | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
 laguna inspect [ID] | diff BEFORE AFTER | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
@@ -55,6 +57,7 @@ async function main(){
     const dir=await install(cmd==='init'?template!:arg,cmd==='init'?arg:data)
     return console.log('Created '+dir+'\nReview the source before running it. React templates require npm install in the new directory. Then run laguna atlas and laguna dev from that directory.')
   }
+  if(cmd==='agent')return agent(project,arg)
   const file=(name:string)=>join(project,name)
   let code=sources(project)
   let spec:Prototype=(await import(moduleURL(code.model))).default
@@ -261,4 +264,4 @@ async function main(){
     }
   }).listen(port,host,()=>console.log('Laguna • '+spec.name+' http://'+host+':'+(server.address() as import('node:net').AddressInfo).port))
 }
-main().catch(e=>{console.error(['doctor','coverage'].includes(cmd)?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})
+main().catch(e=>{console.error(['doctor','coverage','agent'].includes(cmd)?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})

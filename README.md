@@ -11,6 +11,64 @@ with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `np
 for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
 local dev server as a separate CLI process edits the prototype.
 
+## Author branches with a coding agent
+
+Write the screens and actions in the project files, then exercise them through
+`laguna agent`. It works with any client that can send JSON over standard input.
+No provider account or additional service is required. Only run trusted project code.
+
+Try a payment decline, a Wallet recovery and a separate direct payment without
+changing saved history. From a checkout run
+
+```sh
+node cli.js agent examples/pico/author.json --project examples/pico
+```
+
+The [example plan](examples/pico/author.json) branches twice from one checkout.
+The response includes the action trace, changed fields, local names mapped to
+checkpoint IDs, number of additions and the final screen with its available actions.
+
+For an interactive session, run `node cli.js dev --project my-app` and start
+`node cli.js agent --project my-app` in another terminal. Send one JSON object
+per line. A file argument accepts one request with optional multiline formatting.
+Each response echoes an optional string or number `id`. Send `{"op":"help"}` to
+list operations. A failed request returns `ok:false` and the session keeps reading.
+The process exits with status 1 at EOF if any request failed.
+
+| Operation | Behavior |
+| --- | --- |
+| `inspect` | Read the selection or a specific `from` ID, including action defaults and examples. |
+| `preview` | Evaluate `steps` in memory and return provisional IDs. |
+| `apply` | Save the entire successful plan once and update connected dev canvases. |
+| `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
+| `check` | Run the project's named scenarios without saving a graph. |
+| `atlas` | Map checked and additional journeys, save the review and report coverage. Optional `limit` defaults to 150. |
+
+For example, in the coffee starter send these requests individually.
+
+```jsonl
+{"op":"inspect","from":"s1"}
+{"op":"preview","steps":[{"from":"s1","action":"order","input":{"drink":"Espresso"},"as":"receipt","expect":{"drink":"Espresso"}}],"focus":"$receipt"}
+{"op":"capture","from":"s3","name":"Espresso receipt","fields":["screen","drink"]}
+```
+
+To commit, repeat the preview with `op` changed to `apply` and copy its returned
+`revision` into the request. The optional revision guards against changes to the
+model, saved history and scenario file. View edits preserve history. An open session
+reads project sources on each request. Model edits select their own saved history.
+
+Each step can select an ID, label it with `as`, invoke an action, or assert top-level
+state fields. Omitted action input uses the model's advertised default. Explicit null
+is preserved. Repeating a transition reuses its checkpoint unless `fork:true` is set.
+Use `$name` in later `from` fields or in the final `focus` within the same plan.
+Failed steps return a one-based step number, source and available action IDs.
+Graph writes are atomic. Keep model actions pure because preview executes them.
+
+Merge captured scenarios into scenarios.json after reviewing their inputs and expected
+fields. Run `check` and `atlas` to update the journey list after adding new branches.
+The TypeScript entry point `laguna-prototype/agent` also exports `author`,
+`inspectForAgent` and `captureScenario` for in-memory integrations.
+
 ## TypeScript runtime and project formats
 
 The engine, CLI, SDK and browser workspace use strict TypeScript. Node 22.18+ strips types

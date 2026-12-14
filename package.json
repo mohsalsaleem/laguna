@@ -23,6 +23,10 @@
     "./atlas": {
       "types": "./src/atlas.ts",
       "default": "./dist/atlas.js"
+    },
+    "./agent": {
+      "types": "./src/agent.ts",
+      "default": "./dist/agent.js"
     }
   },
   "files": [
@@ -38,6 +42,7 @@
     "sample/scenarios.json",
     "examples/*/*.js",
     "examples/*/scenarios.json",
+    "examples/pico/author.json",
     "examples/*/package.json",
     "examples/*/AGENTS.md",
     "examples/*/README.md",

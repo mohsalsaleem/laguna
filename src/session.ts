@@ -1,0 +1,106 @@
+import {createHash} from 'node:crypto'
+import {closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {createInterface} from 'node:readline'
+import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
+import {start,type Graph,type Prototype} from './core.js'
+import {check,replay} from './check.js'
+import {sources,moduleURL} from './project.js'
+import {decode,encode} from './storage.js'
+import {expand} from './tasks.js'
+
+const fields={
+  inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit']
+}
+const digest=(...parts:string[])=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+
+export function createSession(project:string){
+  const dir=join(project,'.laguna')
+  const scenarios=join(project,'scenarios.json')
+  const cases=()=>existsSync(scenarios)?readFileSync(scenarios,'utf8'):'[]'
+  let cached:{revision:string;graph:Graph}|undefined
+  return async function request(raw:string){
+    let id:string|number|undefined
+    let revision:string|undefined
+    try{
+      const msg=JSON.parse(raw)
+      if(!msg||typeof msg!=='object'||Array.isArray(msg))throw Error('Expected one request object')
+      if(msg.id!==undefined&&typeof msg.id!=='string'&&typeof msg.id!=='number')throw Error('Invalid request id')
+      id=msg.id
+      if(msg.op==='help')return {ok:true,id,operations:fields,optional:['revision','id'],
+        example:{op:'preview',steps:[{from:'s1',as:'start'}],focus:'$start'}}
+      if(typeof msg.op!=='string'||!Object.hasOwn(fields,msg.op))throw Error('Unknown operation. Send {"op":"help"}')
+      for(const k of Object.keys(msg)){
+        if(!['op','id','revision',...fields[msg.op as keyof typeof fields]].includes(k))throw Error('Unknown request field '+k)
+      }
+      if(msg.from!==undefined&&(typeof msg.from!=='string'||!msg.from))throw Error('Invalid from')
+      const code=sources(project)
+      const version=code.version
+      const path=join(dir,version+'.json')
+      const disk=()=>existsSync(path)?readFileSync(path,'utf8'):''
+      const saved=disk(),tests=cases()
+      revision=digest(version,tests,saved)
+      if(msg.revision!==undefined&&msg.revision!==revision)throw Error('Project changed. Inspect again before applying edits.')
+      const spec:Prototype=(await import(moduleURL(code.model))).default
+      const graph=cached?.revision===revision?cached.graph:saved?decode(saved):start(spec)
+      cached={revision,graph}
+      const info={ok:true,id,op:msg.op,version,revision,saved:false}
+      if(msg.op==='inspect')return {...info,name:spec.name,active:graph.active,checkpoints:graph.nodes.length,
+        current:inspectForAgent(spec,graph,msg.from)}
+      if(msg.op==='capture'){
+        const scenario=captureScenario(graph,msg.name,msg.fields,msg.from)
+        replay(spec,start(spec,false),scenario)
+        return {...info,scenario}
+      }
+      if(msg.op==='check'){
+        const view=await import(moduleURL(code.view))
+        return {...info,...check(spec,view,JSON.parse(tests))}
+      }
+      let next:Graph
+      let result:object
+      if(msg.op==='atlas'){
+        const mapped=await expand(code,JSON.parse(tests),graph,msg.limit??150)
+        const {routes,...coverage}=mapped.review
+        next=mapped
+        result={coverage,journeys:routes.map(r=>({name:r.name,kind:r.kind,end:r.ids.at(-1)})),
+          checkpoints:next.nodes.length,current:inspectForAgent(spec,next)}
+      }else{
+        const batch=author(spec,graph,msg)
+        if(msg.op==='preview')return {...info,...batch.result}
+        next=batch.graph
+        result=batch.result
+      }
+
+      // Recheck after slow exploration and under the same lock used by the CLI.
+      const encoded=encode(next)
+      mkdirSync(dir,{recursive:true})
+      const fd=openSync(path+'.lock','wx')
+      try{
+        if(sources(project).version!==version||cases()!==tests||disk()!==saved)
+          throw Error('Project changed during authoring. Inspect again.')
+        writeFileSync(path+'.tmp',encoded)
+        renameSync(path+'.tmp',path)
+      }finally{closeSync(fd);unlinkSync(path+'.lock')}
+      revision=digest(version,tests,encoded)
+      cached={revision,graph:next}
+      return {...info,...result,saved:true,revision}
+    }catch(e){
+      return {ok:false,id,revision,saved:false,error:e instanceof Error?e.message:String(e),
+        ...(e instanceof StepError?{step:e.step,from:e.from,actions:e.actions}:{})}
+    }
+  }
+}
+
+export async function agent(project:string,file?:string){
+  const request=createSession(project)
+  // Keep ordinary prototype logging separate from the JSON protocol.
+  console.log=console.error
+  async function reply(raw:string){
+    const result=await request(raw)
+    process.stdout.write(JSON.stringify(result)+'\n')
+    if(!result.ok)process.exitCode=1
+  }
+  if(file&&file!=='-')return reply(readFileSync(file,'utf8'))
+  const lines=createInterface({input:process.stdin,crlfDelay:Infinity})
+  for await(const line of lines)if(line.trim())await reply(line)
+}
