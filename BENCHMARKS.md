@@ -62,3 +62,39 @@ the prototype, then run `console.table(window.lagunaProfile.report())`. Each pha
 the last 256 samples and reports p50 and p95 milliseconds. The paint phase includes query
 and edge work. Scheduled card mounts and journey screen renders are measured separately.
 Use the browser performance timeline to measure dropped frames and presentation latency.
+
+## Running the browser comparison
+
+Use a full Git checkout containing commit `393ee70`, Node 22.18+ and installed Google Chrome.
+From the repository root run
+
+```sh
+npm install
+npm run bench:browser
+```
+
+For a visible window use `HEADED=1 npm run bench:browser`. Set `CHROME_BIN` to a local
+Chromium executable if Chrome is unavailable. Keep the tab in the foreground. The runner
+uses Playwright with a fresh context for each sample and a 1440 × 900 viewport. Both
+versions use the same local delivery card fixture, with requests fulfilled in memory.
+No application server, deployment or credentials are needed.
+
+The harness loads v0.2 from Git and the candidate from the working tree. At each size it
+alternates the order across three pairs of runs. Override with `RUNS=5` for more samples.
+It writes raw measurements to `browser-results.json` after each sample, replacing any
+previous report in that location. The final console table reports medians across runs.
+
+- Ready time starts at navigation and ends one animation frame after the active card mounts.
+  This includes creating synthetic checkpoints, loading modules and building the layout.
+- Pan and zoom p95 are frame callback intervals in milliseconds during 60 pointer moves
+  and 30 wheel inputs. Slow frame percentage counts intervals over 25 ms across both phases.
+  This is a proxy for stutter. Compositor presentation and exact dropped frames require tracing.
+- Selection time starts at pointer down on the previous checkpoint and ends one frame
+  after the corresponding live card is active. It includes the automatic refocus.
+- Raw output includes main-thread long tasks during pan and zoom and the maximum reported
+  Event Timing duration for Play. A null value means Chrome supplied no qualifying event.
+
+The browser workflow runs when the harness or workflow changes on `laguna`. A successful
+run uploads the raw report as the `chrome-measurements` artifact. Compare results on
+the same machine and refresh rate. Application-specific rendering and persistence can
+change interactive performance.

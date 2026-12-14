@@ -59,6 +59,7 @@
     "bench": "npm run build && node bench.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.56.1",
     "typescript": "~5.7.3",
     "@types/node": "^22"
   }

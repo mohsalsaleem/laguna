@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 
 const baseline='393ee70deda8fb8cb2103b16cdb649dd8c20f384'
 const runs=Number(process.env.RUNS||3)
+assert.ok(Number.isSafeInteger(runs)&&runs>0)
 const sizes=[100,1000,10000,100000]
 const browser=await chromium.launch({
   ...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:'chrome'}),
@@ -41,6 +42,9 @@ async function measure(revision,size){
     await page.addInitScript(count=>{
       const nodes=Array.from({length:count},(_,i)=>({id:'s'+(i+1),parent:i?'s'+(1+((i-1)>>2)):null,state:{number:i+1},action:'next',input:null,label:'Track'}))
       window.lagunaSnapshot={version:'bench',hosted:true,graph:{active:'s'+count,nodes}}
+      addEventListener('pointerdown',e=>{
+        if(e.target.closest('.heading'))window.stats.selectionStart=e.timeStamp
+      },true)
       const stats=window.stats={frames:[],tasks:[],events:[],moves:0,wheels:0}
       new PerformanceObserver(list=>{
         for(const e of list.getEntries())stats.tasks.push([e.startTime,e.duration])
@@ -55,6 +59,10 @@ async function measure(revision,size){
         if(!stats.ready&&document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article')){
           stats.ready=true
           requestAnimationFrame(()=>stats.first=performance.now())
+        }
+        if(stats.selectionStart&&!stats.selected&&document.querySelector('.active.live .heading span')?.textContent==='S'+(count-1)&&document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article')){
+          stats.selected=true
+          requestAnimationFrame(()=>stats.selectionMs=performance.now()-stats.selectionStart)
         }
         requestAnimationFrame(frame)
       }
@@ -81,6 +89,11 @@ async function measure(revision,size){
     }
     await page.waitForFunction(()=>window.stats.wheels>=30)
     const end=await tick()
+    // Zoom out until the preceding sibling's heading is inside the stage.
+    for(let i=0;i<8;i++)await page.locator('#minus').click()
+    await page.getByText('S'+(size-1),{exact:true}).click()
+    await page.waitForFunction(()=>window.stats.selectionMs>0)
+    const playStart=await tick()
     await page.locator('#play').click()
     await page.waitForFunction(()=>document.querySelector('#play.on')&&document.querySelectorAll('.card').length===1&&document.querySelector('.active .surface')?.shadowRoot?.querySelector('article'))
     await tick()
@@ -95,9 +108,9 @@ async function measure(revision,size){
       return {frames:gaps.length,p95Ms:gaps[Math.ceil(gaps.length*.95)-1],over25:gaps.filter(g=>g>25).length,
         longTasks:data.tasks.filter(([t])=>t>=a&&t<b).length}
     }
-    const clicks=data.events.filter(([t])=>t>=end).map(([,d])=>d)
+    const clicks=data.events.filter(([t])=>t>=playStart).map(([,d])=>d)
     return {revision,size,readyMs:data.first,pan:phase(start,mid),zoom:phase(mid,end),
-      playEventMs:clicks.length?Math.max(...clicks):null}
+      selectionMs:data.selectionMs,playEventMs:clicks.length?Math.max(...clicks):null}
   }finally{await page.close()}
 }
 try{
@@ -110,3 +123,15 @@ try{
     }
   }
 }finally{await browser.close()}
+
+const median=values=>{
+  const sorted=values.sort((a,b)=>a-b)
+  return Math.round((sorted[Math.floor((runs-1)/2)]+sorted[Math.floor(runs/2)])*5)/10
+}
+console.table(sizes.flatMap(size=>['before','after'].map(revision=>{
+  const rows=report.runs.filter(row=>row.size===size&&row.revision===revision)
+  return {size,revision,readyMs:median(rows.map(r=>r.readyMs)),
+    panP95Ms:median(rows.map(r=>r.pan.p95Ms)),zoomP95Ms:median(rows.map(r=>r.zoom.p95Ms)),
+    selectMs:median(rows.map(r=>r.selectionMs)),
+    slowFramePct:median(rows.map(r=>100*(r.pan.over25+r.zoom.over25)/(r.pan.frames+r.zoom.frames)))}
+})))
