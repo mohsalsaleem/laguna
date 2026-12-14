@@ -87,32 +87,100 @@ interface Index {
   children:Map<string,string[]>
   edges:Map<string,string>
   states:Map<string,State>
-  length:number
+  matched:Set<string>
+}
+function emptyIndex():Index{
+  return {byId:new Map(),children:new Map(),edges:new Map(),states:new Map(),matched:new Set()}
 }
 const cache=new WeakMap<Checkpoint[],Index>()
 function edge(parent:string,action:string,input:Json,stateKey:string){
   return JSON.stringify([parent,action,key(input),stateKey])
 }
-function insert(idx:Index,n:Checkpoint,stateKey=key(n.state)){
+function insert(idx:Index,n:Checkpoint){
   idx.byId.set(n.id,n)
-  idx.states.set(stateKey,n.state)
   if(n.parent){
     const ids=idx.children.get(n.parent)??[]
     ids.push(n.id)
     idx.children.set(n.parent,ids)
-    const signature=edge(n.parent,n.action!,n.input??null,stateKey)
-    if(!idx.edges.has(signature))idx.edges.set(signature,n.id)
   }
-  idx.length++
+}
+// Only actions at the requested parent need transition signatures. Metadata
+// lookup and rendering never force hydration of unrelated state payloads.
+function matchChildren(idx:Index,parent:string){
+  if(idx.matched.has(parent))return
+  for(const id of idx.children.get(parent)??[]){
+    const n=idx.byId.get(id)!
+    const hash=key(n.state)
+    idx.states.set(hash,n.state)
+    const signature=edge(parent,n.action!,n.input??null,hash)
+    if(!idx.edges.has(signature))idx.edges.set(signature,id)
+  }
+  idx.matched.add(parent)
+}
+
+// An immutable graph owns a prefix of an insertion-ordered log. Appends
+// extend the newest prefix. Branching from an older snapshot rebuilds once.
+const prefixes=new WeakMap<Graph,{idx:Index;size:number}>()
+function snapshot<S extends State>(graph:Graph<S>,idx:Index,active:string):Graph<S>{
+  const size=idx.byId.size
+  let materialized:Checkpoint<S>[]|undefined
+  const result:Graph<S>={
+    active,
+    get nodes(){
+      if(!materialized){
+        materialized=[]
+        for(const n of idx.byId.values()){
+          materialized.push(n as Checkpoint<S>)
+          if(materialized.length===size)break
+        }
+        cache.set(materialized,idx)
+      }
+      return materialized
+    },
+    ...(graph.review?{review:graph.review}:{})
+  }
+  prefixes.set(result,{idx,size})
+  return result
 }
 function index(g:Graph):Index{
-  const existing=cache.get(g.nodes)
-  // The index follows the latest immutable spine. Reading a retained ancestor rebuilds it.
-  if(existing?.length===g.nodes.length)return existing
-  const idx:Index={byId:new Map(),children:new Map(),edges:new Map(),states:new Map(),length:0}
-  for(const n of g.nodes)insert(idx,n)
-  cache.set(g.nodes,idx)
+  const prefix=prefixes.get(g)
+  if(prefix&&prefix.idx.byId.size===prefix.size)return prefix.idx
+  const nodes=g.nodes
+  const existing=cache.get(nodes)
+  if(existing?.byId.size===nodes.length)return existing
+  const idx=emptyIndex()
+  for(const n of nodes)insert(idx,n)
+  cache.set(nodes,idx)
   return idx
+}
+
+// Only call after verifying that the previous prefix was reused verbatim.
+export function extendIndex(previous:Graph,next:Graph){
+  const nodes=previous.nodes
+  const idx=cache.get(nodes)
+  if(!idx||idx.byId.size!==nodes.length||next.nodes.length<=nodes.length)return
+  for(let i=nodes.length;i<next.nodes.length;i++){
+    const n=next.nodes[i]
+    if(n.parent)idx.matched.delete(n.parent)
+    insert(idx,n)
+  }
+  cache.set(next.nodes,idx)
+}
+
+// Build privately, then publish atomically. Yield to input between slices.
+export async function prepareGraph(graph:Graph,yieldTask:()=>Promise<void>){
+  const nodes=graph.nodes
+  if(cache.get(nodes)?.byId.size===nodes.length)return
+  const idx=emptyIndex()
+  let deadline=performance.now()+4
+  for(let i=0;i<nodes.length;i++){
+    insert(idx,nodes[i])
+    if(i%512===511&&performance.now()>=deadline){
+      await yieldTask()
+      deadline=performance.now()+4
+    }
+  }
+  if(!cache.has(nodes))cache.set(nodes,idx)
 }
 export function checkpoint<S extends State>(g:Graph<S>,id=g.active):Checkpoint<S>{
   const n=index(g).byId.get(id)
@@ -139,10 +207,20 @@ export function observe<S extends State>(spec:Prototype<S>,graph:Graph<S>,id=gra
   return JSON.parse(JSON.stringify({...n,title:spec.title(copy(n.state)),actions:available,
     children:index(graph).children.get(id)??[]})) as Checkpoint<S> & {title:string;actions:typeof available;children:string[]}
 }
+function select<S extends State>(graph:Graph<S>,active:string):Graph<S>{
+  const prefix=prefixes.get(graph)
+  if(!prefix)return {...graph,active}
+  // Reuse the memoized getter itself. Repeated selections do not build
+  // chains of closures or lose reference identity for the layout cache.
+  const result=Object.defineProperty({active,...(graph.review?{review:graph.review}:{})},
+    'nodes',Object.getOwnPropertyDescriptor(graph,'nodes')!) as Graph<S>
+  prefixes.set(result,prefix)
+  return result
+}
 export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:Command):Graph<S>{
   const {from=graph.active,action,input=null,fork=false}=command
   const src=checkpoint(graph,from)
-  if(!action)return {...graph,active:from}
+  if(!action)return select(graph,from)
   const set=actions(spec,src.state)
   if(!Object.hasOwn(set,action))throw Error('Unavailable action '+action+' at '+from)
   const a=set[action]
@@ -152,16 +230,18 @@ export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:C
     throw Error('Return a complete state object')
   const clean=JSON.parse(json(result))
   const idx=index(graph),hash=key(clean)
+  matchChildren(idx,from)
   const prior=!fork&&idx.edges.get(edge(from,action,payload,hash))
-  if(prior)return {...graph,active:prior}
+  if(prior)return select(graph,prior)
   const state=(idx.states.get(hash)??share(clean,src.state)) as S
-  const id='s'+(graph.nodes.length+1)
+  const id='s'+(idx.byId.size+1)
   const n={id,parent:from,action,label:a.label,input:payload,state}
   actions(spec,state)
-  const nodes=[...graph.nodes,n]
-  insert(idx,n,hash)
-  cache.set(nodes,idx)
-  return {...graph,active:id,nodes}
+  insert(idx,n)
+  idx.states.set(hash,state)
+  const signature=edge(from,action,payload,hash)
+  if(!idx.edges.has(signature))idx.edges.set(signature,id)
+  return snapshot(graph,idx,id)
 }
 export function start<S extends State>(spec:Prototype<S>,seed=true):Graph<S>{
   const state=share(JSON.parse(json(spec.initial))) as S

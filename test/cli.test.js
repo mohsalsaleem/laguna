@@ -17,6 +17,15 @@ test('agent and canvas share checkpoints in a new project', {timeout:15000}, asy
     {env:{...process.env,HOST:'127.0.0.1',LAGUNA_HOSTED:'0'}})
   t.after(()=>server.kill())
   const url=String((await once(server.stdout,'data'))[0]).trim().split(' ').at(-1)+'/graph'
+  async function stream(since=''){
+    const response=await fetch(url+'?since='+encodeURIComponent(since),{headers:{Accept:'application/x-ndjson'}})
+    assert.equal(response.status,200)
+    const [header,...chunks]=(await response.text()).trim().split('\n').map(line=>JSON.parse(line))
+    return {header,count:chunks.reduce((n,chunk)=>n+chunk.nodes.length,0)}
+  }
+  const full=await stream()
+  assert.equal(full.count,3)
+  assert.equal((await stream(full.header.token)).count,0)
   const send=()=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({revision:'3:s1',command:{action:'order',input:{drink:'Latte'}}})})
   assert.equal((await send()).status,200)
@@ -25,6 +34,12 @@ test('agent and canvas share checkpoints in a new project', {timeout:15000}, asy
   assert.equal(cli('expect','drink','"Espresso"').status,1)
   assert.equal(cli('fork','order','{"drink":"Espresso"}','--from','s1').status,0)
   const {graph}=await (await fetch(url)).json()
+  const delta=await stream(full.header.token)
+  assert.equal(delta.header.base,3)
+  assert.equal(delta.count,1)
+  const replaced=await stream('3.invalid.invalid')
+  assert.equal(replaced.header.base,0)
+  assert.equal(replaced.count,4)
   assert.equal(graph.active,'s4')
   assert.equal(graph.nodes.at(-1).state.drink,'Espresso')
   const out=join(dir,'demo.html')

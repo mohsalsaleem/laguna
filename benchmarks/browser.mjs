@@ -7,20 +7,23 @@ import assert from 'node:assert/strict'
 import pico from '../examples/pico/model.js'
 import {memoryTrial} from './memory.mjs'
 
-const baseline='47a2d3ffc6ca37696a0f3d89192dba78c81d6625'
+import {summarize} from './summary.mjs'
+const baseline='0e5e331dd57df9eb69ec83da3441b6016c673b2e'
+const soak=process.argv.includes('--soak')
+const profileName=process.env.PROFILE||(soak?'pico':'')
 const profiles=[
   {name:'simple',cpu:1,pico:false},
   {name:'pico',cpu:1,pico:true},
   {name:'simple-4x',cpu:4,pico:false},
   {name:'pico-4x',cpu:4,pico:true}
-].filter(p=>!process.env.PROFILE||p.name===process.env.PROFILE)
+].filter(p=>!profileName||p.name===profileName)
 assert.ok(profiles.length,'PROFILE must be simple, pico, simple-4x or pico-4x')
 const picoFiles=Object.fromEntries(['model.js','view.js'].map(file=>[file,readFileSync('examples/pico/'+file,'utf8')]))
 const restaurant=pico.actions(pico.initial).pizza.run(pico.initial)
 const picoStates=[pico.initial,restaurant,pico.actions(restaurant).first.run(restaurant),restaurant]
-const runs=Number(process.env.RUNS||3)
+const runs=Number(process.env.RUNS||(soak?1:3))
 assert.ok(Number.isSafeInteger(runs)&&runs>0)
-const sizes=[100,1000,10000,100000]
+const sizes=soak?[10000]:[100,1000,10000,100000]
 const browser=await chromium.launch({
   ...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:'chrome'}),
   headless:!process.env.HEADED
@@ -30,7 +33,7 @@ console.log('Chrome',report.chrome)
 const assets={}
 for(const revision of ['before','after']){
   const files=assets[revision]={}
-  for(const file of ['index.html','style.css','app.ts','sdk.ts','core.ts','canvas.ts']){
+  for(const file of ['index.html','style.css','app.ts','sdk.ts','core.ts','canvas.ts','storage.ts']){
     const source=revision==='before'?execFileSync('git',['show',baseline+':src/'+file],{encoding:'utf8'}):readFileSync('src/'+file,'utf8')
     files[file.replace(/\.ts$/,'.js')]=file.endsWith('.ts')?stripTypeScriptTypes(source):source
   }
@@ -130,6 +133,11 @@ async function measure(revision,size,profile){
     assert.ok(data.moves>=55,'incomplete drag input')
     if(revision==='after')assert.equal(data.syncSelection,true,'selected card must mount during the click')
     const memory=await memoryTrial(page,cdp,tick)
+    const history=[memory.retained]
+    if(soak){
+      for(let i=1;i<10;i++)history.push((await memoryTrial(page,cdp,tick)).retained)
+      console.table(history.map((point,i)=>({cycles:(i+1)*3,...point})))
+    }
     assert.deepEqual(errors,[])
     assert.equal(await page.locator('#message').isVisible(),false)
     function phase(a,b){
@@ -140,7 +148,7 @@ async function measure(revision,size,profile){
         longTasks:data.tasks.filter(([t])=>t>=a&&t<b).length}
     }
     const clicks=data.events.filter(([t])=>t>=playStart).map(([,d])=>d)
-    return {revision,size,profile:profile.name,cpu:profile.cpu,intervalMs:interval,memory,syncSelection:data.syncSelection,readyMs:data.first,pan:phase(start,mid),zoom:phase(mid,end),
+    return {revision,size,profile:profile.name,cpu:profile.cpu,intervalMs:interval,memory,history,syncSelection:data.syncSelection,readyMs:data.first,pan:phase(start,mid),zoom:phase(mid,end),
       selectionMs:data.selectionMs,playEventMs:clicks.length?Math.max(...clicks):null}
   }finally{await page.close()}
 }
@@ -151,25 +159,9 @@ try{
       const row=await measure(revision,size,profile)
       console.log('Selection',row.selectionMs.toFixed(1),'ms')
       report.runs.push(row)
-      writeFileSync('browser-results.json',JSON.stringify(report,null,2))
+      writeFileSync(soak?'browser-soak.json':'browser-results.json',JSON.stringify(report,null,2))
     }
   }
 }finally{await browser.close()}
 
-const median=values=>{
-  const sorted=values.sort((a,b)=>a-b)
-  return Math.round((sorted[Math.floor((runs-1)/2)]+sorted[Math.floor(runs/2)])*5)/10
-}
-for(const profile of profiles)console.table(sizes.flatMap(size=>['before','after'].map(revision=>{
-  const rows=report.runs.filter(row=>row.size===size&&row.revision===revision)
-  return {profile:profile.name,size,revision,readyMs:median(rows.map(r=>r.readyMs)),
-    panP95Ms:median(rows.map(r=>r.pan.p95Ms)),zoomP95Ms:median(rows.map(r=>r.zoom.p95Ms)),
-    selectMs:median(rows.map(r=>r.selectionMs)),
-    frameMs:median(rows.map(r=>r.intervalMs)),
-    latePct:median(rows.map(r=>100*(r.pan.late+r.zoom.late)/(r.pan.frames+r.zoom.frames))),
-    heapMiB:median(rows.map(r=>r.memory.retained.heapBytes/1048576)),
-    growthMiB:median(rows.map(r=>r.memory.deltaBytes/1048576)),
-    gcCount:median(rows.map(r=>r.memory.events.length)),
-    maxGcMs:median(rows.map(r=>Math.max(0,...r.memory.events.map(e=>e.ms)))),
-    slowFramePct:median(rows.map(r=>100*(r.pan.over25+r.zoom.over25)/(r.pan.frames+r.zoom.frames)))}
-})))
+for(const profile of profiles)console.table(summarize(report,profile,sizes))

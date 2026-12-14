@@ -7,7 +7,9 @@ import {createServer} from 'node:http'
 import {catalog,buildRegistry,install,skill,version as packageVersion} from './registry.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
-import {encode,decode} from './storage.js'
+import {createHash} from 'node:crypto'
+import {once} from 'node:events'
+import {encode,decode,batches,type Header} from './storage.js'
 import {watch} from 'node:fs'
 import type {ServerResponse} from 'node:http'
 import type {Graph,Prototype} from './core.js'
@@ -135,7 +137,7 @@ async function main(){
   }
   if(cmd!=='dev') throw Error(help)
   const host=process.env.HOST??'127.0.0.1'
-  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js'}
+  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/storage.js':'dist/storage.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const clients=new Set<ServerResponse>()
@@ -172,6 +174,24 @@ async function main(){
     }
     trackFiles()
   }
+  // Never trust a length alone. A reset or an agent replacing a branch
+  // can produce the same IDs and count with different checkpoint data.
+  function describeGraph(graph:Graph,since:string):Header{
+    const [count,digest,reviewDigest]=since.split('.')
+    const hash=createHash('sha256').update(version)
+    let base=0
+    for(let i=0;i<graph.nodes.length;i++){
+      hash.update(JSON.stringify(graph.nodes[i])).update('\n')
+      if(i+1===Number(count)&&hash.copy().digest('hex')===digest)base=i+1
+    }
+    const reviewHash=createHash('sha256').update(JSON.stringify(graph.review??null)).digest('hex')
+    const keepReview=base>0&&reviewDigest===reviewHash
+    const total=graph.nodes.length
+    const token=[total,hash.digest('hex'),reviewHash].join('.')
+    return {active:graph.active,total,base,version,hosted,token,keepReview,
+      review:keepReview?undefined:graph.review,
+      preview:!since&&total>=4096?observe(spec,graph):undefined}
+  }
   const server=createServer(async(req,res)=>{
     function send(body:string|Buffer,type='application/json',status=200) {
       res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
@@ -189,7 +209,7 @@ async function main(){
         return
       }
       if(url==='/graph'){
-        let graph=hosted?seed:read()
+        let graph:Graph
         if(req.method==='POST'){
           if(hosted||req.headers['content-type']!=='application/json'||
              (req.headers.origin && new URL(req.headers.origin).host!==req.headers.host)) return send('{}',undefined,403)
@@ -201,6 +221,23 @@ async function main(){
             if(revision!==g.nodes.length+':'+g.active) throw Error('Map changed. Try again.')
             return step(spec,g,command)
           })
+        }else graph=hosted?seed:read()
+        if(req.headers.accept==='application/x-ndjson'){
+          const since=new URL(req.url!,'http://localhost').searchParams.get('since')??''
+          const header=describeGraph(graph,since)
+          res.writeHead(200,{'Content-Type':'application/x-ndjson','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'})
+          res.write(JSON.stringify(header)+'\n')
+          for(const batch of batches(graph,header.base)){
+            if(res.destroyed)return
+            if(!res.write(JSON.stringify(batch)+'\n')){
+              const controller=new AbortController()
+              const stop=()=>controller.abort()
+              res.once('close',stop)
+              try{await once(res,'drain',{signal:controller.signal})}
+              finally{res.off('close',stop)}
+            }
+          }
+          return res.end()
         }
         return send(JSON.stringify({version,hosted,graph}))
       }
@@ -218,7 +255,10 @@ async function main(){
       if(url==='/laguna.zip'&&process.env.LAGUNA_DOWNLOAD==='1') p=join(root,'laguna.zip')
       if(!p||!existsSync(p))return send('Missing','text/plain',404)
       send(readFileSync(p),mime[extname(p)])
-    }catch(e){send(JSON.stringify({error:e.message}),undefined,400)}
+    }catch(e){
+      if(res.headersSent)return res.destroy()
+      send(JSON.stringify({error:e.message}),undefined,400)
+    }
   }).listen(port,host,()=>console.log('Laguna • '+spec.name+' http://'+host+':'+(server.address() as import('node:net').AddressInfo).port))
 }
 main().catch(e=>{console.error(['doctor','coverage'].includes(cmd)?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})

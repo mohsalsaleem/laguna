@@ -1,10 +1,11 @@
 import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
-import {step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
+import {receive,unpack,type Header,type Batch} from './storage.js'
+import {extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 let view:View=initialView
-interface Session {hosted:boolean;version:string;graph:Graph}
+interface Session {hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[]}
 declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
 const profile=window.lagunaProfile=new Profile()
 const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
@@ -32,32 +33,94 @@ function error(e:unknown){
 }
 window.addEventListener('error',e=>error(e.error??e))
 window.addEventListener('unhandledrejection',e=>error(e.reason))
-async function request(command?:Command):Promise<Session>{
-  const response=await fetch('./graph',command?{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({revision:revision(graph),command})}:{})
+const scheduler=(window as Window&{scheduler?:{yield?:()=>Promise<void>}}).scheduler
+const yieldTask=()=>scheduler?.yield?.()??new Promise<void>(resolve=>setTimeout(resolve,0))
+let preview:HTMLElement|undefined
+function showPreview(node:Snapshot){
+  if(!preview){
+    preview=h('div',{class:'surface'})
+    preview.inert=true
+    Object.assign(preview.style,{width:'352px',margin:'40px auto'})
+    stage.append(preview)
+    mount(preview,view,node,()=>{})
+  }
+}
+function progress(header:Header,loaded:number){
+  if(header.preview)showPreview(header.preview)
+  $('status').textContent='Loading '+loaded+' / '+header.total+' checkpoints'
+}
+async function* lines(body:ReadableStream<Uint8Array>){
+  const reader=body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer='',deadline=performance.now()+5
+  try{
+    while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      buffer+=value
+      let end
+      while((end=buffer.indexOf('\n'))>=0){
+        yield buffer.slice(0,end)
+        buffer=buffer.slice(end+1)
+        if(performance.now()>=deadline){
+          await yieldTask()
+          deadline=performance.now()+5
+        }
+      }
+    }
+    if(buffer)yield buffer
+  }finally{await reader.cancel()}
+}
+let token=''
+async function request(command?:Command,previous?:Graph):Promise<Session>{
+  const url='./graph'+(previous&&token?'?since='+encodeURIComponent(token):'')
+  const response=await fetch(url,{
+    headers:{Accept:'application/x-ndjson',...(command?{'Content-Type':'application/json'}:{})},
+    ...(command?{method:'POST',body:JSON.stringify({revision:revision(previous!),command})}:{})
+  })
+  if(response.headers.get('content-type')?.includes('application/x-ndjson')&&response.body){
+    return receive(lines(response.body),previous,previous?undefined:progress)
+  }
   const data=await response.json()
-  if(data.error) throw Error(data.error)
+  if(data.error)throw Error(data.error)
   return data
 }
 const revision=(g:Graph)=>g.nodes.length+':'+g.active
-const {hosted,version,graph:initial}=window.lagunaSnapshot??await request()
+const session=window.lagunaSnapshot??await request()
+const {hosted,version,graph:initial}=session
+token=session.token??''
 const storage='laguna:'+version
-function adopt(next:Graph){
-  // Reuse existing checkpoint objects on selection and append-only server changes.
-  const samePrefix=next.nodes.length>=graph.nodes.length&&graph.nodes.every(
-    (n,i)=>JSON.stringify(n)===JSON.stringify(next.nodes[i]))
-  if(samePrefix){
-    next.nodes=next.nodes.length===graph.nodes.length?graph.nodes:
-      [...graph.nodes,...next.nodes.slice(graph.nodes.length)]
-    if(next.review&&JSON.stringify(next.review)===JSON.stringify(graph.review))next.review=graph.review
-  }else previews.clear()
-  graph=next
+function adopt(data:Session){
+  if(!data.base)previews.clear()
+  else extendIndex(graph,data.graph)
+  token=data.token??''
+  graph=data.graph
 }
 let graph=initial, busy=false, play=innerWidth<700
+if(session.chunks){
+  let deadline=performance.now()+5
+  for(const batch of session.chunks){
+    graph.nodes.push(...unpack(batch))
+    if(performance.now()>=deadline){await yieldTask();deadline=performance.now()+5}
+  }
+  delete session.chunks
+}
 if(hosted&&!window.lagunaSnapshot){
   try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
   catch{error(Error('Browser storage unavailable'))}
 }
+const layout=new Layout()
+let prepared:Graph['nodes']|undefined
+if(graph.nodes.length>=4096){
+  $('status').textContent='Indexing '+graph.nodes.length+' checkpoints'
+  await prepareGraph(graph,yieldTask)
+  if(!graph.review&&!play){
+    if(!preview)showPreview(observe(spec,graph))
+    $('status').textContent='Laying out '+graph.nodes.length+' checkpoints'
+    await layout.prepare(graph.nodes,yieldTask)
+    prepared=graph.nodes
+  }
+}
+if(preview){unmount(preview);preview.remove();preview=undefined}
 async function run(command:Command,focus=false){
   if(busy)return
   busy=true
@@ -65,7 +128,11 @@ async function run(command:Command,focus=false){
     if(hosted){
       graph=step(spec,graph,command)
       try{if(!window.lagunaSnapshot)localStorage.setItem(storage,JSON.stringify(graph))}catch{error(Error('Changes saved in memory only'))}
-    }else adopt((await request(command)).graph)
+    }else{
+      const data=await request(command,graph)
+      if(data.version!==version)return location.reload()
+      adopt(data)
+    }
     draw(focus)
   }catch(e){error(e)}finally{busy=false;window.dispatchEvent(new Event('settled'))}
 }
@@ -88,9 +155,12 @@ if(!hosted){
     if(busy){queued=true;return}
     const before=graph
     try{
-      const data=await request()
+      const data=await request(undefined,before)
       if(data.version!==version)return location.reload()
-      if(!busy&&graph===before&&JSON.stringify(data.graph)!==JSON.stringify(graph)){adopt(data.graph);draw()}
+      if(!busy&&graph===before&&(data.token!==token||data.graph.active!==graph.active||!data.token)){
+        adopt(data)
+        draw()
+      }
     }catch(e){error(e)}
   }
   events.onmessage=()=>refresh()
@@ -218,7 +288,7 @@ $('one').onclick=$('showMap').onclick=()=>openMap(true)
 $('all').onclick=()=>openMap(false)
 
 type Tile={card:HTMLElement;surface:HTMLElement;mode:string;stop:()=>void}
-const layout=new Layout(),positions=layout.positions
+const positions=layout.positions
 const frames=new Frames(),activeCard=new Selection<string>()
 const mounted=new Map<string,Tile>()
 const previews=new Map<string,DocumentFragment>()
@@ -264,7 +334,8 @@ function arrange(){
   }else{
     clearTiles()
     const list=play?[{id:graph.active,parent:null}]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
-    layout.reset(list)
+    if(prepared!==list)layout.reset(list)
+    prepared=undefined
     world.prepend(wires)
   }
   layoutKey=mode

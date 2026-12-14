@@ -33,14 +33,40 @@ export class Layout {
 
   // Linear bulk construction. Iterative traversal also handles long single paths.
   reset(nodes:readonly Entry[]){
+    const work=this.build(nodes)
+    while(!work.next().done){ /* synchronous rebuild */ }
+  }
+
+  async prepare(nodes:readonly Entry[],yieldTask:()=>Promise<void>){
+    let deadline=performance.now()+4
+    for(const _ of this.build(nodes)){
+      if(performance.now()>=deadline){
+        await yieldTask()
+        deadline=performance.now()+4
+      }
+    }
+  }
+
+  private *build(nodes:readonly Entry[]){
     this.positions.clear()
     this.columns=[]
     this.width=this.height=0
     if(!nodes.length)return
-    for(const raw of nodes)this.link(raw)
+    let work=0
+    for(const raw of nodes){
+      this.link(raw)
+      if(++work%512===0)yield
+    }
     for(let i=nodes.length-1;i>=0;i--){
       const p=this.positions.get(nodes[i].id)!
-      if(p.children.length)p.band=p.children.reduce((sum,c)=>sum+c.band,0)
+      if(p.children.length){
+        p.band=0
+        for(const child of p.children){
+          p.band+=child.band
+          if(++work%512===0)yield
+        }
+      }
+      if(++work%512===0)yield
     }
     const root=this.positions.get(nodes[0].id)!
     this.height=root.band
@@ -55,6 +81,7 @@ export class Layout {
         c.y=bottom-c.band/2
         bottom-=c.band
         stack.push(c)
+        if(++work%512===0)yield
       }
     }
   }

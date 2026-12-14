@@ -1,3 +1,4 @@
+import {batches} from './storage.js'
 import {readFileSync} from 'node:fs'
 import {sources} from './project.js'
 import {join} from 'node:path'
@@ -8,9 +9,12 @@ export function standalone(root:string,project:string,graph:import("./core.js").
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
   const data=(code:string)=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
-  const app=read(src,'app.js').replace(/from '\.\/(model|view|sdk|core|canvas)\.js'/g,
+  const app=read(src,'app.js').replace(/from '\.\/(model|view|sdk|core|canvas|storage)\.js'/g,
     (_,name)=>"from '"+data(name==='model'?code.model:name==='view'?code.view:read(src,name+'.js'))+"'")
-  const seed=JSON.stringify({graph,version,hosted:true}).replaceAll('<','\\u003c')
+  const payload=graph.nodes.length>=256
+    ?{graph:{...graph,nodes:[]},chunks:Array.from(batches(graph)),version,hosted:true}
+    :{graph,version,hosted:true}
+  const seed=JSON.stringify(payload).replaceAll('<','\\u003c')
   return read(src,'index.html')
     .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read(src,'style.css')+'</style>')
     .replace('<script type="module" src="./app.js"></script>',()=>
