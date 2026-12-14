@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock-up Maps</title>
+  <link rel="stylesheet" href="/assets/workspace.css">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="identity"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Mock-up Maps</div>
+    <div class="agent-connection">
+      <span class="connection" id="connection">Connecting agent tools…</span>
+      <button id="copy-session" type="button" disabled>Copy agent session</button>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow">APP WORKSPACE</p><h1 id="app-title">Loading app…</h1></div>
+      <button id="run" class="primary" type="button" hidden><span aria-hidden="true">▷</span> Run agent test</button>
+    </div>
+    <p id="status" role="status">Opening the live app…</p>
+    <section class="map" aria-labelledby="map-title">
+      <header class="panel-head">
+        <div><h2 id="map-title">State map</h2><span id="active-label"></span></div>
+        <span id="map-count"></span>
+      </header>
+      <div class="map-body" id="map"></div>
+    </section>
+    <section class="activity" aria-labelledby="activity-title">
+      <header class="panel-head"><div><h2 id="activity-title">Agent activity</h2></div></header>
+      <p id="empty-log">Agent actions and checks will appear here.</p>
+      <ol id="events" aria-label="Agent activity log"></ol>
+    </section>
+  </main>
+  <script type="module" src="/assets/workspace.js"></script>
+</body>
+</html>

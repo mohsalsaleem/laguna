@@ -1,0 +1,29 @@
+version: 1
+
+application:
+  name: Mock-up Maps Staging
+  repository: local:experiments/mockup-maps
+  build:
+    type: dockerfile
+    dockerfile: Dockerfile
+    container_port: 4173
+  healthcheck:
+    path: /health
+    port: 4173
+
+environments:
+  staging:
+    domain: https://mockup-maps-staging.mohsal.dev
+    coolify_context: mac-studio
+    coolify_project_uuid: s4soc0cs8888ow8go084gowg
+    coolify_environment_uuid: vnjcxoz74vlkrya4wsssc8mu
+    coolify_application_uuid: thk3zvwtvdkkooyr27ga5kp0
+    source: inline_dockerfile
+    deployed_release:
+      local_branch: main
+      coolify_deployment_uuid: 0cc1pwld19ak7gn2zmbcz9bk
+      bundle_sha256: abc141625fcd83dffb520aed09b7600775abf437935f89ba86069a0bb97c0132
+      previous_deployment_uuid: deiylcgyylwtdcefclavlmhq
+    uploads:
+      strategy: none
+    required_secrets: []
