@@ -1,0 +1,216 @@
+
+> laguna-prototype@0.3.1 pretest
+> npm run build
+
+
+> laguna-prototype@0.3.1 build
+> node scripts/build.mjs
+
+(node:38797) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> laguna-prototype@0.3.1 test
+> node --test
+
+TAP version 13
+# Subtest: agent protocol recovers after bad input and commits only successful batches
+ok 1 - agent protocol recovers after bad input and commits only successful batches
+  ---
+  duration_ms: 215.941333
+  type: 'test'
+  ...
+# Subtest: named branches, default inputs and explicit focus preserve the source graph
+ok 2 - named branches, default inputs and explicit focus preserve the source graph
+  ---
+  duration_ms: 1.831833
+  type: 'test'
+  ...
+# Subtest: failed plans report a repair location and leave history alone
+ok 3 - failed plans report a repair location and leave history alone
+  ---
+  duration_ms: 0.864459
+  type: 'test'
+  ...
+# Subtest: Pico payment recovery can be captured and replayed without checkpoint IDs
+ok 4 - Pico payment recovery can be captured and replayed without checkpoint IDs
+  ---
+  duration_ms: 2.156375
+  type: 'test'
+  ...
+# Subtest: every Pico scenario and checkpoint can be reviewed without replay
+ok 5 - every Pico scenario and checkpoint can be reviewed without replay
+  ---
+  duration_ms: 24.682375
+  type: 'test'
+  ...
+# Subtest: input variants, cycles, duplicate samples and rejected actions
+ok 6 - input variants, cycles, duplicate samples and rejected actions
+  ---
+  duration_ms: 0.282833
+  type: 'test'
+  ...
+# Subtest: budget exhaustion and preservation of existing forks
+ok 7 - budget exhaustion and preservation of existing forks
+  ---
+  duration_ms: 0.481958
+  type: 'test'
+  ...
+# Subtest: forks, leaf extensions, bulk load and clipped queries match v0.2
+ok 8 - forks, leaf extensions, bulk load and clipped queries match v0.2
+  ---
+  duration_ms: 59.270416
+  type: 'test'
+  ...
+# Subtest: selection invalidates only changed keys and releases listeners
+ok 9 - selection invalidates only changed keys and releases listeners
+  ---
+  duration_ms: 0.13425
+  type: 'test'
+  ...
+# Subtest: frame work coalesces, prioritizes, yields and cancels
+ok 10 - frame work coalesces, prioritizes, yields and cancels
+  ---
+  duration_ms: 0.213042
+  type: 'test'
+  ...
+# Subtest: profiling retains a bounded rolling window
+ok 11 - profiling retains a bounded rolling window
+  ---
+  duration_ms: 0.993166
+  type: 'test'
+  ...
+# Subtest: fast refresh and late starts reduce background work without starvation
+ok 12 - fast refresh and late starts reduce background work without starvation
+  ---
+  duration_ms: 0.228
+  type: 'test'
+  ...
+# Subtest: agent and canvas share checkpoints in a new project
+ok 13 - agent and canvas share checkpoints in a new project
+  ---
+  duration_ms: 358.507917
+  type: 'test'
+  ...
+# Subtest: two outcomes retain their source
+ok 14 - two outcomes retain their source
+  ---
+  duration_ms: 4.207666
+  type: 'test'
+  ...
+# Subtest: bad commands fail before commit
+ok 15 - bad commands fail before commit
+  ---
+  duration_ms: 0.424125
+  type: 'test'
+  ...
+# Subtest: exploration bounds loops and preserves alternatives
+ok 16 - exploration bounds loops and preserves alternatives
+  ---
+  duration_ms: 0.419667
+  type: 'test'
+  ...
+# Subtest: memory trial compares post-collection maps and excludes forced GC from the trace
+ok 17 - memory trial compares post-collection maps and excludes forced GC from the trace
+  ---
+  duration_ms: 2.056625
+  type: 'test'
+  ...
+# Subtest: budgets flag a lost frame, invalid metrics and the published retention slope
+ok 18 - budgets flag a lost frame, invalid metrics and the published retention slope
+  ---
+  duration_ms: 0.278875
+  type: 'test'
+  ...
+# Subtest: indexes handle independent branches and equivalent states share storage
+ok 19 - indexes handle independent branches and equivalent states share storage
+  ---
+  duration_ms: 3.211916
+  type: 'test'
+  ...
+# Subtest: disk deltas round trip JSON, deleted fields and legacy graphs
+ok 20 - disk deltas round trip JSON, deleted fields and legacy graphs
+  ---
+  duration_ms: 1.333417
+  type: 'test'
+  ...
+# Subtest: review copies are isolated, decisions target a specific proposal, and approval keeps the base
+ok 21 - review copies are isolated, decisions target a specific proposal, and approval keeps the base
+  ---
+  duration_ms: 16.100208
+  type: 'test'
+  ...
+# Subtest: changed saved graph blocks approval
+ok 22 - changed saved graph blocks approval
+  ---
+  duration_ms: 4.452709
+  type: 'test'
+  ...
+# Subtest: source approval uses reviewed bytes and archives prior files
+ok 23 - source approval uses reviewed bytes and archives prior files
+  ---
+  duration_ms: 30.734083
+  type: 'test'
+  ...
+# Subtest: registry build copies only editable source and refuses overwrites
+ok 24 - registry build copies only editable source and refuses overwrites
+  ---
+  duration_ms: 18.216458
+  type: 'test'
+  ...
+# Subtest: retained prefixes can fork independently before materialization
+ok 25 - retained prefixes can fork independently before materialization
+  ---
+  duration_ms: 2.594084
+  type: 'test'
+  ...
+# Subtest: metadata preparation and observation leave unrelated payloads untouched
+ok 26 - metadata preparation and observation leave unrelated payloads untouched
+  ---
+  duration_ms: 0.632791
+  type: 'test'
+  ...
+# Subtest: wire batches share frozen states, preserve identity and reject partial updates
+ok 27 - wire batches share frozen states, preserve identity and reject partial updates
+  ---
+  duration_ms: 2.676708
+  type: 'test'
+  ...
+# Subtest: summary medians are isolated by profile, size and revision
+ok 28 - summary medians are isolated by profile, size and revision
+  ---
+  duration_ms: 0.371208
+  type: 'test'
+  ...
+# Subtest: an incremental update extends lookup without changing retained ancestors
+ok 29 - an incremental update extends lookup without changing retained ancestors
+  ---
+  duration_ms: 0.179459
+  type: 'test'
+  ...
+# Subtest: cooperative layout and synchronous layout agree for a large map
+ok 30 - cooperative layout and synchronous layout agree for a large map
+  ---
+  duration_ms: 10.595375
+  type: 'test'
+  ...
+# Subtest: scaffold and check in a separate workspace without writing history
+ok 31 - scaffold and check in a separate workspace without writing history
+  ---
+  duration_ms: 137.125917
+  type: 'test'
+  ...
+# Subtest: skill examples include runnable scenarios and useful failures
+ok 32 - skill examples include runnable scenarios and useful failures
+  ---
+  duration_ms: 1.896208
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 419.502375

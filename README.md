@@ -13,6 +13,8 @@ local dev server as a separate CLI process edits the prototype.
 
 ## Review an agent proposal live
 
+[Chrome verification results for the Coffee and Pico review flows](verification/2026-12-14-cedde53/README.md).
+
 Start a fresh Pico project and leave the dev server running.
 
 ```sh
