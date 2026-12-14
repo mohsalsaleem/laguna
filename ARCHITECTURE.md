@@ -125,3 +125,31 @@ belonging to the previous viewport are discarded. The frame scheduler takes 36% 
 the shortest recent valid frame interval, capped at 6 ms and floored at 1 ms. That
 gives about 3 ms at 120 Hz. The deadline uses the frame timestamp so earlier callbacks
 consume the available time. At least one job runs to avoid starving background work.
+
+## Large graph loading and synchronization
+
+The engine builds ID and child indexes from checkpoint metadata. The first action
+at a parent indexes that parent's existing transitions. Reading a checkpoint
+does not hash every state. New snapshots retain a length in an insertion-ordered
+log. Agent replay can append repeatedly without copying the whole array each time.
+Reading `graph.nodes` materializes the prefix once. A fork from an older prefix
+gets an independent index. Treat snapshots as immutable.
+
+The development client requests newline-delimited JSON from `/graph`. Its header
+includes the active ID, count, review metadata and a token. A SHA-256 digest covers
+the model version and existing checkpoint prefix. Review metadata has its own digest.
+When a client presents a matching prefix, only additions are transferred. Selection
+alone can reuse the same array. A reset, rewrite or mismatch triggers a full transfer.
+The client checks the expected count before committing updates. Existing JSON clients
+can keep using the original endpoint without the streaming Accept header.
+
+The server still reads, reconstructs and hashes the saved graph. Incremental transfer
+reduces network and client work. It does not make disk updates constant time.
+Disk formats remain unchanged.
+
+Each batch of up to 256 checkpoints stores equal serialized states once. State getters
+parse and freeze these values on demand. Observation and action inputs remain detached.
+Exports of at least 256 checkpoints embed the same batches. For graphs of at least
+4,096 checkpoints the browser yields between portions of metadata indexing and initial
+tree layout. These tasks run cooperatively on the main thread. The loading preview is
+inert until the graph is ready. Views with side effects should implement disposal.

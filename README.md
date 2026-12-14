@@ -6,8 +6,9 @@ Node.js 22.18+ and a modern browser are sufficient. There are no packages to ins
 [Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
 [Compare v0.2 and v0.3 canvas performance](BENCHMARKS.md) from 100 to 100,000 checkpoints.
 Run `npm run bench:scale` to reproduce the algorithm comparison. With Chrome installed,
-use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) to compare v0.3 and
-v0.3.1 frame timing, selection latency, retained heap and GC under normal and throttled CPU.
+use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) to compare this checkout
+with v0.3.1 on frame timing, selection latency, retained heap and GC. Run `npm run bench:soak`
+for 30 Play and Map cycles on the same page.
 
 ## TypeScript runtime and project formats
 

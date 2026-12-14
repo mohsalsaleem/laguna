@@ -65,7 +65,7 @@ Use the browser performance timeline to measure dropped frames and presentation 
 
 ## Running the browser comparison
 
-Use a full Git checkout containing v0.3 commit `47a2d3f`, Node 22.18+ and installed
+Use a full Git checkout containing v0.3.1 commit `0e5e331`, Node 22.18+ and installed
 Google Chrome. Run from the repository root.
 
 ```sh
@@ -74,7 +74,7 @@ npm test
 npm run bench:browser
 ```
 
-The v0.3.1 harness compares the v0.3 code from Git with the current working tree. Each
+The current harness compares the v0.3.1 code from Git with the current working tree. Each
 profile tests 100, 1,000, 10,000 and 100,000 checkpoints. The default is 96 samples
 across four profiles, two revisions and three alternating pairs per size. The terminal
 prints median results and each completed sample updates `browser-results.json`. Copy
@@ -131,6 +131,22 @@ during those cycles. Zero means no matching events were observed. Forced collect
 are excluded from the trace. Their raw round-trip times include protocol overhead.
 The report gives a starting point for setting per-profile memory budgets after repeat runs.
 
+### Longer memory test
+
+Run `npm run bench:soak` for a separate comparison at 10,000 checkpoints. This
+uses Pico, one sample per revision and 30 Play → Map cycles by default. Select
+another profile with `PROFILE=pico-4x npm run bench:soak` or change the number of
+pairs with `RUNS`. Each group of three cycles uses the same page, records a new
+post-collection sample and prints heap bytes, DOM nodes and listeners. Inspect
+`history` in `browser-soak.json` for all ten retained samples. The `memory`
+field and summary table cover the first group for comparison with normal runs.
+Look for sustained growth across multiple runs after warmup.
+
+The Chrome comparison injects an in-memory graph in both revisions. This isolates
+runtime work and excludes the development server's incremental transfer, parsing
+of offline exports and network latency. Ready time still requires a live card.
+A read-only preview during initialization does not count as ready.
+
 ## Historical v0.2 versus v0.3 run on December 14, 2026
 
 Candidate `47a2d3f` and baseline `393ee70`, tested on macOS 26.5.2 (arm64)
@@ -157,7 +173,7 @@ Candidate `0e5e331` and baseline `47a2d3f`, tested on macOS 26.5.2 (arm64) with 
 
 [Raw browser results](benchmarks/results/2026-12-14-0e5e331/browser-results.json) contain all 96 samples, including frame timing, checkpoint selection, retained JavaScript heap, and garbage collection events. Each size and profile includes three samples per revision.
 
-The terminal table pools samples by size and revision, so its rows repeat across profiles. The table below calculates medians separately from the raw rows for each profile.
+The original v0.3.1 terminal table pooled samples across profiles. The current summary groups by profile, size and revision. The table below calculates medians separately from the raw rows for each profile.
 
 | Profile | Ready at 100,000 (ms) | Select at 100,000 (ms) | Retained heap at 100,000 (MiB) |
 | --- | ---: | ---: | ---: |
