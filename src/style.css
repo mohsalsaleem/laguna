@@ -1,0 +1,49 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fb;font:14px Arial,sans-serif;color:#202535;overflow:hidden;--blue:#345ff4;--line:#e3e6ef}
+button{color:inherit;background:white;font:600 14px Arial;border:none;border-radius:8px;cursor:pointer;padding:10px 14px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:hover{background:#edf1fc}
+button svg{width:17px;height:17px}
+header,.brand,.end,nav,footer,#tools,#status,.heading{display:flex;align-items:center}
+header{position:relative;background:white;border-bottom:1px solid var(--line);height:68px;padding:0 24px;gap:17px;z-index:3}
+.brand{font-size:22px;font-weight:700;letter-spacing:-1px;gap:10px}.brand svg{width:34px}
+.slash{color:#bdc1cc;font-size:23px}#name{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{position:absolute;left:50%;transform:translateX(-50%);padding:4px;border-radius:12px;background:#f1f3f7}
+nav button{background:transparent;color:#697288;padding:9px 19px}
+nav .on{background:white;box-shadow:0 1px 4px #15275622;color:var(--blue)}
+.end{margin-left:auto;gap:10px}
+#inspect,button.primary{background:var(--blue);color:white}
+#inspect:hover,button.primary:hover{background:#224bd8}
+#export{border:1px solid var(--line)}
+#stage{position:absolute;inset:68px 0 0;overflow:hidden;background-image:radial-gradient(#d6d9e4 1px,transparent 1px);background-size:20px 20px;touch-action:none;cursor:grab}
+#world{position:absolute;transform-origin:0 0}
+.card{position:absolute;width:352px;cursor:default}
+.heading{background:transparent;gap:10px;padding:0 0 12px;font-size:16px;letter-spacing:-.25px}
+.heading:hover{background:transparent;color:var(--blue)}
+.heading span{font:600 12px monospace;border-radius:6px;background:#e5e8f0;color:#5c667c;padding:4px 7px}
+.surface{background:white;border-radius:20px;box-shadow:0 6px 18px #1924480c,0 1px 4px #19244812;overflow:hidden;border:1px solid #dfe3eb;max-height:720px;overflow-y:auto;touch-action:pan-y}
+.active .surface{outline:2.5px solid var(--blue);outline-offset:4px}
+.active .heading{color:var(--blue)}.active .heading span{background:#e1e9ff;color:#315ee6}
+.wires{position:absolute;overflow:visible;pointer-events:none}
+footer{position:fixed;bottom:22px;left:22px;right:22px;justify-content:space-between;pointer-events:none}
+footer>*{pointer-events:auto;background:#fff;border-radius:12px;box-shadow:0 2px 8px #2533590c;border:1px solid var(--line);padding:4px}
+#status{padding:11px 14px;gap:9px;font-size:13px;color:#525d75}
+#status:before{content:'';width:8px;height:8px;border-radius:50%;background:#22b18a}
+#tools{position:absolute;left:50%;transform:translateX(-50%)}
+#tools button,#help{font-size:21px;width:38px;height:36px;padding:0;font-weight:400}
+#help{font-size:17px;border-radius:50%}
+#tools #percent{font-size:13px;font-weight:600;width:60px}
+#fit{border-left:1px solid var(--line);border-radius:0 7px 7px 0;margin-left:4px}
+aside{position:fixed;right:0;top:68px;bottom:0;background:white;width:min(350px,100%);padding:22px;box-shadow:-4px 0 15px #2028430a;border-left:1px solid var(--line);overflow:auto}
+#close,dialog button{float:right;font-size:21px;padding:4px 10px}
+aside h2{font-size:20px;margin:6px 0 20px}
+pre,textarea{border:1px solid var(--line);padding:13px;background:#f7f8fc;border-radius:10px;font:13px/1.6 monospace;white-space:pre-wrap;overflow-wrap:anywhere;width:100%}
+aside button{margin:3px 3px 4px 0;background:#f2f5fb}aside label{display:block;margin:12px 0}
+dialog{max-width:min(440px,94vw);padding:24px;border-radius:18px;border:none;line-height:1.6;color:inherit}
+dialog::backdrop{background:#16203855}
+#message{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:#222945;color:white;padding:14px;border-radius:10px}
+@media(max-width:850px){
+header{padding:0 12px;gap:10px}.brand{font-size:0;gap:0}#name{max-width:26vw}.slash{display:none}
+.end button{font-size:0;gap:0;padding:10px}nav button{padding:10px;font-size:12px}
+footer{bottom:14px;left:12px;right:12px}#status{font-size:0;gap:0}#status:before{display:none}
+}
+@media(max-width:560px){#name,#status{display:none}nav{left:44%}.end{gap:4px}#help{margin-left:auto}}

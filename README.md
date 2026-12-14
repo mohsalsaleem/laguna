@@ -1,60 +1,74 @@
-# Mock-up Maps
+# Laguna
 
-A React Flow canvas where each node is a live instance of a web app. Actions connect a source node to a new state. Repeating an action from the same source state follows the existing link. Click any earlier node’s actual buttons or inputs to explore a different path.
+Build an interactive prototype with an agent, then explore its branches yourself.
+Node.js 22+ and a modern browser are sufficient. There are no packages to install.
 
-## Run locally
+## Try it
 
-From this directory with Node.js 22:
+From this folder, run `node cli.js dev` and open http://127.0.0.1:3000.
+In Alpine stays, confirm a four-night booking to see the unavailable path.
+Change dates on that result and try two nights. Change the guest count on the original
+form and submit again. All confirmed branches stay playable. Map shows the history,
+Play focuses one checkpoint, and Inspect exposes its state and actions. Select a card
+by its heading. Press F to fit, drag to pan, or use the zoom controls.
+
+## Give this folder to a coding agent
+
+> Read README.md and starter/AGENTS.md. Use node cli.js init delivery to create a
+> food delivery prototype in Laguna. Build a restaurant menu, basket and checkout.
+> Include a sold-out item, payment failure and a working recovery flow. Seed a short
+> map that shows both outcomes. Verify them with the CLI, run the project, then
+> export a playable delivery.html so I can try it.
+
+To do it manually, run these from the Laguna folder. Replace the two example modules
+in your new directory. Restart the server after a model edit and reload the page.
 
 ```sh
-npm ci
-npm run build
-npm start
+node cli.js init delivery
+node cli.js dev --project delivery --port 3001
 ```
 
-Open [the local workspace](http://127.0.0.1:4173). In the workshop, click **Choose a ticket**, then try **Attend in person** and **Join online** on the same ticket node. Both paths stay on the map. Drag the background to pan, or use the zoom controls to fit the graph.
-
-**Run agent test** makes the built-in driver exercise the actual controls, check registration details, and select the restored form. Start typing in that form to take over. Draft typing is grouped on an untested node. Editing a node that already has children or checks opens a draft branch and keeps the original intact.
-
-## Drive the map from an agent
+In a second terminal, before replacing the starter coffee example:
 
 ```sh
-node agent.mjs observe
-node agent.mjs act '{"checkpoint":"s1","control":"choose-ticket"}'
-node agent.mjs act '{"checkpoint":"s2","control":"online"}'
-node agent.mjs expect '{"field":"value.attendance","value":"Online"}'
-node agent.mjs restore '{"checkpoint":"s2"}'
+node cli.js inspect s1 --project delivery
+node cli.js act order '{"drink":"Latte"}' --from s1 --project delivery
+node cli.js expect drink '"Latte"' --project delivery
+node cli.js fork order '{"drink":"Espresso"}' --from s1 --project delivery
+node cli.js restore s1 --project delivery
+node cli.js explore 10 --project delivery
+node cli.js map --project delivery
+node cli.js export delivery.html --project delivery
 ```
 
-| Tool | Contract |
-| --- | --- |
-| `observe` | Reports the selected node or a specified `checkpoint`, including title, visible values, controls, outgoing branches, and the map revision. |
-| `act` | Clicks a tagged control or fills a tagged text field. Accepts a `checkpoint` to target any node, and `atRevision` to reject actions if the map has changed. A transition reports its source, destination, and whether it reused a link. |
-| `expect` | Checks exact equality on `title` or `value.<key>` at the selected or specified checkpoint. Failed assertions make the CLI exit with status 1. |
-| `restore` | Selects an existing playable node and makes it the target for subsequent agent calls. |
-| `fork` | Selects a node and asks the next state change from it to create a new branch, even if an equivalent link exists. |
+Use a new filename for each HTML export. The HTML embeds the model, UI, and graph.
+It runs without a server. Opening the export again restores its original graph.
+The canvas Export button downloads the current graph as JSON for analysis.
+A failed expectation returns exit code 1. Use `node cli.js help` for all commands.
+Optionally run `npm link` in the runtime folder to use the laguna command.
+Run `node --test` from the runtime folder to check the core and CLI integration.
 
-The loopback API exposes `GET /api/sessions` and `POST /api/tools` with JSON fields `session`, `tool`, and `args`. The CLI selects the tab when exactly one is connected. For multiple tabs, copy the intended tab’s session and set `MOCKUP_MAPS_SESSION`. The same CLI also works with the hosted demo.
+## SDK and runtime
 
-## Connect another web app
+Read starter/AGENTS.md for the authoring contract. Each project is two self-contained
+JavaScript modules. The model exports a plain object. The view exports render and
+optional CSS. Do not import third-party packages or relative files into those modules.
+The current renderer uses DOM elements and Shadow DOM. No JSX compilation is needed.
 
-Add a trusted ES module in `public/apps/` and open `/?app=/apps/your-app.mjs`, or set `MOCKUP_MAPS_APPS` to another directory of adapters and build assets. Set `MOCKUP_MAPS_PORT` on the server and CLI to use a different port.
+- src/core.js exposes definePrototype, start, step, observe and explore.
+  Step returns a new graph. Selecting a checkpoint is a step with just a from ID.
+  The same action, submitted input and resulting state from the same parent reuse a
+  checkpoint unless fork is true. Explore visits distinct states breadth-first
+  using one representative input per action. It does not enumerate all field values.
+- src/sdk.js mounts a fresh view per checkpoint. UI controls can have local drafts.
+  Only model transitions are recorded. Use actions for edits that must persist.
+- Local dev stores a graph per model file hash under the project's .laguna directory.
+  Changes to model.js start another graph. View edits leave the history intact.
+  The CLI and local browser share the same file. The browser checks once per second.
+  Use reset only to intentionally replace the current model's saved graph.
+- LAGUNA_HOSTED=1 runs a read-only seed server for a demo. Visitors keep their
+  changes in browser storage on that origin. CLI commands cannot control hosted tabs.
+  HOST and PORT configure the listener. Keep normal dev on loopback.
 
-Export a display `title` and `mount(root, { changed })`. The runtime mounts one independent instance per node. Keep state and DOM listeners scoped to that instance. For routing, use per-instance memory navigation. A new instance might initially mount in a detached root before the canvas attaches it. Return these methods:
-
-- `snapshot()` returns the cloneable state required to restore the app. Use data such as local routes, form values, and open dialogs.
-- `restore(state)` synchronously restores this instance. Restoration should be free of writes.
-- `describe()` reports `{ title, values }` with stable keys and scalar values suitable for display and assertions.
-- Optional `settle()` waits for asynchronous rendering after an agent action.
-
-Tag controls with unique `data-map-control` IDs inside each instance. After a state change, call `changed({ label, action })`, using the control ID as the stable `action`. On draft input call `changed({ label, action, checkpoint: false })`. Previously linked clicks select the destination before executing the app handler. Apply `data-map-replay="evaluate"` if a control needs to re-evaluate its result each time. Snapshots use structural JSON equality, with sorted object fields. For a different snapshot format, export a `stateKey(snapshot)` that returns a deterministic string. An optional `runExample(invoke, initialCheckpoint)` supplies the built-in agent run.
-
-The canvas preserves local app state in the browser tab. Use fixtures or isolated services for backend side effects. See [the workshop adapter](public/apps/workshop.mjs) for a complete example.
-
-## Coolify staging
-
-Open [Mock-up Maps Staging](https://mockup-maps-staging.mohsal.dev). To drive the hosted tab, use **Copy agent session** and set `MOCKUP_MAPS_SESSION` privately for the agent. Set `MOCKUP_MAPS_URL=https://mockup-maps-staging.mohsal.dev` for the CLI. Hosted sessions are scoped to the tab and expire when it closes or reloads.
-
-The [manifest](.coolify/deploy.yaml) records the resource IDs. Generate the staged image definition with `node .coolify/bundle.mjs https://mockup-maps-staging.mohsal.dev`. Coolify stores the generated Dockerfile because this workspace has no Git remote. The image builds React Flow from the included source and lockfile. Changes require a bundle update and redeploy. The app has no database, migrations, volumes, background workers, or durable data to back up.
-
-Verify staging with `MOCKUP_MAPS_URL=https://mockup-maps-staging.mohsal.dev node test/browser.mjs`. For a local server, omit the URL. Set `MOCKUP_MAPS_CHROME` if Chrome is in a custom location.
+Only run trusted prototypes. Model code runs as your Node user, and views run as
+JavaScript in the browser. Use synthetic data. Exports contain the state and inputs.
