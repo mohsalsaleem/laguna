@@ -1,0 +1,8 @@
+{
+ "compilerOptions":{
+   "target":"ES2023","module":"NodeNext","moduleResolution":"NodeNext","noEmit":true,
+   "lib":["es2023","dom"],"types":["node"],"skipLibCheck":true,"strict":true,
+   "noImplicitAny":true,"useUnknownInCatchVariables":false
+ },
+ "include":["src/*.ts"]
+}

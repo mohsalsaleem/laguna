@@ -1,31 +1,30 @@
-import {key,observe,step,start} from './core.js'
-import {check} from './check.js'
+import {key,checkpoint,observe,step,start} from './core.js'
+import type {Prototype,Graph,Route,Review,State,Json} from './core.js'
+import type {View} from './sdk.js'
+import {validate,replay,type Scenario} from './check.js'
 
 // Replay named scenarios first, sharing prefixes. Then visit each declared
 // action/input once per exploration key, retaining a real checkpoint per edge.
-export function atlas(spec,view,cases=[],source=start(spec),limit=150){
+export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=start(spec),limit=150):Graph & {review:Review}{
   if(!Number.isInteger(limit)||limit<1||limit>500) throw Error('Limit must be 1–500')
   if(!Array.isArray(cases)) throw Error('Expected an array of scenarios')
-  if(cases.length) check(spec,view,cases)
+  if(cases.length) validate(spec,view,cases)
   let g=source
-  const routes=[],visited=new Set(),errors=[],pending=new Set()
-  const group=state=>spec.explorationKey?spec.explorationKey(structuredClone(state)):state
-  const signature=(state,action,input)=>key([group(state),action,input??null])
+  const routes:Route[]=[],visited=new Set<string>(),errors:Review['errors']=[],pending=new Set<string>()
+  const group=(state:State)=>spec.explorationKey?spec.explorationKey(structuredClone(state)):state
+  const signature=(state:State,action:string,input?:Json)=>key([group(state),action,input??null])
   const root=g.nodes[0].id
-  const lookup=id=>g.nodes.find(n=>n.id===id)
-  const path=id=>{
-    const ids=[]
-    for(let node=lookup(id);node;node=lookup(node.parent)) ids.push(node.id)
+  const lookup=(id:string)=>checkpoint(g,id)
+  const path=(id:string)=>{
+    const ids:string[]=[]
+    for(let cursor:string|null=id;cursor;cursor=lookup(cursor).parent) ids.push(cursor)
     return ids.reverse()
   }
   for(const c of cases){
-    let from=root
-    for(const {action,input} of c.steps){
-      visited.add(signature(lookup(from).state,action,input))
-      g=step(spec,g,{from,action,input})
-      from=g.active
-    }
-    routes.push({name:c.name,ids:path(from),kind:'checked'})
+    g=replay(spec,g,c)
+    const ids=path(g.active)
+    c.steps.forEach(({action,input},i)=>visited.add(signature(lookup(ids[i]).state,action!,input)))
+    routes.push({name:c.name,ids,kind:'checked'})
   }
   const queue=[root],queued=new Set(queue)
   let attempts=0
@@ -58,7 +57,7 @@ export function atlas(spec,view,cases=[],source=start(spec),limit=150){
   for(const n of g.nodes){
     if(covered.has(n.id)||parents.has(n.id)) continue
     const ids=path(n.id)
-    const parent=lookup(n.parent)
+    const parent=n.parent?lookup(n.parent):null
     const name=parent?spec.title(parent.state)+' → '+n.label+' · '+spec.title(n.state):spec.title(n.state)
     routes.push({name,ids,kind:'additional'})
   }

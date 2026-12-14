@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {atlas} from '../src/atlas.js'
-import {start,step} from '../src/core.js'
+import {atlas} from '../dist/atlas.js'
+import {start,step} from '../dist/core.js'
 import pico from '../examples/pico/model.js'
 import * as view from '../examples/pico/view.js'
 const scenarios=JSON.parse(readFileSync(new URL('../examples/pico/scenarios.json',import.meta.url)))

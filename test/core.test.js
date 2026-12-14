@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {start,step,observe,explore} from '../src/core.js'
+import {start,step,observe,explore} from '../dist/core.js'
 import model from '../sample/model.js'
 import coffee from '../starter/model.js'
 test('two outcomes retain their source',()=>{

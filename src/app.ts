@@ -1,0 +1,454 @@
+import spec from './model.js'
+import * as initialView from './view.js'
+import {step,observe,checkpoint,type Graph,type Command,type Route,type Checkpoint} from './core.js'
+import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
+let view:View=initialView
+interface Session {hosted:boolean;version:string;graph:Graph}
+declare global {interface Window {lagunaSnapshot?:Session}}
+const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
+const stage=$('stage'),world=$('world'),panel=document.querySelector('aside')!
+const icon=(path:string)=>{
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.innerHTML='<path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="'+path+'"/>'
+  return svg
+}
+for(const [id,d] of Object.entries({
+  map:'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3 M12 12v6h3',
+  play:'M6 4L20 12 6 20Z',inspect:'M3 4h18v16H3z M14 4v16',
+  export:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  fit:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5'
+}))$(id).prepend(icon(d))
+$('name').textContent=spec.name
+document.title=spec.name+' • Laguna'
+let timer:ReturnType<typeof setTimeout>
+function error(e:unknown){
+  $('message').hidden=false
+  $('message').textContent=e instanceof Error?e.message:String(e)
+  clearTimeout(timer)
+  timer=setTimeout(()=>$('message').hidden=true,5000)
+}
+window.addEventListener('error',e=>error(e.error??e))
+window.addEventListener('unhandledrejection',e=>error(e.reason))
+async function request(command?:Command):Promise<Session>{
+  const response=await fetch('./graph',command?{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({revision:revision(graph),command})}:{})
+  const data=await response.json()
+  if(data.error) throw Error(data.error)
+  return data
+}
+const revision=(g:Graph)=>g.nodes.length+':'+g.active
+const {hosted,version,graph:initial}=window.lagunaSnapshot??await request()
+const storage='laguna:'+version
+function adopt(next:Graph){
+  // Reuse existing checkpoint objects on selection and append-only server changes.
+  const samePrefix=next.nodes.length>=graph.nodes.length&&graph.nodes.every(
+    (n,i)=>JSON.stringify(n)===JSON.stringify(next.nodes[i]))
+  if(samePrefix){
+    next.nodes=next.nodes.length===graph.nodes.length?graph.nodes:
+      [...graph.nodes,...next.nodes.slice(graph.nodes.length)]
+  }else previews.clear()
+  graph=next
+}
+let graph=initial, busy=false, play=innerWidth<700
+if(hosted&&!window.lagunaSnapshot){
+  try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
+  catch{error(Error('Browser storage unavailable'))}
+}
+async function run(command:Command){
+  if(busy)return
+  busy=true
+  try{
+    if(hosted){
+      graph=step(spec,graph,command)
+      try{if(!window.lagunaSnapshot)localStorage.setItem(storage,JSON.stringify(graph))}catch{error(Error('Changes saved in memory only'))}
+    }else adopt((await request(command)).graph)
+    draw()
+  }catch(e){error(e)}finally{busy=false;window.dispatchEvent(new Event('settled'))}
+}
+if(!hosted){
+  const events=new EventSource('./events')
+  events.addEventListener('reload',()=>location.reload())
+  events.addEventListener('view',async()=>{
+    try{
+      const next:View=await import('./view.js?rev='+Date.now())
+      if(typeof next.render!=='function')throw Error('View must export render')
+      view=next
+      previews.clear()
+      for(const id of mounted.keys()) release(id)
+      if(reviewing)review()
+      else paint()
+    }catch(e){error(e)}
+  })
+  let queued=false
+  async function refresh(){
+    if(busy){queued=true;return}
+    const before=graph
+    try{
+      const data=await request()
+      if(data.version!==version)return location.reload()
+      if(!busy&&graph===before&&JSON.stringify(data.graph)!==JSON.stringify(graph)){adopt(data.graph);draw()}
+    }catch(e){error(e)}
+  }
+  events.onmessage=()=>refresh()
+  events.onopen=()=>refresh()
+  window.addEventListener('settled',()=>{if(queued){queued=false;refresh()}})
+}
+// Journey selection changes the active checkpoint without replaying side effects.
+let reviewing=!!graph.review, selected=0, query='', filter='all', fitAll=false, single=false
+const desk=$('review')
+const listBox=$('journeyList')
+const routeFor=(id:string)=>graph.review?.routes.findIndex(r=>r.ids.includes(id))??-1
+const lookup=(id:string)=>checkpoint(graph,id)
+function jump(id:string){
+  if(innerWidth<900)panel.hidden=true
+  run({from:id})
+}
+let previousReview:Graph['review'], previousFilter=''
+function directory(){
+  const state=JSON.stringify([filter,query])
+  if(previousReview===graph.review&&state===previousFilter){
+    for(const row of Array.from(listBox.children))if(row instanceof HTMLButtonElement)
+      row.classList.toggle('current',row.dataset.route===String(selected))
+    return
+  }
+  previousFilter=state
+  previousReview=graph.review
+
+  const {routes}=graph.review!
+  listBox.replaceChildren()
+  const lower=query.trim().toLowerCase()
+  routes.forEach((r,i)=>{
+    if(filter!=='all'&&filter!==r.kind)return
+    const nodes=r.ids.map(lookup)
+    if(lower&&![r.name,...nodes.flatMap(n=>[n.label,spec.title(n.state),JSON.stringify(n.input)])]
+      .join(' ').toLowerCase().includes(lower))return
+    const row=h('button',{class:'journeyRow'+(selected===i?' current':''),onclick:()=>{
+      selected=i
+      jump(r.ids.at(-1)!)
+    }},h('span',{class:'badge '+r.kind,title:r.kind==='checked'?'Scenario passed':'Additional path'},r.kind==='checked'?'✓':'↗'),
+    h('span',{},r.name),h('small',{},String(nodes.length)))
+    row.dataset.route=String(i)
+    listBox.append(row)
+  })
+  if(!listBox.children.length)listBox.append(h('p',{},'No matching journeys'))
+}
+$('search').oninput=e=>{query=(e.target as HTMLInputElement).value;directory()}
+$('filter').onchange=e=>{filter=(e.target as HTMLInputElement).value;directory()}
+function withNext(node:Snapshot,route:Route){
+  const idx=route?.ids.indexOf(node.id)??-1
+  const next=idx<0?null:lookup(route.ids[idx+1])
+  if(next)node.nextStep={action:next.action,input:structuredClone(next.input)}
+  return node
+}
+function review():void{
+  const {routes,checked,errors,pending,grouped,transitions,screens}=graph.review!
+  if(!routes[selected]?.ids.includes(graph.active))selected=routeFor(graph.active)
+  if(selected<0){reviewing=false;play=true;return draw()}
+  const route=routes[selected], idx=route.ids.indexOf(graph.active)
+  $('stats').textContent=routes.length+' journeys · '+graph.nodes.length+' checkpoints'
+  $('checks').textContent=checked+' passed'
+  $('extras').textContent=(routes.length-checked)+' additional'
+  $('coverage').textContent=transitions+' transitions · '+screens+' screen titles'
+  $('limits').textContent=(pending?'Limit reached · '+pending+' pending': 'Queue drained')+
+    ' · '+errors.length+' errors. '+(grouped?'Equivalent states grouped by the model. ':'Exact state matching. ')+
+    'Only supplied inputs were tried. Loops are shown once per distinct action and input.'
+  $('failures').textContent=errors.map(e=>e.from+' / '+e.action+' · '+e.message).join('\n')
+  directory()
+  $('journeyName').textContent=route.name
+  $('counter').textContent='Journey '+(selected+1)+' of '+routes.length
+  $('type').textContent=route.kind==='checked'?'✓ Scenario passed':'Additional path'
+  $('type').className=route.kind
+  const steps=$('steps')
+  steps.replaceChildren()
+  for(const [i,id] of route.ids.entries()){
+    const n=lookup(id)
+    const input=n.input==null?'':typeof n.input==='object'?Object.entries(n.input).map(([k,v])=>k+' · '+(typeof v==='object'?JSON.stringify(v):v||'—')).join(' / '):String(n.input)
+    steps.append(h('button',{class:'step'+(idx===i?' current':''),onclick:()=>jump(id)},
+      h('span',{class:'number'},String(i+1)),
+      h('span',{},h('small',{},n.label||'Start'),h('b',{},spec.title(n.state)),
+        input?h('small',{class:'payload'},input):null),h('code',{},id)))
+  }
+  const node=observe(spec,graph)
+  $('checkpoint').textContent=node.title
+  $('progress').textContent=(idx+1)+' / '+route.ids.length
+  for(const [id,offset] of [['prev',-1],['next',1]] as const){
+    const target=route.ids[idx+offset]
+    $(id).disabled=!target
+    $(id).onclick=()=>jump(target)
+  }
+  mount($('screen'),view,withNext(node,route),run)
+  $('screen').scrollTop=0
+  if(!panel.hidden)inspect()
+  const activeStep=steps.querySelector<HTMLElement>('.current')
+  if(innerWidth>900)activeStep?.scrollIntoView({block:'nearest'})
+  else if(activeStep)steps.scrollLeft=activeStep.offsetLeft-steps.offsetLeft-8
+  const current=listBox.querySelector<HTMLElement>('.current')
+  if(current&&innerWidth<=900)listBox.scrollLeft=current.offsetLeft-listBox.offsetLeft-8
+}
+$('journeys').onclick=()=>{
+  if(!graph.review)return
+  reviewing=true
+  if(routeFor(graph.active)<0){selected=0;jump(graph.review.routes[0].ids[0])}
+  else draw()
+}
+function openMap(pathOnly:boolean){
+  reviewing=false
+  play=false
+  single=pathOnly
+  fitAll=!!graph.review
+  draw()
+}
+$('one').onclick=$('showMap').onclick=()=>openMap(true)
+$('all').onclick=()=>openMap(false)
+
+type Position={x:number;y:number;h:number;band:number;parent:string|null;children:string[]}
+type Tile={card:HTMLElement;surface:HTMLElement;mode:string}
+const positions=new Map<string,Position>()
+const mounted=new Map<string,Tile>()
+const previews=new Map<string,DocumentFragment>()
+const wires=icon('')
+wires.removeAttribute('viewBox')
+wires.setAttribute('class','wires')
+wires.replaceChildren()
+let layoutKey='',lastNodes:Graph['nodes']|undefined
+let pendingFrame=0
+function release(id:string){
+  const tile=mounted.get(id)
+  if(!tile)return
+  unmount(tile.surface)
+  tile.card.remove()
+  mounted.delete(id)
+}
+function clearTiles(){
+  for(const id of mounted.keys())release(id)
+  wires.remove()
+}
+function arrange(){
+  const mode=play?'play:'+graph.active:single?'path:'+selected:'tree'
+  const same=mode===layoutKey&&lastNodes===graph.nodes
+  if(same)return
+  const extending=mode==='tree'&&mode===layoutKey&&lastNodes&&graph.nodes.length>lastNodes.length&&
+    graph.nodes[lastNodes.length-1]===lastNodes.at(-1)
+  const list=play?[lookup(graph.active)]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
+  if(!extending){
+    clearTiles()
+    positions.clear()
+    wires.replaceChildren()
+    width=0
+  }
+  layoutKey=mode
+  lastNodes=graph.nodes
+  world.prepend(wires)
+  // Append-only checkpoints invalidate the branch's ancestor bands only.
+  const dirty=new Set<string>()
+  for(let i=positions.size;i<list.length;i++){
+    const raw=list[i],parent=play?null:raw.parent
+    const left=parent?positions.get(parent)!.x+464:0
+    positions.set(raw.id,{x:left,y:0,h:760,band:800,parent,children:[]})
+    if(parent)positions.get(parent)!.children.push(raw.id)
+    width=Math.max(width,left+352)
+    for(let id:string|null=raw.id;id&&!dirty.has(id);id=positions.get(id)!.parent)dirty.add(id)
+  }
+  for(let i=list.length-1;i>=0;i--){
+    const id=list[i].id
+    if(!dirty.has(id))continue
+    const n=positions.get(id)!
+    n.band=Math.max(800,n.children.reduce((sum,c)=>sum+positions.get(c)!.band,0))
+  }
+  const first=positions.get(list[0].id)!
+  height=first.band
+  const stack:[string,number][]=[[list[0].id,0]]
+  while(stack.length){
+    const [id,top]=stack.pop()!
+    const n=positions.get(id)!
+    const center=top+n.band/2
+    if(!dirty.has(id)&&n.y===center)continue
+    n.y=center
+    let cursor=top
+    for(const c of n.children){
+      stack.push([c,cursor])
+      cursor+=positions.get(c)!.band
+    }
+  }
+  const paths:string[]=[]
+  for(const n of positions.values()){
+    if(!n.parent)continue
+    const p=positions.get(n.parent)!
+    paths.push('M'+(p.x+352)+' '+p.y+' C'+(n.x-38)+' '+p.y+' '+(n.x-74)+' '+n.y+' '+n.x+' '+n.y)
+  }
+  const line=document.createElementNS(wires.namespaceURI,'path')
+  line.setAttribute('d',paths.join(' '))
+  line.setAttribute('fill','none')
+  line.setAttribute('stroke','#809bf1')
+  line.setAttribute('stroke-width','2')
+  line.setAttribute('vector-effect','non-scaling-stroke')
+  wires.replaceChildren(line)
+}
+function paint(){
+  if(reviewing)return
+  const viewport=stage.getBoundingClientRect()
+  const mode=play||z>=.55?'live':z>=.16?'preview':'summary'
+  const keep=new Set<string>()
+  for(const [id,pos] of positions){
+    const left=x+pos.x*z,mid=y+pos.y*z
+    if(left+352*z< -90||left>viewport.width+90||mid+380*z< -90||mid-380*z>viewport.height+90)continue
+    keep.add(id)
+    let tile=mounted.get(id)
+    if(tile?.mode!==mode){
+      release(id)
+      const raw=lookup(id)
+      const select=async()=>{
+        if(graph.review&&!single)selected=routeFor(id)
+        await run({from:id})
+        if(!play&&positions.has(id))focusNode()
+      }
+      const title=h('button',{class:'heading',onclick:select},h('span',{},id.toUpperCase()),spec.title(raw.state))
+      if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
+      const surface=h('div',{class:'surface'})
+      const card=h('section',{class:'card '+mode},title,surface)
+      tile={card,surface,mode}
+      world.append(card)
+      mounted.set(id,tile)
+      if(mode==='summary'){
+        surface.textContent=raw.label||'Start'
+        surface.onclick=select
+      }else{
+        const cacheKey=layoutKey+':'+id
+        const cached=mode==='preview'&&previews.get(cacheKey)
+        if(cached)surface.attachShadow({mode:'open'}).append(cached.cloneNode(true))
+        else{
+          const n=observe(spec,graph,id)
+          mount(surface,view,single&&!play?withNext(n,graph.review!.routes[selected]):n,run)
+          if(mode==='preview'&&!view.dispose){
+            const fragment=document.createDocumentFragment()
+            for(const child of Array.from(surface.shadowRoot!.childNodes))fragment.append(child.cloneNode(true))
+            previews.set(cacheKey,fragment)
+            if(previews.size>48)previews.delete(previews.keys().next().value!)
+            unmount(surface)
+            surface.shadowRoot!.append(fragment.cloneNode(true))
+          }
+        }
+        if(mode==='preview'){
+          surface.inert=true
+          card.onclick=event=>{if(!(event.target as Element).closest('.heading'))select()}
+        }
+      }
+    }
+    tile.card.classList.toggle('active',id===graph.active)
+    tile.card.style.transform='translate('+pos.x+'px,'+pos.y+'px) translateY(-50%)'
+  }
+  for(const id of mounted.keys())if(!keep.has(id))release(id)
+}
+
+let x=0,y=0,z=1,width=0,height=0
+function transform(){
+  cancelAnimationFrame(pendingFrame)
+  pendingFrame=requestAnimationFrame(paint)
+  world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
+  $('percent').textContent=Math.round(z*100)+'%'
+  stage.style.backgroundPosition=x+'px '+y+'px'
+}
+function fit(force=false){
+  const top=$('scope').hidden?0:58
+  const w=stage.clientWidth,hh=stage.clientHeight-68-top
+  z=Math.max(.002,Math.min(play?1.14:1.05,(w-36)/width,(hh-28)/height))
+  x=(w-width*z)/2;y=top+(hh-height*z)/2+5
+  if(z<.52 && !play && !force)focusNode()
+  else transform()
+}
+function focusNode(){
+  const n=positions.get(graph.active)!
+  z=Math.min(1,(stage.clientWidth-28)/352,(stage.clientHeight-130)/n.h)
+  x=stage.clientWidth/2-(n.x+176)*z
+  y=stage.clientHeight/2-n.y*z
+  transform()
+}
+function zoom(value:number,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
+  const next=Math.max(.002,Math.min(2,value))
+  x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next;transform()
+}
+function draw():void{
+  if(graph.review&&!graph.review.routes[selected]?.ids.includes(graph.active)){
+    const i=routeFor(graph.active)
+    if(i>=0){selected=i;single=false}
+  }
+  $('journeys').hidden=!graph.review
+  if(!graph.review) reviewing=false
+  const route=graph.review?.routes[selected]
+  if(!route?.ids.includes(graph.active)) single=false
+  $('scope').hidden=reviewing||play||!graph.review
+  $('one').disabled=!route?.ids.includes(graph.active)
+  $('one').classList.toggle('current',single)
+  $('all').classList.toggle('current',!single)
+  desk.hidden=!reviewing
+  stage.hidden=reviewing
+  document.querySelector('footer')!.hidden=reviewing
+  $('journeys').classList.toggle('on',reviewing)
+  if(reviewing){
+    clearTiles()
+    layoutKey=""
+    $('map').classList.remove('on')
+    $('play').classList.remove('on')
+    return review()
+  }
+  unmount($('screen'))
+
+  $('map').classList.toggle('on',!play)
+  $('play').classList.toggle('on',play)
+  $('status').textContent=(single&&!play?route!.ids.length+' steps':graph.nodes.length+' checkpoints')+'  ·  '+(hosted?'Browser session':'Local project')
+  $('tools').style.display=play?'none':'flex'
+  stage.style.right=panel.hidden||innerWidth<700?'0':'350px'
+  arrange()
+  if(!panel.hidden)inspect()
+  if(fitAll||single&&!play)fit(true)
+  else fit()
+  fitAll=false
+  paint()
+}
+function inspect(){
+  const n=observe(spec,graph),box=$('details')
+  const btn=(label:string,onclick:()=>void,cls='')=>h('button',{onclick,class:cls},label)
+  const heading=(t:string)=>h('h3',{},t)
+  box.replaceChildren(h('h2',{},n.id+' · '+n.title))
+  if(n.parent)box.append(btn('← '+n.parent+' / '+n.label,()=>run({from:n.parent!})))
+  if(n.input!=null)box.append(heading('Submitted input'),h('pre',{},JSON.stringify(n.input,null,2)))
+  box.append(heading('State'),h('pre',{},JSON.stringify(n.state,null,2)),heading('Actions'))
+  if(!n.actions.length)box.append('End of journey')
+  for(const a of n.actions){
+    const field=h('textarea',{rows:3,'aria-label':a.id+' JSON input'},JSON.stringify(a.input,null,2))
+    const invoke=(fork:boolean)=>{try{run({action:a.id,input:JSON.parse(field.value),fork})}catch(e){error(e)}}
+    box.append(h('label',{},a.id,field),btn(a.label,()=>invoke(false),'primary'),btn('Fork',()=>invoke(true)))
+  }
+  box.append(heading('Checkpoints'))
+  for(const r of graph.nodes)box.append(btn(r.id+' · '+spec.title(r.state),()=>run({from:r.id}),r.id===n.id?'primary':''))
+}
+$('inspect').onclick=()=>{panel.hidden=!panel.hidden;draw()}
+$('close').onclick=()=>{panel.hidden=true;draw()}
+$('play').onclick=()=>{reviewing=false;play=true;draw()}
+$('map').onclick=()=>openMap(false)
+$('plus').onclick=()=>zoom(z*1.2)
+$('minus').onclick=()=>zoom(z/1.2)
+$('percent').onclick=()=>zoom(1)
+$('fit').onclick=()=>fit(true)
+$('help').onclick=()=>document.querySelector('dialog')!.showModal()
+$('hint').textContent=spec.name==='Alpine stays'?'Try Oct 12 – 16 for an unavailable cabin, or change the guest count to create a new confirmation.':'Use Export to download the journey as JSON.'
+$('export').onclick=()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify({name:spec.name,version,...graph},null,2)],{type:'application/json'}))
+  h('a',{href:url,download:'laguna-map.json'}).click()
+  setTimeout(()=>URL.revokeObjectURL(url),1000)
+}
+let drag:number[]|null=null
+stage.onpointerdown=e=>{
+  if(play||(e.target as Element).closest('.card'))return
+  stage.setPointerCapture(e.pointerId);drag=[e.clientX-x,e.clientY-y]
+}
+stage.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
+stage.onlostpointercapture=()=>drag=null
+stage.onwheel=e=>{
+  if(play||((e.target as Element).closest('.surface')?.scrollHeight??0)>720)return
+  e.preventDefault();zoom(z*Math.exp(-e.deltaY*.001),e.clientX,e.clientY-stage.offsetTop)
+}
+window.onresize=()=>{if(!reviewing)fit()}
+window.onkeydown=e=>{if(!reviewing&&e.key==='f'&&e.target===document.body)fit(true)}
+draw()

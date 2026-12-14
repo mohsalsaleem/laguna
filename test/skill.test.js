@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, existsSync, rmSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { check } from '../src/check.js'
+import { check } from '../dist/check.js'
 import library from '../examples/library/model.js'
 import * as view from '../examples/library/view.js'
 

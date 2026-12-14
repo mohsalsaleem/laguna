@@ -1,19 +1,71 @@
 # Laguna
 
 Build an interactive prototype with an agent, then explore its branches yourself.
-Node.js 22+ and a modern browser are sufficient. There are no packages to install.
+Node.js 22.18+ and a modern browser are sufficient. There are no packages to install.
 
 [Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
 
+## TypeScript runtime and project formats
+
+The engine, CLI, SDK and browser workspace use strict TypeScript. Node 22.18+ strips types
+during the local build. In a checkout, use `npm install` for the development type checker,
+then `npm run typecheck`, `npm test`, `npm run bench` and `npm run test:pack`.
+The distributed CLI uses compiled JavaScript. No compiler install is required to run existing
+JavaScript prototypes.
+
+For a multi-file React project:
+
+```sh
+node cli.js init cinema --template react
+npm install --prefix cinema
+npm run typecheck --prefix cinema
+node cli.js doctor --project cinema
+node cli.js atlas --project cinema
+node cli.js export cinema.html --project cinema --sandbox
+node cli.js dev --project cinema
+```
+
+Use model.ts and view.tsx with local relative imports, classic JSX (`import React from 'react'`),
+and optional React.lazy screens. Projects supply TypeScript and React. The small project compiler
+transpiles TypeScript and follows literal module references, including production React CommonJS
+entry points. Lazy imports defer evaluation. All code still ships inside offline HTML.
+Run the project's own type checker separately. This compiler does not replace a full web bundler.
+ESM-only package graphs, CSS imports, arbitrary dynamic requires and native dependencies are
+unsupported. The three-file JS template path is unchanged.
+
+Each view exposes render(context) and optional dispose(node) for framework cleanup. Use the React
+template as a working adapter. For one-click simulations the core exports defineApp, defineAction
+and effect(label, outcomes, reducer). effect exposes named deterministic outcomes as example
+inputs to Atlas. Reducers remain synchronous. Represent waiting and completion as separate states.
+
+### Agent feedback and runtime behavior
+
+- `describe` lists initial and current actions plus scenario names. `actions ID` lists one
+  checkpoint's controls. `doctor` runs the checks with JSON diagnostics. `coverage` computes
+  an exploration report in a worker without saving it. `diff s1 s2` compares state fields
+  and available action IDs. These commands take the usual --project option.
+- The map culls offscreen cards, displays compact labels below 16% zoom and previews below
+  55%. Click a preview or heading to focus. DOM previews use a bounded cache. Renderers with
+  disposal hooks are remounted instead of cloning live framework roots. Graph structure and
+  wire paths are retained across selection changes. Appended nodes update ancestor bands.
+  The visibility pass and connector rebuild after topology changes still scan the layout.
+- Snapshot objects share unchanged subtrees. Distinct histories keep distinct IDs. Version 2
+  disk storage writes parent-relative state deltas and reads old full snapshots. The server
+  still sends full graphs when they change. Model edits select a separate history. View edits
+  reload the renderer in place and preserve committed checkpoints. Unsaved DOM drafts may reset.
+- `export output.html --sandbox` wraps the review in an opaque-origin iframe with network
+  restrictions. Trusted code is still required. Node-side imports, checks and workers run with
+  the user's permissions. A worker is a scheduling boundary, not a security sandbox.
+
 ## Private npx preview
 
-Version 0.1.0 is distributed as a private tarball. Use the actual path to the archive.
+Version 0.2.0 is distributed as a private tarball. Use the actual path to the archive.
 No registry login, global install or package download is required with the local file.
 
 ```sh
-npx --offline --yes ./laguna-prototype-0.1.0.tgz list
-npx --offline --yes ./laguna-prototype-0.1.0.tgz add pico dinner
-npx --offline --yes ./laguna-prototype-0.1.0.tgz export dinner.html --project dinner
+npx --offline --yes ./laguna-prototype-0.2.0.tgz list
+npx --offline --yes ./laguna-prototype-0.2.0.tgz add pico dinner
+npx --offline --yes ./laguna-prototype-0.2.0.tgz export dinner.html --project dinner
 ```
 
 Open dinner.html. The export includes the explored graph. For a live session, run
@@ -51,7 +103,7 @@ before sharing it.
 ## Use the Laguna skill
 
 Keep this entire folder together. The skill bundles the CLI, runtime, templates and examples. Tests live in the repository.
-Give a coding agent with filesystem and shell access this folder and Node.js 22 or newer.
+Give a coding agent with filesystem and shell access this folder and Node.js 22.18 or newer.
 
 | Agent | Project setup |
 | --- | --- |
@@ -126,25 +178,25 @@ It runs without a server. Opening the export again restores its original graph.
 The canvas Export button downloads the current graph as JSON for analysis.
 A failed expectation returns exit code 1. Use `node cli.js help` for all commands.
 Optionally run `npm link` in the runtime folder to use the laguna command.
-Run `node --test` from the runtime folder to check the core and CLI integration.
+Run `npm test` from the runtime folder to check the core and CLI integration.
 
 ## SDK and runtime
 
-Read starter/AGENTS.md for the authoring contract. Each project uses two self-contained
+Read starter/AGENTS.md for the authoring contract. The default JS project uses two self-contained
 JavaScript modules. The model exports a plain object. The view exports render and
 optional CSS. Do not import third-party packages or relative files into those modules.
-The current renderer uses DOM elements and Shadow DOM. No JSX compilation is needed.
+The default renderer uses DOM elements and Shadow DOM. No JSX compilation is needed.
 
-- src/core.js exposes definePrototype, start, step, observe and explore.
+- src/core.ts exposes definePrototype, start, step, observe and explore.
   Step returns a new graph. Selecting a checkpoint is a step with just a from ID.
   The same action, submitted input and resulting state from the same parent reuse a
   checkpoint unless fork is true. Explore visits distinct states breadth-first
   using one representative input per action. It does not enumerate all field values.
-- src/sdk.js mounts a fresh view per checkpoint. UI controls can have local drafts.
+- src/sdk.ts mounts a fresh view per checkpoint. UI controls can have local drafts.
   Only model transitions are recorded. Use actions for edits that must persist.
 - Local dev stores a graph per model file hash under the project's .laguna directory.
   Changes to model.js start another graph. View edits leave the history intact.
-  The CLI and local browser share the same file. The browser checks once per second.
+  The CLI and local browser share the same file. Server-sent events notify the browser about changes.
   Use reset only to intentionally replace the current model's saved graph.
 - LAGUNA_HOSTED=1 runs a read-only seed server for a demo. Visitors keep their
   changes in browser storage on that origin. CLI commands cannot control hosted tabs.

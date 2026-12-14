@@ -23,12 +23,20 @@ Treat prototype work as separate from production implementation.
 
 Resolve L to the absolute directory containing this SKILL.md and cli.js. P is a writable project
 directory in the user's workspace, outside the skill. The commands below use shell variables.
-Adapt paths and syntax to the host. Check Node.js 22+ first.
+Adapt paths and syntax to the host. Check Node.js 22.18+ first.
 
     node --version
     L="/absolute/path/to/laguna"
     P="$PWD/prototypes/short-name"
     node "$L/cli.js" init "$P"
+
+For React or multi-file TypeScript requests, use init with --template react instead.
+Install project dependencies and run npm run typecheck in that directory. Use model.ts, view.tsx
+and relative imports. Keep the React root disposal hook, isolate per-card state and lazy-load
+infrequent screens. For default JS projects, keep using the self-contained template below.
+Use doctor for machine-readable validation, coverage for a non-mutating report and diff ID ID
+to compare state and action changes. A browser-isolated review can use export --sandbox.
+Run only trusted project code in Node.
 
 Pick a descriptive short name. For a revision, locate the existing model.js and view.js, inspect
 the existing map and skip init. Preserve user files, prior exports, and .laguna history.

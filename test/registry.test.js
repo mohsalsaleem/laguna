@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, existsSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildRegistry,install,catalog } from '../src/registry.js'
+import { buildRegistry,install,catalog } from '../dist/registry.js'
 
 test('registry build copies only editable source and refuses overwrites',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'laguna-templates-'))

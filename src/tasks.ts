@@ -1,0 +1,20 @@
+import {Worker} from 'node:worker_threads'
+import type {Graph,Review} from './core.js'
+import type {Sources} from './project.js'
+import type {Scenario} from './check.js'
+export function expand({model,view}:Sources,cases:Scenario[],graph:Graph,limit?:number){
+  return new Promise<Graph & {review:Review}>((resolve,reject)=>{
+    const worker=new Worker(new URL('./worker.js',import.meta.url),{
+      workerData:{model,view,cases,graph,limit},resourceLimits:{maxOldGenerationSizeMb:256}
+    })
+    const timer=setTimeout(()=>{reject(Error('Exploration exceeded 60 seconds'));worker.terminate()},60000)
+    worker.once('message',({result,error})=>{
+      clearTimeout(timer)
+      worker.terminate()
+      if(error)reject(Error(error))
+      else resolve(result)
+    })
+    worker.once('error',reject)
+    worker.once('exit',code=>{clearTimeout(timer);reject(Error('Exploration exited early: '+code))})
+  })
+}

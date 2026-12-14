@@ -1,0 +1,4 @@
+[
+  {"name":"Reserve two seats","steps":[{"action":"pay","input":"Visa"}],"expect":{"screen":"confirmed","tickets":2}},
+  {"name":"Recover after a declined card","steps":[{"action":"pay","input":"Debit"},{"action":"restart"},{"action":"pay","input":"Visa"}],"expect":{"screen":"confirmed","tickets":2}}
+]
