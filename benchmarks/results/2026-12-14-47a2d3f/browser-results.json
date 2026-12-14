@@ -1,0 +1,463 @@
+{
+  "chrome": "159.0.8154.58",
+  "baseline": "393ee70deda8fb8cb2103b16cdb649dd8c20f384",
+  "head": "47a2d3ffc6ca37696a0f3d89192dba78c81d6625",
+  "runs": [
+    {
+      "revision": "before",
+      "size": 100,
+      "readyMs": 76.30000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.80000000000001,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 1,
+        "longTasks": 0
+      },
+      "selectionMs": 28.199999809265137,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "readyMs": 76.30000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 46.09999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "readyMs": 74.09999990463257,
+      "pan": {
+        "frames": 64,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 49.5,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "readyMs": 40.299999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.80000019073486,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "readyMs": 36.10000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.90000009536743,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "readyMs": 51,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.59999990463257,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "readyMs": 40.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.19999980926514,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "readyMs": 50.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.69999980926514,
+      "playEventMs": 32
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "readyMs": 47.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.09999990463257,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "readyMs": 57,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.799999713897705,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "readyMs": 45.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "readyMs": 54.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 49.59999990463257,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "readyMs": 44.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "readyMs": 54.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.19999980926514,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "readyMs": 50,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.200000286102295,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "readyMs": 47.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "readyMs": 43.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.199999809265137,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "readyMs": 46.799999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 47.80000019073486,
+      "playEventMs": 32
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "readyMs": 202.09999990463257,
+      "pan": {
+        "frames": 68,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.59999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "readyMs": 149.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 80,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 49.69999980926514,
+      "playEventMs": 32
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "readyMs": 156.60000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 48.19999980926514,
+      "playEventMs": 48
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "readyMs": 206.09999990463257,
+      "pan": {
+        "frames": 69,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.90000009536743,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "readyMs": 214.30000019073486,
+      "pan": {
+        "frames": 68,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.90000009536743,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "readyMs": 140.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 50,
+      "playEventMs": 40
+    }
+  ]
+}

@@ -98,3 +98,23 @@ The browser workflow runs when the harness or workflow changes on `laguna`. A su
 run uploads the raw report as the `chrome-measurements` artifact. Compare results on
 the same machine and refresh rate. Application-specific rendering and persistence can
 change interactive performance.
+
+## Local run on December 14, 2026
+
+Candidate `47a2d3f` and baseline `393ee70`, tested on macOS 26.5.2 (arm64)
+with Node 22.20.0, npm 10.9.3, and Chrome 159.0.8154.58. All 16 tests passed.
+
+[Raw Chrome results](benchmarks/results/2026-12-14-47a2d3f/browser-results.json)
+contain all 24 samples. The [scale output](benchmarks/results/2026-12-14-47a2d3f/scale-results.txt)
+records all four graph sizes.
+
+| Checkpoints | Chrome ready (ms), baseline → candidate | Chrome selection (ms), baseline → candidate |
+| ---: | ---: | ---: |
+| 100 | 40.3 → 74.1 | 32.8 → 48.6 |
+| 1,000 | 45.6 → 50.9 | 32.2 → 48.7 |
+| 10,000 | 44.7 → 50.0 | 31.5 → 48.2 |
+| 100,000 | 206.1 → 149.4 | 31.9 → 49.7 |
+
+Chrome pan and zoom p95 stayed between 16.7 and 16.8 ms across all sizes.
+At 100,000 checkpoints, scale build time went from 114.60 to 24.20 ms and
+the median visibility query went from 633.73 to 0.188 µs.
