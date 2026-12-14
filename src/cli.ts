@@ -135,7 +135,7 @@ async function main(){
   }
   if(cmd!=='dev') throw Error(help)
   const host=process.env.HOST??'127.0.0.1'
-  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js'}
+  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const clients=new Set<ServerResponse>()

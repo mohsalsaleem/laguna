@@ -1,10 +1,12 @@
+import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
-import {step,observe,checkpoint,type Graph,type Command,type Route,type Checkpoint} from './core.js'
+import {step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 let view:View=initialView
 interface Session {hosted:boolean;version:string;graph:Graph}
-declare global {interface Window {lagunaSnapshot?:Session}}
+declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
+const profile=window.lagunaProfile=new Profile()
 const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
 const stage=$('stage'),world=$('world'),panel=document.querySelector('aside')!
 const icon=(path:string)=>{
@@ -47,6 +49,7 @@ function adopt(next:Graph){
   if(samePrefix){
     next.nodes=next.nodes.length===graph.nodes.length?graph.nodes:
       [...graph.nodes,...next.nodes.slice(graph.nodes.length)]
+    if(next.review&&JSON.stringify(next.review)===JSON.stringify(graph.review))next.review=graph.review
   }else previews.clear()
   graph=next
 }
@@ -77,7 +80,7 @@ if(!hosted){
       previews.clear()
       for(const id of mounted.keys()) release(id)
       if(reviewing)review()
-      else paint()
+      else transform()
     }catch(e){error(e)}
   })
   let queued=false
@@ -104,14 +107,15 @@ function jump(id:string){
   if(innerWidth<900)panel.hidden=true
   run({from:id})
 }
+const routeSelection=new Selection<number>()
+const stepSelection=new Selection<string>()
+let stepRoute:Route|undefined
 let previousReview:Graph['review'], previousFilter=''
 function directory(){
   const state=JSON.stringify([filter,query])
-  if(previousReview===graph.review&&state===previousFilter){
-    for(const row of Array.from(listBox.children))if(row instanceof HTMLButtonElement)
-      row.classList.toggle('current',row.dataset.route===String(selected))
-    return
-  }
+  routeSelection.select(selected)
+  if(previousReview===graph.review&&state===previousFilter)return
+  routeSelection.clear()
   previousFilter=state
   previousReview=graph.review
 
@@ -120,15 +124,15 @@ function directory(){
   const lower=query.trim().toLowerCase()
   routes.forEach((r,i)=>{
     if(filter!=='all'&&filter!==r.kind)return
-    const nodes=r.ids.map(lookup)
-    if(lower&&![r.name,...nodes.flatMap(n=>[n.label,spec.title(n.state),JSON.stringify(n.input)])]
+    if(lower&&![r.name,...r.ids.map(lookup).flatMap(n=>[n.label,spec.title(n.state),JSON.stringify(n.input)])]
       .join(' ').toLowerCase().includes(lower))return
     const row=h('button',{class:'journeyRow'+(selected===i?' current':''),onclick:()=>{
       selected=i
       jump(r.ids.at(-1)!)
     }},h('span',{class:'badge '+r.kind,title:r.kind==='checked'?'Scenario passed':'Additional path'},r.kind==='checked'?'✓':'↗'),
-    h('span',{},r.name),h('small',{},String(nodes.length)))
+    h('span',{},r.name),h('small',{},String(r.ids.length)))
     row.dataset.route=String(i)
+    routeSelection.subscribe(i,on=>row.classList.toggle('current',on))
     listBox.append(row)
   })
   if(!listBox.children.length)listBox.append(h('p',{},'No matching journeys'))
@@ -137,10 +141,11 @@ $('search').oninput=e=>{query=(e.target as HTMLInputElement).value;directory()}
 $('filter').onchange=e=>{filter=(e.target as HTMLInputElement).value;directory()}
 function withNext(node:Snapshot,route:Route){
   const idx=route?.ids.indexOf(node.id)??-1
-  const next=idx<0?null:lookup(route.ids[idx+1])
+  const next=idx<0||idx+1>=route.ids.length?null:lookup(route.ids[idx+1])
   if(next)node.nextStep={action:next.action,input:structuredClone(next.input)}
   return node
 }
+let rendered:{route:Route;view:View;nodes:Graph['nodes'];id:string}|undefined
 function review():void{
   const {routes,checked,errors,pending,grouped,transitions,screens}=graph.review!
   if(!routes[selected]?.ids.includes(graph.active))selected=routeFor(graph.active)
@@ -160,14 +165,21 @@ function review():void{
   $('type').textContent=route.kind==='checked'?'✓ Scenario passed':'Additional path'
   $('type').className=route.kind
   const steps=$('steps')
-  steps.replaceChildren()
-  for(const [i,id] of route.ids.entries()){
-    const n=lookup(id)
-    const input=n.input==null?'':typeof n.input==='object'?Object.entries(n.input).map(([k,v])=>k+' · '+(typeof v==='object'?JSON.stringify(v):v||'—')).join(' / '):String(n.input)
-    steps.append(h('button',{class:'step'+(idx===i?' current':''),onclick:()=>jump(id)},
-      h('span',{class:'number'},String(i+1)),
-      h('span',{},h('small',{},n.label||'Start'),h('b',{},spec.title(n.state)),
-        input?h('small',{class:'payload'},input):null),h('code',{},id)))
+  stepSelection.select(graph.active)
+  if(stepRoute!==route){
+    stepRoute=route
+    stepSelection.clear()
+    steps.replaceChildren()
+    for(const [i,id] of route.ids.entries()){
+      const n=lookup(id)
+      const input=n.input==null?'':typeof n.input==='object'?Object.entries(n.input).map(([k,v])=>k+' · '+(typeof v==='object'?JSON.stringify(v):v||'—')).join(' / '):String(n.input)
+      const row=h('button',{class:'step'+(idx===i?' current':''),onclick:()=>jump(id)},
+        h('span',{class:'number'},String(i+1)),
+        h('span',{},h('small',{},n.label||'Start'),h('b',{},spec.title(n.state)),
+          input?h('small',{class:'payload'},input):null),h('code',{},id))
+      stepSelection.subscribe(id,on=>row.classList.toggle('current',on))
+      steps.append(row)
+    }
   }
   const node=observe(spec,graph)
   $('checkpoint').textContent=node.title
@@ -177,13 +189,16 @@ function review():void{
     $(id).disabled=!target
     $(id).onclick=()=>jump(target)
   }
-  mount($('screen'),view,withNext(node,route),run)
-  $('screen').scrollTop=0
+  if(rendered?.route!==route||rendered.view!==view||rendered.nodes!==graph.nodes||rendered.id!==node.id){
+    profile.measure('screen',()=>mount($('screen'),view,withNext(node,route),run))
+    rendered={route,view,nodes:graph.nodes,id:node.id}
+    $('screen').scrollTop=0
+  }
   if(!panel.hidden)inspect()
   const activeStep=steps.querySelector<HTMLElement>('.current')
   if(innerWidth>900)activeStep?.scrollIntoView({block:'nearest'})
   else if(activeStep)steps.scrollLeft=activeStep.offsetLeft-steps.offsetLeft-8
-  const current=listBox.querySelector<HTMLElement>('.current')
+  const current=innerWidth<=900?listBox.querySelector<HTMLElement>('.current'):null
   if(current&&innerWidth<=900)listBox.scrollLeft=current.offsetLeft-listBox.offsetLeft-8
 }
 $('journeys').onclick=()=>{
@@ -202,9 +217,9 @@ function openMap(pathOnly:boolean){
 $('one').onclick=$('showMap').onclick=()=>openMap(true)
 $('all').onclick=()=>openMap(false)
 
-type Position={x:number;y:number;h:number;band:number;parent:string|null;children:string[]}
-type Tile={card:HTMLElement;surface:HTMLElement;mode:string}
-const positions=new Map<string,Position>()
+type Tile={card:HTMLElement;surface:HTMLElement;mode:string;stop:()=>void}
+const layout=new Layout(),positions=layout.positions
+const frames=new Frames(),activeCard=new Selection<string>()
 const mounted=new Map<string,Tile>()
 const previews=new Map<string,DocumentFragment>()
 const wires=icon('')
@@ -212,15 +227,25 @@ wires.removeAttribute('viewBox')
 wires.setAttribute('class','wires')
 wires.replaceChildren()
 let layoutKey='',lastNodes:Graph['nodes']|undefined
-let pendingFrame=0
+const line=document.createElementNS(wires.namespaceURI,'path')
+line.setAttribute('fill','none')
+line.setAttribute('stroke','#809bf1')
+line.setAttribute('stroke-width','2')
+line.setAttribute('vector-effect','non-scaling-stroke')
+wires.append(line)
+let previousPath=''
+const queued=new Set<string>()
 function release(id:string){
   const tile=mounted.get(id)
   if(!tile)return
+  tile.stop()
   unmount(tile.surface)
   tile.card.remove()
   mounted.delete(id)
 }
 function clearTiles(){
+  frames.clear()
+  queued.clear()
   for(const id of mounted.keys())release(id)
   wires.remove()
 }
@@ -230,121 +255,101 @@ function arrange(){
   if(same)return
   const extending=mode==='tree'&&mode===layoutKey&&lastNodes&&graph.nodes.length>lastNodes.length&&
     graph.nodes[lastNodes.length-1]===lastNodes.at(-1)
-  const list=play?[lookup(graph.active)]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
-  if(!extending){
+  if(extending&&lastNodes){
+    for(let i=lastNodes.length;i<graph.nodes.length;i++){
+      // The parent's observed children changed even if its position did not.
+      const parent=graph.nodes[i].parent!
+      release(parent)
+      for(const key of previews.keys())if(key.endsWith(':'+parent))previews.delete(key)
+    }
+    layout.reconcile(graph.nodes)
+  }else{
     clearTiles()
-    positions.clear()
-    wires.replaceChildren()
-    width=0
+    const list=play?[{id:graph.active,parent:null}]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
+    layout.reset(list)
+    world.prepend(wires)
   }
   layoutKey=mode
   lastNodes=graph.nodes
-  world.prepend(wires)
-  // Append-only checkpoints invalidate the branch's ancestor bands only.
-  const dirty=new Set<string>()
-  for(let i=positions.size;i<list.length;i++){
-    const raw=list[i],parent=play?null:raw.parent
-    const left=parent?positions.get(parent)!.x+464:0
-    positions.set(raw.id,{x:left,y:0,h:760,band:800,parent,children:[]})
-    if(parent)positions.get(parent)!.children.push(raw.id)
-    width=Math.max(width,left+352)
-    for(let id:string|null=raw.id;id&&!dirty.has(id);id=positions.get(id)!.parent)dirty.add(id)
-  }
-  for(let i=list.length-1;i>=0;i--){
-    const id=list[i].id
-    if(!dirty.has(id))continue
-    const n=positions.get(id)!
-    n.band=Math.max(800,n.children.reduce((sum,c)=>sum+positions.get(c)!.band,0))
-  }
-  const first=positions.get(list[0].id)!
-  height=first.band
-  const stack:[string,number][]=[[list[0].id,0]]
-  while(stack.length){
-    const [id,top]=stack.pop()!
-    const n=positions.get(id)!
-    const center=top+n.band/2
-    if(!dirty.has(id)&&n.y===center)continue
-    n.y=center
-    let cursor=top
-    for(const c of n.children){
-      stack.push([c,cursor])
-      cursor+=positions.get(c)!.band
-    }
-  }
-  const paths:string[]=[]
-  for(const n of positions.values()){
-    if(!n.parent)continue
-    const p=positions.get(n.parent)!
-    paths.push('M'+(p.x+352)+' '+p.y+' C'+(n.x-38)+' '+p.y+' '+(n.x-74)+' '+n.y+' '+n.x+' '+n.y)
-  }
-  const line=document.createElementNS(wires.namespaceURI,'path')
-  line.setAttribute('d',paths.join(' '))
-  line.setAttribute('fill','none')
-  line.setAttribute('stroke','#809bf1')
-  line.setAttribute('stroke-width','2')
-  line.setAttribute('vector-effect','non-scaling-stroke')
-  wires.replaceChildren(line)
+  width=layout.width
+  height=layout.height
 }
 function paint(){
   if(reviewing)return
   const viewport=stage.getBoundingClientRect()
   const mode=play||z>=.55?'live':z>=.16?'preview':'summary'
-  const keep=new Set<string>()
-  for(const [id,pos] of positions){
-    const left=x+pos.x*z,mid=y+pos.y*z
-    if(left+352*z< -90||left>viewport.width+90||mid+380*z< -90||mid-380*z>viewport.height+90)continue
-    keep.add(id)
-    let tile=mounted.get(id)
-    if(tile?.mode!==mode){
-      release(id)
-      const raw=lookup(id)
-      const select=async()=>{
-        if(graph.review&&!single)selected=routeFor(id)
-        await run({from:id})
-        if(!play&&positions.has(id))focusNode()
-      }
-      const title=h('button',{class:'heading',onclick:select},h('span',{},id.toUpperCase()),spec.title(raw.state))
-      if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
-      const surface=h('div',{class:'surface'})
-      const card=h('section',{class:'card '+mode},title,surface)
-      tile={card,surface,mode}
-      world.append(card)
-      mounted.set(id,tile)
-      if(mode==='summary'){
-        surface.textContent=raw.label||'Start'
-        surface.onclick=select
-      }else{
-        const cacheKey=layoutKey+':'+id
-        const cached=mode==='preview'&&previews.get(cacheKey)
-        if(cached)surface.attachShadow({mode:'open'}).append(cached.cloneNode(true))
-        else{
-          const n=observe(spec,graph,id)
-          mount(surface,view,single&&!play?withNext(n,graph.review!.routes[selected]):n,run)
-          if(mode==='preview'&&!view.dispose){
-            const fragment=document.createDocumentFragment()
-            for(const child of Array.from(surface.shadowRoot!.childNodes))fragment.append(child.cloneNode(true))
-            previews.set(cacheKey,fragment)
-            if(previews.size>48)previews.delete(previews.keys().next().value!)
-            unmount(surface)
-            surface.shadowRoot!.append(fragment.cloneNode(true))
-          }
-        }
-        if(mode==='preview'){
-          surface.inert=true
-          card.onclick=event=>{if(!(event.target as Element).closest('.heading'))select()}
-        }
+  const keep=new Set(profile.measure('query',()=>layout.visible(x,y,z,viewport)))
+  const path=profile.measure('edges',()=>layout.paths(x,y,z,viewport))
+  if(path!==previousPath){
+    line.setAttribute('d',path)
+    previousPath=path
+  }
+
+  for(const [id,tile] of mounted)if(!keep.has(id)||tile.mode!==mode)release(id)
+  for(const id of keep){
+    const tile=mounted.get(id)
+    if(tile)place(id,tile)
+    else{
+      queued.add(id)
+      frames.enqueue(id,id===graph.active?0:mode==='live'?1:2,()=>{
+        queued.delete(id)
+        profile.measure('mount',()=>createTile(id,mode))
+      })
+    }
+  }
+}
+function place(id:string,tile:Tile){
+  const pos=positions.get(id)!
+  const transform='translate('+pos.x+'px,'+pos.y+'px) translateY(-50%)'
+  if(tile.card.style.transform!==transform)tile.card.style.transform=transform
+}
+function createTile(id:string,mode:string){
+  const raw=lookup(id)
+  const select=async()=>{
+    if(graph.review&&!single)selected=routeFor(id)
+    await run({from:id})
+    if(!play&&positions.has(id))focusNode()
+  }
+  const title=h('button',{class:'heading',onclick:select},h('span',{},id.toUpperCase()),spec.title(raw.state))
+  if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
+  const surface=h('div',{class:'surface'})
+  const card=h('section',{class:'card '+mode},title,surface)
+  const stop=activeCard.subscribe(id,on=>card.classList.toggle('active',on))
+  const tile={card,surface,mode,stop}
+  world.append(card)
+  mounted.set(id,tile)
+  if(mode==='summary'){
+    surface.textContent=raw.label||'Start'
+    surface.onclick=select
+  }else{
+    const cacheKey=layoutKey+':'+id
+    const cached=mode==='preview'&&previews.get(cacheKey)
+    if(cached)surface.attachShadow({mode:'open'}).append(cached.cloneNode(true))
+    else{
+      const n=observe(spec,graph,id)
+      mount(surface,view,single&&!play?withNext(n,graph.review!.routes[selected]):n,run)
+      if(mode==='preview'&&!view.dispose){
+        const fragment=document.createDocumentFragment()
+        for(const child of Array.from(surface.shadowRoot!.childNodes))fragment.append(child.cloneNode(true))
+        previews.set(cacheKey,fragment)
+        if(previews.size>48)previews.delete(previews.keys().next().value!)
+        unmount(surface)
+        surface.shadowRoot!.append(fragment.cloneNode(true))
       }
     }
-    tile.card.classList.toggle('active',id===graph.active)
-    tile.card.style.transform='translate('+pos.x+'px,'+pos.y+'px) translateY(-50%)'
+    if(mode==='preview'){
+      surface.inert=true
+      card.onclick=event=>{if(!(event.target as Element).closest('.heading'))select()}
+    }
   }
-  for(const id of mounted.keys())if(!keep.has(id))release(id)
+  place(id,tile)
 }
 
 let x=0,y=0,z=1,width=0,height=0
 function transform(){
-  cancelAnimationFrame(pendingFrame)
-  pendingFrame=requestAnimationFrame(paint)
+  for(const id of queued)frames.cancel(id)
+  queued.clear()
+  frames.enqueue('viewport',0,()=>profile.measure('paint',paint))
   world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
   $('percent').textContent=Math.round(z*100)+'%'
   stage.style.backgroundPosition=x+'px '+y+'px'
@@ -359,7 +364,7 @@ function fit(force=false){
 }
 function focusNode(){
   const n=positions.get(graph.active)!
-  z=Math.min(1,(stage.clientWidth-28)/352,(stage.clientHeight-130)/n.h)
+  z=Math.min(1,(stage.clientWidth-28)/352,(stage.clientHeight-130)/760)
   x=stage.clientWidth/2-(n.x+176)*z
   y=stage.clientHeight/2-n.y*z
   transform()
@@ -392,6 +397,7 @@ function draw():void{
     $('play').classList.remove('on')
     return review()
   }
+  rendered=undefined
   unmount($('screen'))
 
   $('map').classList.toggle('on',!play)
@@ -399,12 +405,12 @@ function draw():void{
   $('status').textContent=(single&&!play?route!.ids.length+' steps':graph.nodes.length+' checkpoints')+'  ·  '+(hosted?'Browser session':'Local project')
   $('tools').style.display=play?'none':'flex'
   stage.style.right=panel.hidden||innerWidth<700?'0':'350px'
-  arrange()
+  activeCard.select(graph.active)
+  profile.measure('layout',arrange)
   if(!panel.hidden)inspect()
   if(fitAll||single&&!play)fit(true)
   else fit()
   fitAll=false
-  paint()
 }
 function inspect(){
   const n=observe(spec,graph),box=$('details')
@@ -421,7 +427,17 @@ function inspect(){
     box.append(h('label',{},a.id,field),btn(a.label,()=>invoke(false),'primary'),btn('Fork',()=>invoke(true)))
   }
   box.append(heading('Checkpoints'))
-  for(const r of graph.nodes)box.append(btn(r.id+' · '+spec.title(r.state),()=>run({from:r.id}),r.id===n.id?'primary':''))
+  const page=h('div')
+  box.append(page)
+  function show(start:number){
+    page.replaceChildren()
+    if(start>0)page.append(btn('← Previous 100',()=>show(start-100)))
+    for(const r of graph.nodes.slice(start,start+100)){
+      page.append(btn(r.id+' · '+spec.title(r.state),()=>run({from:r.id}),r.id===n.id?'primary':''))
+    }
+    if(start+100<graph.nodes.length)page.append(btn('Next 100 →',()=>show(start+100)))
+  }
+  show(Math.floor(Math.max(0,Number(n.id.slice(1))-1)/100)*100)
 }
 $('inspect').onclick=()=>{panel.hidden=!panel.hidden;draw()}
 $('close').onclick=()=>{panel.hidden=true;draw()}

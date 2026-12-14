@@ -2,13 +2,13 @@ import {readFileSync} from 'node:fs'
 import {sources} from './project.js'
 import {join} from 'node:path'
 
-// Inline the six self-contained modules as data URLs for file:// use.
+// Inline the self-contained modules as data URLs for file:// use.
 export function standalone(root:string,project:string,graph:import("./core.js").Graph,version:string){
   const code=sources(project)
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
   const data=(code:string)=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
-  const app=read(src,'app.js').replace(/from '\.\/(model|view|sdk|core)\.js'/g,
+  const app=read(src,'app.js').replace(/from '\.\/(model|view|sdk|core|canvas)\.js'/g,
     (_,name)=>"from '"+data(name==='model'?code.model:name==='view'?code.view:read(src,name+'.js'))+"'")
   const seed=JSON.stringify({graph,version,hosted:true}).replaceAll('<','\\u003c')
   return read(src,'index.html')

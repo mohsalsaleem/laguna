@@ -1,6 +1,6 @@
 {
   "name": "laguna-prototype",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Author and explore branching prototypes with a headless model, agent skill and interactive canvas",
   "private": true,
   "license": "UNLICENSED",
