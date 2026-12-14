@@ -3,7 +3,7 @@ import {closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSy
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
-import {resolveViewport,start,type Graph,type Prototype} from './core.js'
+import {contextFor,resolveViewport,start,type Graph,type Prototype} from './core.js'
 import {check,replay} from './check.js'
 import {sources,moduleURL} from './project.js'
 import {decode,encode} from './storage.js'
@@ -11,7 +11,7 @@ import {expand} from './tasks.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
+  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
 export function createSession(project:string){
@@ -52,6 +52,7 @@ export function createSession(project:string){
         const proposal=await stageDraft(project,version,digest(revision,code.view),graph,msg.title,msg.replaces)
         return {...info,proposal}
       }
+      if(msg.op==='context')return {...info,context:contextFor(spec,graph,msg)}
       if(msg.op==='inspect')return {...info,name:spec.name,viewport:resolveViewport(spec.viewport),active:graph.active,checkpoints:graph.nodes.length,
         current:inspectForAgent(spec,graph,msg.from)}
       if(msg.op==='capture'){

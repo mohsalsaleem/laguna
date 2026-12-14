@@ -17,7 +17,7 @@ import type {ServerResponse} from 'node:http'
 import type {Graph,Prototype} from './core.js'
 import {check} from './check.js'
 import {standalone,sandboxDocument} from './export.js'
-import {resolveViewport,start,step,observe,explore,key} from './core.js'
+import {contextFor,resolveViewport,start,step,observe,explore,key} from './core.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const args=process.argv.slice(2)
 function option(name:string,fallback?:string) {
@@ -32,6 +32,7 @@ const template=option('template','starter')
 const itemName=option('name')
 const from=option('from')
 const budget=option('limit')
+const stateFields=option('fields')
 const port=Number(option('port',process.env.PORT??'3000'))
 const [cmd,arg,data]=args
 const print=(x:unknown)=>console.log(JSON.stringify(x,null,2))
@@ -44,6 +45,7 @@ laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N] | audit
 laguna doctor | describe | actions [ID] | coverage | check | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
+laguna context [ACTION] [--from ID] [--fields a,b]
 laguna inspect [ID] | diff BEFORE AFTER | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
 laguna explore [MAX_ACTIONS] | expect FIELD JSON [--from ID]
@@ -85,6 +87,7 @@ async function main(){
     const report=check(spec,view,cases())
     return print(cmd==='check'?report:{ok:true,name:spec.name,version,files:code.files.length,...report})
   }
+  if(cmd==='context')return print(contextFor(spec,read(),{from,action:arg,fields:stateFields?.split(',')}))
   if(cmd==='actions')return print(observe(spec,read(),arg??from).actions)
   if(cmd==='describe'){
     const g=read()
@@ -149,7 +152,7 @@ async function main(){
   }
   if(cmd!=='dev') throw Error(help)
   const host=process.env.HOST??'127.0.0.1'
-  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/storage.js':'dist/storage.js'}
+  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/kits.js':'dist/kits.js','/storage.js':'dist/storage.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const clients=new Set<ServerResponse>()

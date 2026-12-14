@@ -1,11 +1,15 @@
+import {components,themeCSS,themes,type Theme} from './kits.js'
+export {components,themeCSS,themes,type Theme}
 import type {Command,Json,State,observe} from './core.js'
 export type Snapshot<S extends State=State>=ReturnType<typeof observe<S>>&{nextStep?:Command}
 export interface RenderContext<S extends State=State> extends Snapshot<S> {
+  ui:ReturnType<typeof components>
   h:typeof h
   act:(id:string,input?:Json)=>void
-  button:(id:string,text?:string,input?:Json,props?:Record<string,unknown>)=>HTMLButtonElement
+  button:(id:string,text?:string|unknown[],input?:Json,props?:Record<string,unknown>)=>HTMLButtonElement
 }
 export interface View<S extends State=State> {
+  theme?:Theme
   css?:string
   render:(ctx:RenderContext<S>)=>Node
   dispose?:(node:Node)=>void
@@ -34,9 +38,10 @@ export function mount<S extends State>(host:HTMLElement,view:View<S>,node:Snapsh
   const button:RenderContext<S>['button']=(id,text,input,props={})=>{
     const a=node.actions.find(x=>x.id===id)
     if(!a)throw Error('Unavailable button '+id)
-    return h('button',{type:'button',...props,onclick:()=>act(id,input===undefined?a.input:input)},text??a.label)
+    return h('button',{type:'button',...props,'data-laguna-action':id,onclick:()=>act(id,input===undefined?a.input:input)},text??a.label)
   }
-  const child=view.render({...node,act,button,h})
-  root.replaceChildren(h('style',{},':host{display:block}*{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}'+(view.css??'')),child)
+  host.dataset.checkpoint=node.id
+  const child=view.render({...node,act,button,h,get ui(){return components(h,button,node.actions)}})
+  root.replaceChildren(h('style',{},':host{display:block}*{box-sizing:border-box}button,input,select{font:inherit}button{cursor:pointer}:host-context(.picking) *:hover:not(:has(:hover)){outline:2px solid #6d51da;cursor:crosshair}'+themeCSS(view.theme)+(view.css??'')),child)
   if(view.dispose)cleanup.set(host,()=>view.dispose!(child))
 }

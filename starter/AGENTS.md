@@ -36,3 +36,6 @@ in the dev canvas. Do not run apply or atlas against the saved project during re
 
 Use viewport: 'desktop' for a full-window workspace with 1280 × 800 map cards.
 Keep narrow review panes usable. Store selections and service outcomes in model state.
+
+Prefer the injected ui helpers, shop or desk theme, and deterministic services in run(state,input,services).
+Ask the agent protocol for context with only the checkpoint, action and fields relevant to the edit.

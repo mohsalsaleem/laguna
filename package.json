@@ -34,6 +34,7 @@
     "SKILL.md",
     "AGENTS.md",
     "ARCHITECTURE.md",
+    "AUTHORING.md",
     "starter/*.js",
     "starter/package.json",
     "starter/scenarios.json",

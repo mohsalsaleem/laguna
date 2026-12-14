@@ -70,7 +70,7 @@ function load(id){
   return module.exports
 }
 const entry=load(0)
-${model?'export default entry.default':'export const {render,css,dispose}=entry'}`
+${model?'export default entry.default':'export const {render,css,dispose,theme}=entry'}`
 }
 export function sources(project:string):Sources{
   const files=new Set<string>()

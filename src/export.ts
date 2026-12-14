@@ -9,8 +9,9 @@ export function standalone(root:string,project:string,graph:import("./core.js").
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
   const data=(code:string)=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
+  const sdk=read(src,'sdk.js').replaceAll("'./kits.js'","'"+data(read(src,'kits.js'))+"'")
   const app=read(src,'app.js').replace(/from '\.\/(model|view|sdk|core|canvas|storage)\.js'/g,
-    (_,name)=>"from '"+data(name==='model'?code.model:name==='view'?code.view:read(src,name+'.js'))+"'")
+    (_,name)=>"from '"+data(name==='model'?code.model:name==='view'?code.view:name==='sdk'?sdk:read(src,name+'.js'))+"'")
   const payload=graph.nodes.length>=256
     ?{graph:{...graph,nodes:[]},chunks:Array.from(batches(graph)),version,hosted:true}
     :{graph,version,hosted:true}

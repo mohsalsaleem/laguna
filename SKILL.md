@@ -8,6 +8,10 @@ description: Turn a product idea, feature request, or user journey into an inter
 Give the person a working experience they can explore before deciding what to build.
 Use the bundled runtime. No global CLI, build tool, dependency download, AI key or server account is needed.
 
+## Keep edits small
+
+Start with `{"op":"context"}` for the current checkpoint. Add `from`, `action` and only relevant `fields` from a picked element. Use the installed `ui` helpers with `export const theme={base:'shop'}` or `desk`. Reuse payment and request fixtures via the third argument of `run`. See the README for signatures. Avoid copying bundled styles, artwork or full state into prompts.
+
 ## Desktop prototypes
 
 For a service desk or other multi-pane workflow, start with `init desk --template operations`.

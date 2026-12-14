@@ -63,14 +63,13 @@ export default {
       }
       case 'checkout':return {
         bag:go('Edit bag','bag'),
-        pay:{label:'Place order',input:{address:s.address,card:s.card,code:s.code},run:(state,input)=>{
-          const {address,card,code}=input??{}
-          if(!['Home','Work','Beach'].includes(address)||!['Visa','Debit','Wallet'].includes(card)||
-             typeof code!=='string'||code.length>16)throw Error('Check your payment details')
-          const next={...state,address,card,code:code.trim().toUpperCase()}
-          next.total=price(next)
-          next.screen=address==='Beach'?'range':next.code&&next.code!=='PICO5'?'promo':card==='Debit'?'declined':'placed'
-          return next
+        pay:{label:'Place order',input:{address:s.address,card:s.card,code:s.code},run:(state,input,services)=>{
+          const {outcome,...details}=services.payment(input,{
+            addresses:['Home','Work','Beach'],cards:['Visa','Debit','Wallet'],
+            outside:'Beach',decline:'Debit',promo:'PICO5'
+          })
+          const next={...state,...details,screen:outcome}
+          return {...next,total:price(next)}
         }}
       }
       case 'range':return {edit,homeAddress:go('Use home address','checkout',{address:'Home'})}

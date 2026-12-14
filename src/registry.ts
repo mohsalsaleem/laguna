@@ -98,8 +98,8 @@ export function skill(agent:string){
   if(!base)throw Error('Choose codex or claude')
   const dir=resolve(base,'skills','laguna')
   newDirectory(dir)
-  const files=['package.json','cli.js','SKILL.md','README.md','AGENTS.md',
-    'dist/agent.js','dist/session.js','dist/proposal.js','dist/review.js','dist/project.js','dist/worker.js','dist/tasks.js','dist/storage.js','dist/cli.js','dist/app.js','dist/canvas.js','dist/discovery.js','dist/atlas.js','dist/core.js','dist/check.js','dist/sdk.js','dist/export.js',
+  const files=['package.json','cli.js','SKILL.md','README.md','AUTHORING.md','AGENTS.md',
+    'dist/agent.js','dist/session.js','dist/proposal.js','dist/review.js','dist/project.js','dist/worker.js','dist/tasks.js','dist/storage.js','dist/cli.js','dist/app.js','dist/canvas.js','dist/discovery.js','dist/atlas.js','dist/core.js','dist/check.js','dist/sdk.js','dist/kits.js','dist/export.js',
     'examples/pico/author.json','examples/pico/propose.json','dist/registry.js','dist/index.html','dist/style.css','starter/AGENTS.md','starter/package.json',
     ...reactFiles.map(file=>join('templates/react',file)),
     ...catalog.flatMap(({folder})=>sources.map(file=>join(folder,file)))]

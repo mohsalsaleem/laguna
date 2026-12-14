@@ -182,3 +182,6 @@ aside{z-index:2}
 #context{margin:14px 0;padding:12px;background:#f1efff;border-radius:10px;color:#413887;line-height:1.5}
 .step.marked .number{box-shadow:0 0 0 3px #c4baff}
 @media(max-width:900px){#questions{margin:0;grid-column:1/-1}.journeyRow.prompt{width:275px}}
+
+#pickHint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#293044;color:white;z-index:8;box-shadow:0 3px 16px #19244840}
+.picking .surface:not([inert]):hover{outline:3px solid #6d51da}

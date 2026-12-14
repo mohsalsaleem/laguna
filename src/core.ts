@@ -5,7 +5,7 @@ export interface Action<S extends State=State> {
   label:string
   input?:Json
   examples?:Json[]
-  run:(state:S,input:Json)=>S
+  run:(state:S,input:Json,services:typeof fixtures)=>S
 }
 export type Viewport = 'mobile' | 'desktop' | {width:number;height:number}
 export function resolveViewport(size:Viewport='mobile'){
@@ -246,7 +246,7 @@ export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:C
   if(!Object.hasOwn(set,action))throw Error('Unavailable action '+action+' at '+from)
   const a=set[action]
   const payload=JSON.parse(json(input))
-  const result=a.run(copy(src.state),structuredClone(payload))
+  const result=a.run(copy(src.state),structuredClone(payload),fixtures)
   if(!result||Array.isArray(result)||typeof result!=='object'||Object.getPrototypeOf(result)!==Object.prototype)
     throw Error('Return a complete state object')
   const clean=JSON.parse(json(result))
@@ -289,4 +289,38 @@ export function explore<S extends State>(spec:Prototype<S>,g:Graph<S>,limit=30) 
     }
   }
   return g
+}
+
+// Outcomes depend only on the submitted input and recorded state, never call order.
+export const fixtures=Object.freeze({
+  payment(input:Json,rules:{addresses:string[];cards:string[];outside?:string;decline?:string;promo?:string}){
+    if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Check your payment details')
+    const {address,card,code}=input
+    if(typeof address!=='string'||!rules.addresses.includes(address)||
+       typeof card!=='string'||!rules.cards.includes(card)||typeof code!=='string'||code.length>16)
+      throw Error('Check your payment details')
+    const normalized=code.trim().toUpperCase()
+    const outcome=address===rules.outside?'range':normalized&&normalized!==rules.promo?'promo':
+      card===rules.decline?'declined':'placed'
+    return {address,card,code:normalized,outcome}
+  },
+  request(response:string,retrying=false){
+    if(response==='timeout')return retrying?'ok':'timeout'
+    if(response==='ok'||response==='denied')return response
+    throw Error('Unknown request fixture '+response)
+  }
+})
+
+export interface Focus {from?:string;action?:string;fields?:string[]}
+export function contextFor(spec:Prototype,g:Graph,focus:Focus={}){
+  const {from=g.active,action,fields=[]}=focus
+  const n=checkpoint(g,from)
+  if(!Array.isArray(fields)||fields.some(k=>typeof k!=='string'||!Object.hasOwn(n.state,k)))
+    throw Error('Choose existing state fields')
+  const choices=actions(spec,n.state)
+  if(action!==undefined&&(typeof action!=='string'||!Object.hasOwn(choices,action)))
+    throw Error('Unavailable action '+action)
+  return {from:n.id,title:spec.title(n.state),
+    ...(action===undefined?{actions:Object.keys(choices)}:{action,label:choices[action].label}),
+    ...(fields.length?{state:structuredClone(Object.fromEntries(fields.map(k=>[k,n.state[k]])))}:{})}
 }

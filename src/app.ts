@@ -2,7 +2,7 @@ import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
 import {receive,unpack,type Header,type Batch} from './storage.js'
-import {resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
+import {contextFor,resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 let view:View=initialView
 const device=resolveViewport(spec.viewport)
@@ -101,6 +101,7 @@ function adopt(data:Session){
   else extendIndex(graph,data.graph)
   token=data.token??''
   graph=data.graph
+  if(!data.base)selection=undefined
 }
 let graph=initial, busy=false, play=desktop||innerWidth<700
 if(session.chunks){
@@ -570,11 +571,58 @@ function draw(focus=false):void{
   }
   fitAll=false
 }
+let picking=false
+let selection:{from:string;action?:string;label:string;key?:string}|undefined
+const pickHint=h('button',{id:'pickHint',hidden:true,onclick:()=>endPick()},'Choose an element in a live screen · Cancel')
+document.body.append(pickHint)
+function pick(){
+  picking=true
+  panel.hidden=true
+  pickHint.hidden=false
+  document.body.classList.add('picking')
+}
+function endPick(){
+  picking=false
+  pickHint.hidden=true
+  document.body.classList.remove('picking')
+  panel.hidden=false
+  inspect()
+  panel.scrollTop=0
+}
+window.addEventListener('keydown',e=>{if(picking&&e.key==='Escape')endPick()})
+document.addEventListener('click',e=>{
+  if(!picking||e.target===pickHint)return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  const path=e.composedPath()
+  const host=path.find(el=>el instanceof HTMLElement&&el.classList.contains('surface'))
+  if(!(host instanceof HTMLElement)||host.inert)return
+  const from=host.dataset.checkpoint
+  if(!from)return
+  const target=path.find(el=>el instanceof HTMLElement&&el.dataset.lagunaAction)??path[0]
+  if(!(target instanceof Element))return
+  const candidate=target.getAttribute('data-laguna-action')
+  const action=candidate&&observe(spec,graph,from).actions.some(a=>a.id===candidate)?candidate:undefined
+  const label=(target.getAttribute('aria-label')||target.textContent||target.tagName).trim().slice(0,100)
+  const key=target.getAttribute('data-laguna-key')??undefined
+  selection={from,action,label,key}
+  endPick()
+},true)
 function inspect(){
   const n=observe(spec,graph),box=$('details')
   const btn=(label:string,onclick:()=>void,cls='')=>h('button',{onclick,class:cls},label)
   const heading=(t:string)=>h('h3',{},t)
   box.replaceChildren(h('h2',{},n.id+' · '+n.title))
+  const focus=selection??{from:n.id,label:n.title}
+  const request={op:'context',from:focus.from,action:focus.action}
+  const snippet=h('textarea',{rows:4,readonly:true,'aria-label':'Agent context'})
+  snippet.value=JSON.stringify({version,...contextFor(spec,graph,request),element:focus.label,key:focus.key})
+  const copy=btn('Copy context',async()=>{
+    try{await navigator.clipboard.writeText(snippet.value);copy.textContent='Copied'}
+    catch{snippet.focus();snippet.select();copy.textContent='Selected for copying'}
+  })
+  box.append(heading('Agent context'),btn('Pick element',pick),copy,snippet)
+  if(selection)box.append(btn('Clear selection',()=>{selection=undefined;inspect()}))
   const goal=graph.review?.goal
   if(goal?.at===n.id)box.append(heading('Goal'),goal.request.name+' · '+goal.status)
   for(const finding of graph.review?.findings??[])

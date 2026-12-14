@@ -1,3 +1,4 @@
+import {components} from '../dist/sdk.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -37,10 +38,12 @@ test('Relay covers recovery paths and renders only available actions',()=>{
     const n=observe(spec,g,id)
     const available=new Set(n.actions.map(a=>a.id))
     const drawn=new Set()
-    view.render({...n,h:()=>({}),button(action){
+    const h=()=>({})
+    function button(action){
       assert.ok(available.has(action))
       drawn.add(action)
-    }})
+    }
+    view.render({...n,h,button,ui:components(h,button,n.actions)})
     assert.deepEqual(drawn,available)
   }
 })

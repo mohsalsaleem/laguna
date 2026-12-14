@@ -17,10 +17,11 @@ function update(s,status,event,phase='detail'){
   return {...s,phase,tickets:s.tickets.map(t=>t.id===s.selected?
     {...t,status,history:[...t.history,event]}:t)}
 }
-function resolve(s){
+function resolve(s,_,services){
   const t=s.tickets.find(t=>t.id===s.selected)
-  if(t.response==='denied')return update(s,'Mine','Approval required by Finance','denied')
-  if(t.response==='timeout'&&s.phase!=='timeout')
+  const result=services.request(t.response,s.phase==='timeout')
+  if(result==='denied')return update(s,'Mine','Approval required by Finance','denied')
+  if(result==='timeout')
     return update(s,'Mine','Request timed out before acknowledgement','timeout')
   return update(s,'Resolved','Resolution confirmed by '+t.service,'done')
 }

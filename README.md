@@ -11,6 +11,52 @@ with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `np
 for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
 local dev server as a separate CLI process edits the prototype.
 
+## Reuse a kit and edit a selection
+
+Views receive a shared `ui` component library. Choose a theme, override a few tokens
+and keep product-specific markup in the view. Existing views can continue using
+`h`, `button` and their own styles. A simple shop view might look like this.
+
+```js
+export const theme={base:'shop',tokens:{accent:'#933d29',radius:'10px'}}
+export function render({ui}){
+  return ui.el('main',ui.title('Pickup'),ui.progress(2,3),
+    ui.p('Your bag is ready.'),ui.b('collect'),ui.ghost('cancel'))
+}
+```
+
+The model must provide the actions used by the view. The shop kit includes tags,
+product art, a route illustration, progress and form controls. The desk kit styles
+responsive workspace panes, choices, notices, action bars and timelines. All helpers
+are available under both themes. Use `ui.choice(id, children, pressed, input, className)`
+for rows, `ui.notice(kind, [heading, body])`, `ui.toolbar(id => ...)` and
+`ui.timeline(events)` for details. Compose helpers in local functions, or import shared
+modules in TypeScript projects. See [Pico](examples/pico/view.js) and [Relay](examples/operations/view.js).
+Tokens include accent, paper, ink, muted, font, radius, gap and rail. Overrides are
+scoped to each mounted screen. Custom CSS follows the theme.
+
+Action handlers receive `run(state, input, services)`. Use `services.payment(input, rules)`
+with address and card lists, an optional declined card, excluded address and promo
+as shown in Pico. It returns normalized values and an outcome. Relay uses
+`services.request(response, retrying)` with ok, denied or timeout. An explicit
+retry clears a timeout. Fixtures are synchronous and have no global call counters.
+
+In **Inspect → Pick element**, click a live screen, then **Copy context**. Picking
+suppresses the click and keeps the current history. Press Escape to cancel.
+SDK buttons carry action IDs. Add `data-laguna-action` to custom buttons and
+`data-laguna-key` to identify repeated rows. Selected text is capped at 100 characters.
+Review the copied text before sharing it.
+
+Use `node cli.js context` for the active checkpoint, or request one action and
+specific top-level fields via the agent protocol. Here is a fresh Relay timeout.
+
+```json
+{"op":"context","from":"s4","action":"retry","fields":["selected","phase"]}
+```
+
+Omit fields to exclude state. This operation is read-only.
+[Authoring measurements and reproduction steps](AUTHORING.md)
+
 ## Explore a product decision
 
 Ask an agent to “get a declined card order paid by Wallet while keeping the discount.”

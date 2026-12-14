@@ -1,3 +1,4 @@
+import {themeCSS} from './kits.js'
 import {start,step,observe,key,json,checkpoint} from './core.js'
 import type {Command,State,Prototype,Graph} from './core.js'
 import type {View} from './sdk.js'
@@ -5,6 +6,7 @@ export interface Scenario {name:string;steps:Command[];expect:State}
 export function validate(spec:Prototype,view:View,scenarios:Scenario[]){
   if(typeof view.render!=='function'||(view.css!==undefined&&typeof view.css!=='string'))
     throw Error('View must export render and optional string css')
+  themeCSS(view.theme)
   const seed=start(spec)
   for(const node of seed.nodes){
     const n=observe(spec,seed,node.id)
