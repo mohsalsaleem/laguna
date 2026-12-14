@@ -1,0 +1,30 @@
+name: Laguna browser benchmarks
+on:
+  push:
+    branches: [laguna]
+    paths:
+      - benchmarks/browser.mjs
+      - .github/workflows/laguna-browser.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright-core@1.56.1
+      - run: npm run bench:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chrome-measurements
+          path: browser-results.json
+      - run: npm test
