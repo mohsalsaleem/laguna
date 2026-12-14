@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import {readFileSync,writeFileSync,mkdirSync,renameSync,cpSync,existsSync,openSync,closeSync,unlinkSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync} from 'node:fs'
 import {resolve,join,extname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 import {createHash} from 'node:crypto'
+import {catalog,buildRegistry,install,skill,version as packageVersion} from './src/registry.js'
 import {atlas} from './src/atlas.js'
 import {check} from './src/check.js'
 import {standalone} from './src/export.js'
@@ -16,12 +17,19 @@ function option(name,fallback) {
   if(!args[i+1]) throw Error('Missing --'+name+' value')
   return args.splice(i,2)[1]
 }
-const project=resolve(option('project',existsSync('model.js')?'.':join(root,'sample')))
+const explicitProject=option('project')
+const project=resolve(explicitProject??(existsSync('model.js')?'.':join(root,'sample')))
+const template=option('template','starter')
+const itemName=option('name')
 const from=option('from')
 const port=Number(option('port',process.env.PORT??3000))
 const [cmd,arg,data]=args
 const print=x=>console.log(JSON.stringify(x,null,2))
-const help=`laguna init DIR
+const help=`laguna list
+laguna init DIR [--template NAME]
+laguna add NAME|ITEM.json|HTTPS_URL [DIR]
+laguna skill codex|claude
+laguna registry build DIR [--project DIR --name SLUG]
 laguna dev [--port 3000]
 laguna check | atlas [MAX_ACTIONS] | export FILE.html [--raw]
 laguna inspect [ID] | map | restore ID | reset
@@ -30,10 +38,15 @@ laguna explore [MAX_ACTIONS] | expect FIELD JSON [--from ID]
 Use --project DIR for any project. Reset replaces the saved graph with the initial journey.`
 async function main(){
   if(!cmd||['help','--help'].includes(cmd)) return console.log(help)
-  if(cmd==='init'){
-    if(!arg || existsSync(arg)) throw Error('Provide a new project directory')
-    cpSync(join(root,'starter'),arg,{recursive:true})
-    return console.log('Run laguna dev --project '+arg)
+  if(cmd==='--version'||cmd==='-v')return console.log(packageVersion)
+  if(cmd==='list')return print(catalog.map(({name,title})=>({name,title})))
+  if(cmd==='skill')return console.log('Installed Laguna in '+skill(arg))
+  if(cmd==='registry'&&arg==='build')
+    return print(buildRegistry(data,explicitProject&&project,itemName))
+  if(cmd==='add'||cmd==='init'){
+    if(!arg) throw Error(help)
+    const dir=await install(cmd==='init'?template:arg,cmd==='init'?arg:data)
+    return console.log('Created '+dir+'\nReview the source before running it. Then run laguna atlas and laguna dev from that directory.')
   }
   const file=name=>join(project,name)
   const spec=(await import(pathToFileURL(file('model.js')))).default

@@ -1,5 +1,29 @@
 {
- "name":"laguna-prototype","version":"0.1.0","type":"module",
- "bin":{"laguna":"./cli.js"},"engines":{"node":">=22"},
- "scripts":{"start":"node cli.js dev","test":"node --test","laguna":"node cli.js"}
+  "name": "laguna-prototype",
+  "version": "0.1.0",
+  "description": "Author and explore branching prototypes with a headless model, agent skill and interactive canvas",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "bin": { "laguna": "cli.js" },
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": "./src/core.js",
+    "./sdk": "./src/sdk.js",
+    "./atlas": "./src/atlas.js"
+  },
+  "files": [
+    "cli.js", "SKILL.md", "AGENTS.md", "ARCHITECTURE.md",
+    "src/*.js", "src/index.html", "src/style.css",
+    "starter/*.js", "starter/package.json", "starter/scenarios.json", "starter/AGENTS.md",
+    "sample/*.js", "sample/scenarios.json",
+    "examples/*/*.js", "examples/*/scenarios.json", "examples/*/package.json",
+    "examples/*/AGENTS.md", "examples/*/README.md"
+  ],
+  "scripts": {
+    "start": "node cli.js dev",
+    "test": "node --test",
+    "laguna": "node cli.js",
+    "test:pack": "node scripts/verify-package.js"
+  }
 }

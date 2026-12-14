@@ -1,4 +1,4 @@
-Build the requested interactive prototype here. Replace the coffee example in model.js and view.js.
+Build the requested interactive prototype here. Adapt the starting template in model.js and view.js.
 Keep these two files self-contained ES modules. Use fake data only. Do not modify the Laguna runtime.
 
 model.js exports a default object with name, initial (plain JSON), title(state), actions(state)

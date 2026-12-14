@@ -3,9 +3,54 @@
 Build an interactive prototype with an agent, then explore its branches yourself.
 Node.js 22+ and a modern browser are sufficient. There are no packages to install.
 
+[Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
+
+## Private npx preview
+
+Version 0.1.0 is distributed as a private tarball. Use the actual path to the archive.
+No registry login, global install or package download is required with the local file.
+
+```sh
+npx --offline --yes ./laguna-prototype-0.1.0.tgz list
+npx --offline --yes ./laguna-prototype-0.1.0.tgz add pico dinner
+npx --offline --yes ./laguna-prototype-0.1.0.tgz export dinner.html --project dinner
+```
+
+Open dinner.html. The export includes the explored graph. For a live session, run
+`atlas --project dinner` then `dev --project dinner` using the same npx prefix.
+To start your own idea, run `init my-app` or `init my-app --template library`.
+For a development checkout, substitute `node cli.js` for the npx prefix.
+
+Run `skill codex` or `skill claude` from a destination project to copy a self-contained
+skill into .agents/skills/laguna or .claude/skills/laguna. Existing directories are preserved.
+For other agents, point to SKILL.md in the checkout.
+
+### Registry
+
+Laguna follows shadcn's source distribution pattern. Templates become ordinary files that
+you own and edit. The built-in catalog works offline. The following commands build JSON
+for static hosting and copy a template from an item file.
+
+```sh
+node cli.js registry build ./r
+node cli.js add ./r/pico.json ./lunch
+node cli.js registry build ./my-registry --project ./lunch --name lunch
+```
+
+The output includes a registry.json index and self-contained registry:block items with
+registry:file entries. Laguna reads only its own three-file subset of this format
+(model.js, view.js, scenarios.json). Arbitrary shadcn components, npm dependencies,
+hooks and custom target paths are unsupported. It generates its own package.json and
+agent guidance. The build command writes files locally. Hosting is a separate step.
+
+`add` accepts a built-in name, local item JSON, or direct HTTPS item URL without redirects.
+Review copied JavaScript before running it. Installation copies text. Model execution and
+checks run trusted code under your account. Make sure an item contains no sensitive data
+before sharing it.
+
 ## Use the Laguna skill
 
-Keep this entire folder together. The skill bundles the CLI, runtime, templates, examples and tests.
+Keep this entire folder together. The skill bundles the CLI, runtime, templates and examples. Tests live in the repository.
 Give a coding agent with filesystem and shell access this folder and Node.js 22 or newer.
 
 | Agent | Project setup |
