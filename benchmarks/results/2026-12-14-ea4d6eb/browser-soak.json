@@ -1,0 +1,247 @@
+{
+  "chrome": "159.0.8154.58",
+  "baseline": "0e5e331dd57df9eb69ec83da3441b6016c673b2e",
+  "head": "ea4d6ebf80f74c0232253f88b311cdfdebc47076",
+  "runs": [
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 21.01691699999992,
+          "heapBytes": 16708680,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21046920,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 9.897750000000087,
+          "heapBytes": 16819708,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111028,
+        "reclaimedBytes": 4227212,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.757
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.176
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 9.897750000000087,
+          "heapBytes": 16819708,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        {
+          "roundTripMs": 10.65258300000005,
+          "heapBytes": 16866768,
+          "nodes": 2985,
+          "jsEventListeners": 126
+        },
+        {
+          "roundTripMs": 10.238624999999956,
+          "heapBytes": 16885256,
+          "nodes": 3219,
+          "jsEventListeners": 150
+        },
+        {
+          "roundTripMs": 9.835666999999376,
+          "heapBytes": 16898728,
+          "nodes": 3453,
+          "jsEventListeners": 174
+        },
+        {
+          "roundTripMs": 9.168542000000343,
+          "heapBytes": 16910260,
+          "nodes": 3687,
+          "jsEventListeners": 198
+        },
+        {
+          "roundTripMs": 9.099041000000398,
+          "heapBytes": 16930896,
+          "nodes": 3921,
+          "jsEventListeners": 222
+        },
+        {
+          "roundTripMs": 10.101707999999235,
+          "heapBytes": 16945592,
+          "nodes": 4155,
+          "jsEventListeners": 246
+        },
+        {
+          "roundTripMs": 9.474750000000313,
+          "heapBytes": 16971968,
+          "nodes": 4389,
+          "jsEventListeners": 270
+        },
+        {
+          "roundTripMs": 9.857167000000118,
+          "heapBytes": 17003116,
+          "nodes": 4623,
+          "jsEventListeners": 294
+        },
+        {
+          "roundTripMs": 9.826875000000655,
+          "heapBytes": 17018368,
+          "nodes": 4857,
+          "jsEventListeners": 318
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 82.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.554082999999082,
+          "heapBytes": 5308992,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9871472,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 9.049666999999317,
+          "heapBytes": 5419928,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110936,
+        "reclaimedBytes": 4451544,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.968
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.103
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.79
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 9.049666999999317,
+          "heapBytes": 5419928,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        {
+          "roundTripMs": 8.62945899999977,
+          "heapBytes": 5476312,
+          "nodes": 2985,
+          "jsEventListeners": 126
+        },
+        {
+          "roundTripMs": 7.262165999998615,
+          "heapBytes": 5492808,
+          "nodes": 3219,
+          "jsEventListeners": 150
+        },
+        {
+          "roundTripMs": 8.977874999998676,
+          "heapBytes": 5507156,
+          "nodes": 3453,
+          "jsEventListeners": 174
+        },
+        {
+          "roundTripMs": 8.600749999999607,
+          "heapBytes": 5517536,
+          "nodes": 3687,
+          "jsEventListeners": 198
+        },
+        {
+          "roundTripMs": 8.22150000000147,
+          "heapBytes": 5537000,
+          "nodes": 3921,
+          "jsEventListeners": 222
+        },
+        {
+          "roundTripMs": 8.944792000000234,
+          "heapBytes": 5550592,
+          "nodes": 4155,
+          "jsEventListeners": 246
+        },
+        {
+          "roundTripMs": 8.973249999999098,
+          "heapBytes": 5575856,
+          "nodes": 4389,
+          "jsEventListeners": 270
+        },
+        {
+          "roundTripMs": 9.40520800000013,
+          "heapBytes": 5605864,
+          "nodes": 4623,
+          "jsEventListeners": 294
+        },
+        {
+          "roundTripMs": 8.40191699999923,
+          "heapBytes": 5620012,
+          "nodes": 4857,
+          "jsEventListeners": 318
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 38.09999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.899999618530273,
+      "playEventMs": 16
+    }
+  ]
+}

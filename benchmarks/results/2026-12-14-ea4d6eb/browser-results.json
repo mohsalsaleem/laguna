@@ -1,0 +1,6431 @@
+{
+  "chrome": "159.0.8154.58",
+  "baseline": "0e5e331dd57df9eb69ec83da3441b6016c673b2e",
+  "head": "ea4d6ebf80f74c0232253f88b311cdfdebc47076",
+  "runs": [
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 11.207957999999962,
+          "heapBytes": 2367544,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2965628,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 3.501333999999588,
+          "heapBytes": 2465996,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98452,
+        "reclaimedBytes": 499632,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 3.501333999999588,
+          "heapBytes": 2465996,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 48.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.800000000000068,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.800000190734863,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 9.609625000000051,
+          "heapBytes": 2361288,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2966760,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 3.477375000000393,
+          "heapBytes": 2458600,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97312,
+        "reclaimedBytes": 508160,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 3.477375000000393,
+          "heapBytes": 2458600,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 39.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.90000009536743,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.83916599999975,
+          "heapBytes": 2361244,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2966344,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.1145419999993464,
+          "heapBytes": 2458592,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97348,
+        "reclaimedBytes": 507752,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.1145419999993464,
+          "heapBytes": 2458592,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 36.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.80000000000001,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.899999618530273,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.700000000000003,
+      "memory": {
+        "initial": {
+          "roundTripMs": 5.765874999999141,
+          "heapBytes": 2367556,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2965656,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 2.6722499999996217,
+          "heapBytes": 2465984,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98428,
+        "reclaimedBytes": 499672,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 2.6722499999996217,
+          "heapBytes": 2465984,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 29,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.19999980926514,
+      "playEventMs": 32
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 11.648667000001296,
+          "heapBytes": 2367520,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2965656,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 3.2909160000017437,
+          "heapBytes": 2465996,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98476,
+        "reclaimedBytes": 499660,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 3.2909160000017437,
+          "heapBytes": 2465996,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 30.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.5,
+      "playEventMs": 32
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.41124999999738,
+          "heapBytes": 2361280,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2966724,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.120374999998603,
+          "heapBytes": 2458580,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97300,
+        "reclaimedBytes": 508144,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.120374999998603,
+          "heapBytes": 2458580,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 38.700000286102295,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.09999990463257,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 11.881833999999799,
+          "heapBytes": 2658704,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3659712,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.141708000002836,
+          "heapBytes": 2757040,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98336,
+        "reclaimedBytes": 902672,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.141708000002836,
+          "heapBytes": 2757040,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 39.700000286102295,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.90000009536743,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.076333000000886,
+          "heapBytes": 2544868,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3636144,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.499958000000333,
+          "heapBytes": 2646024,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101156,
+        "reclaimedBytes": 990120,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.499958000000333,
+          "heapBytes": 2646024,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 35.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.19999980926514,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.076542000002519,
+          "heapBytes": 2544768,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3634976,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.959083000001556,
+          "heapBytes": 2645748,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 100980,
+        "reclaimedBytes": 989228,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.959083000001556,
+          "heapBytes": 2645748,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 29.5,
+      "pan": {
+        "frames": 64,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 13.229041999999026,
+          "heapBytes": 2658656,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3660560,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 2.706624999998894,
+          "heapBytes": 2757300,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98644,
+        "reclaimedBytes": 903260,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 2.706624999998894,
+          "heapBytes": 2757300,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 29.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.80000000000001,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.90000009536743,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 13.205999999998312,
+          "heapBytes": 2658704,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3660680,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.383916999999201,
+          "heapBytes": 2757336,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98632,
+        "reclaimedBytes": 903344,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.383916999999201,
+          "heapBytes": 2757336,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 35.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.200000286102295,
+      "playEventMs": 32
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.910624999996799,
+          "heapBytes": 2544820,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3636056,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 4.71154199999728,
+          "heapBytes": 2646084,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101264,
+        "reclaimedBytes": 989972,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 4.71154199999728,
+          "heapBytes": 2646084,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 30.899999618530273,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.800000190734863,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.875124999998661,
+          "heapBytes": 6091060,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10263008,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 8.108125000006112,
+          "heapBytes": 6187996,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96936,
+        "reclaimedBytes": 4075012,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.903
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.313
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 8.108125000006112,
+          "heapBytes": 6187996,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 34.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.90000009536743,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.627709000000323,
+          "heapBytes": 4791420,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 8998128,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 6.515416000002006,
+          "heapBytes": 4888948,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97528,
+        "reclaimedBytes": 4109180,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.755
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.421
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.753
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 6.515416000002006,
+          "heapBytes": 4888948,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 41.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.199999809265137,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 13.234624999997322,
+          "heapBytes": 4792544,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 8979392,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 5.424749999998312,
+          "heapBytes": 4890072,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97528,
+        "reclaimedBytes": 4089320,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.012
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.345
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.148
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 5.424749999998312,
+          "heapBytes": 4890072,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 43.39999961853027,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.39999961853027,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 13.67987500000163,
+          "heapBytes": 6091124,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10262964,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 7.218957999997656,
+          "heapBytes": 6188036,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96912,
+        "reclaimedBytes": 4074928,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.051
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.278
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.218957999997656,
+          "heapBytes": 6188036,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 41.200000286102295,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.800000000000182,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.699999809265137,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 16.17254099999991,
+          "heapBytes": 6090512,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10262336,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 6.85333399999945,
+          "heapBytes": 6187436,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96924,
+        "reclaimedBytes": 4074900,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.056
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.81
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 6.85333399999945,
+          "heapBytes": 6187436,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 40,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.699999809265137,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 13.01541599999473,
+          "heapBytes": 4791020,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 8997728,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 5.736166999995476,
+          "heapBytes": 4888548,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97528,
+        "reclaimedBytes": 4109180,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.069
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.151
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.953
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 5.736166999995476,
+          "heapBytes": 4888548,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 39.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.699999809265137,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 28.65229100000579,
+          "heapBytes": 38294100,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 74614832,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 22.66991599999892,
+          "heapBytes": 38390536,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96436,
+        "reclaimedBytes": 36224296,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.809
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.927
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.612
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.857
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.049
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.68
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.371
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 22.66991599999892,
+          "heapBytes": 38390536,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 129.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.800000190734863,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.13437500000873,
+          "heapBytes": 25951140,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 61489960,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 19.83291699999245,
+          "heapBytes": 26052832,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101692,
+        "reclaimedBytes": 35437128,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.955
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.349
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.671
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.817
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.411
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.227
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.503
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.846
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.489
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 19.83291699999245,
+          "heapBytes": 26052832,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 69,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.39999961853027,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 21.23945900000399,
+          "heapBytes": 25951056,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 61554636,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 19.200500000006286,
+          "heapBytes": 26052760,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101704,
+        "reclaimedBytes": 35501876,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.901
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.949
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.671
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.986
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.462
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.058
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.826
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.903
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.52
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 19.200500000006286,
+          "heapBytes": 26052760,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 68.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.80000000000001,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.799999713897705,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 35.07941700000083,
+          "heapBytes": 38294160,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 74557932,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 22.979083000012906,
+          "heapBytes": 38390524,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96364,
+        "reclaimedBytes": 36167408,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.76
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.924
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.647
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.015
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.504
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.867
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.506
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 22.979083000012906,
+          "heapBytes": 38390524,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 132.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.800000190734863,
+      "playEventMs": 32
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 26.970667000001413,
+          "heapBytes": 38294148,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 74532436,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 22.470000000001164,
+          "heapBytes": 38390584,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96436,
+        "reclaimedBytes": 36141852,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.812
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.943
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.611
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.967
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.404
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.002
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 3.407
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 22.470000000001164,
+          "heapBytes": 38390584,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 136.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32,
+      "playEventMs": 40
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.37154200000805,
+          "heapBytes": 25951092,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 61545936,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 16.397208000009414,
+          "heapBytes": 26052748,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101656,
+        "reclaimedBytes": 35493188,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.919
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.945
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.691
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.982
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.397
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.062
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.892
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.855
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.601
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 16.397208000009414,
+          "heapBytes": 26052748,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 68.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.899999618530273,
+      "playEventMs": 40
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 22.722999999998137,
+          "heapBytes": 2598704,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3563192,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 6.678834000005736,
+          "heapBytes": 2721976,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123272,
+        "reclaimedBytes": 841216,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 6.678834000005736,
+          "heapBytes": 2721976,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 32.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.800000190734863,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 23.786917000004905,
+          "heapBytes": 2488112,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3461192,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 7.604749999998603,
+          "heapBytes": 2611896,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123784,
+        "reclaimedBytes": 849296,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 7.604749999998603,
+          "heapBytes": 2611896,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 43.60000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.10000038146973,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 22.20258300000569,
+          "heapBytes": 2488324,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3461660,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 7.010542000003625,
+          "heapBytes": 2612088,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123764,
+        "reclaimedBytes": 849572,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 7.010542000003625,
+          "heapBytes": 2612088,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 46.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.100000381469727,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 12.03750000000582,
+          "heapBytes": 2598696,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3563140,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 7.327292000001762,
+          "heapBytes": 2722028,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123332,
+        "reclaimedBytes": 841112,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 7.327292000001762,
+          "heapBytes": 2722028,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 35.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.09999990463257,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 23.372749999994994,
+          "heapBytes": 2598716,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3563196,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 7.771000000007916,
+          "heapBytes": 2722000,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123284,
+        "reclaimedBytes": 841196,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 7.771000000007916,
+          "heapBytes": 2722000,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 47.10000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.5,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 24.194750000009662,
+          "heapBytes": 2488296,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3461504,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 7.679124999995111,
+          "heapBytes": 2612084,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123788,
+        "reclaimedBytes": 849420,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 7.679124999995111,
+          "heapBytes": 2612084,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 48.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.699999809265137,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.7724589999998,
+          "heapBytes": 3845068,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4518216,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 7.283041000002413,
+          "heapBytes": 3961680,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116612,
+        "reclaimedBytes": 556536,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.121
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.283041000002413,
+          "heapBytes": 3961680,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 41.799999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 28.200000286102295,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.60000000000001,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.8247080000001,
+          "heapBytes": 2713976,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3567568,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 7.0879169999971054,
+          "heapBytes": 2833352,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119376,
+        "reclaimedBytes": 734216,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.028
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.0879169999971054,
+          "heapBytes": 2833352,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 36.799999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 21.899999618530273,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.695208999997703,
+          "heapBytes": 2713984,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3562320,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 7.087375000002794,
+          "heapBytes": 2833300,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119316,
+        "reclaimedBytes": 729020,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.036
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.087375000002794,
+          "heapBytes": 2833300,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 24.799999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 22,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.32704200000444,
+          "heapBytes": 3844884,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4491112,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 7.125832999998238,
+          "heapBytes": 3961316,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116432,
+        "reclaimedBytes": 529796,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.958
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.125832999998238,
+          "heapBytes": 3961316,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 37.799999713897705,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 37.69999980926514,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 10.020707999996375,
+          "heapBytes": 3844732,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4506732,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 5.121125000005122,
+          "heapBytes": 3961140,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116408,
+        "reclaimedBytes": 545592,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.017
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 5.121125000005122,
+          "heapBytes": 3961140,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 39.200000286102295,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 21.299999713897705,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.33345800000825,
+          "heapBytes": 2715052,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3564096,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 7.069290999992518,
+          "heapBytes": 2834392,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119340,
+        "reclaimedBytes": 729704,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.089
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 7.069290999992518,
+          "heapBytes": 2834392,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 35.69999980926514,
+      "pan": {
+        "frames": 64,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 22.699999809265137,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 17.01995899999747,
+          "heapBytes": 16709064,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21091840,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 8.15854100001161,
+          "heapBytes": 16820068,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111004,
+        "reclaimedBytes": 4271772,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.545
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.313
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 8.15854100001161,
+          "heapBytes": 16820068,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 70.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.800000000000068,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.59999990463257,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 11.517541999986861,
+          "heapBytes": 5307068,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9866252,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 6.728292000014335,
+          "heapBytes": 5417956,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110888,
+        "reclaimedBytes": 4448296,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.633
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.066
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.766
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 6.728292000014335,
+          "heapBytes": 5417956,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 54,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.59999990463257,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 11.733957999997074,
+          "heapBytes": 5307024,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9886444,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 10.245708000002196,
+          "heapBytes": 5417912,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110888,
+        "reclaimedBytes": 4468532,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.032
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.777
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.025
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 10.245708000002196,
+          "heapBytes": 5417912,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 30.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.5,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.944666999974288,
+          "heapBytes": 16708208,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21027700,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 10.01345900000888,
+          "heapBytes": 16819404,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111196,
+        "reclaimedBytes": 4208296,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.883
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.242
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 10.01345900000888,
+          "heapBytes": 16819404,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 70.10000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.299999713897705,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 18.33787499999744,
+          "heapBytes": 16708804,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 20789208,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 9.751583000004757,
+          "heapBytes": 16816120,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 107316,
+        "reclaimedBytes": 3973088,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.959
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.646
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.014
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 9.751583000004757,
+          "heapBytes": 16816120,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 72.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.200000286102295,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.262332999991486,
+          "heapBytes": 5307088,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9841156,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 8.702250000002095,
+          "heapBytes": 5417988,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110900,
+        "reclaimedBytes": 4423168,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.93
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.292
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.005
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 8.702250000002095,
+          "heapBytes": 5417988,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 37.19999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.800000000000068,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 33.928249999997206,
+          "heapBytes": 144177472,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180606920,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 41.353375000006054,
+          "heapBytes": 144296944,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119472,
+        "reclaimedBytes": 36309976,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.89
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.862
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.643
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.952
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.471
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.986
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.94
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 41.353375000006054,
+          "heapBytes": 144296944,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 491.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.5,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.599999999999994,
+      "memory": {
+        "initial": {
+          "roundTripMs": 26.661833999998635,
+          "heapBytes": 30130168,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 65863676,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 19.88808400000562,
+          "heapBytes": 30255116,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 124948,
+        "reclaimedBytes": 35608560,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.79
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.899
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.593
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.772
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.292
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.775
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.576
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.896
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.658
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 19.88808400000562,
+          "heapBytes": 30255116,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 71.7000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.09999990463257,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 26.972833000007086,
+          "heapBytes": 30132496,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 65791196,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 21.657749999983935,
+          "heapBytes": 30256412,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 123916,
+        "reclaimedBytes": 35534784,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.792
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.992
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.642
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.843
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.376
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.933
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.813
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.89
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.705
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 21.657749999983935,
+          "heapBytes": 30256412,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 72.2999997138977,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.5,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 37.067333000013605,
+          "heapBytes": 144177244,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180560936,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 30.689042000012705,
+          "heapBytes": 144296864,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119620,
+        "reclaimedBytes": 36264072,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.916
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.878
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.654
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.921
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.146
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.997
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.694
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 30.689042000012705,
+          "heapBytes": 144296864,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 473.3999996185303,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.59999990463257,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 42.5915410000016,
+          "heapBytes": 144177244,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180560676,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 37.26062499999534,
+          "heapBytes": 144296860,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119616,
+        "reclaimedBytes": 36263816,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.874
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.874
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.592
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.777
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.381
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.037
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 3.258
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 37.26062499999534,
+          "heapBytes": 144296860,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 467.09999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.299999713897705,
+      "playEventMs": 16
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico",
+      "cpu": 1,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 25.78783400001703,
+          "heapBytes": 30130176,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 65665344,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 21.923582999996142,
+          "heapBytes": 30255656,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 125480,
+        "reclaimedBytes": 35409688,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.792
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.853
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.582
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.879
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.446
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.882
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.848
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.935
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.97
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 21.923582999996142,
+          "heapBytes": 30255656,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 72.2000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 1,
+        "late": 1,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.700000286102295,
+      "playEventMs": 16
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.297624999977415,
+          "heapBytes": 2368992,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2966984,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 8.699041999992914,
+          "heapBytes": 2467336,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98344,
+        "reclaimedBytes": 499648,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 8.699041999992914,
+          "heapBytes": 2467336,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 69.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.299999713897705,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 18.70199999999022,
+          "heapBytes": 2362744,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2968112,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 8.71850000001723,
+          "heapBytes": 2460080,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97336,
+        "reclaimedBytes": 508032,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 8.71850000001723,
+          "heapBytes": 2460080,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 68.60000038146973,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.700000286102295,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 18.444957999978215,
+          "heapBytes": 2363000,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2968164,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 11.816541000007419,
+          "heapBytes": 2460276,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97276,
+        "reclaimedBytes": 507888,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 11.816541000007419,
+          "heapBytes": 2460276,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 67.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.19999980926514,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 17.937333000008948,
+          "heapBytes": 2368968,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2967020,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 8.78558300001896,
+          "heapBytes": 2467408,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98440,
+        "reclaimedBytes": 499612,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 8.78558300001896,
+          "heapBytes": 2467408,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 68.2000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.59999990463257,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.000915999989957,
+          "heapBytes": 2368824,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2966752,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 9.654125000000931,
+          "heapBytes": 2467216,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98392,
+        "reclaimedBytes": 499536,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 9.654125000000931,
+          "heapBytes": 2467216,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 68.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31,
+      "playEventMs": 64
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.27666699999827,
+          "heapBytes": 2362748,
+          "nodes": 567,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 2968228,
+          "nodes": 1042,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 9.223041000019293,
+          "heapBytes": 2460072,
+          "nodes": 700,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97324,
+        "reclaimedBytes": 508156,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 9.223041000019293,
+          "heapBytes": 2460072,
+          "nodes": 700,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 70,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29,
+      "playEventMs": 64
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.148749999993015,
+          "heapBytes": 2660160,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3662304,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 10.755124999996042,
+          "heapBytes": 2758780,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98620,
+        "reclaimedBytes": 903524,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 10.755124999996042,
+          "heapBytes": 2758780,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 76.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.800000000000182,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.59999990463257,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 18.707500000018626,
+          "heapBytes": 2546180,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3637128,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 12.119500000000698,
+          "heapBytes": 2647396,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101216,
+        "reclaimedBytes": 989732,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 12.119500000000698,
+          "heapBytes": 2647396,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 70.2999997138977,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.200000286102295,
+      "playEventMs": 64
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 18.60837500001071,
+          "heapBytes": 2546184,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3637240,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 11.073167000024114,
+          "heapBytes": 2647424,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101240,
+        "reclaimedBytes": 989816,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 11.073167000024114,
+          "heapBytes": 2647424,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 71.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.566374999994878,
+          "heapBytes": 2660076,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3662120,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 9.172957999981008,
+          "heapBytes": 2758648,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98572,
+        "reclaimedBytes": 903472,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 9.172957999981008,
+          "heapBytes": 2758648,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 77.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.90000009536743,
+      "playEventMs": 64
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.552625000011176,
+          "heapBytes": 2660100,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3661680,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 9.355749999987893,
+          "heapBytes": 2758684,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 98584,
+        "reclaimedBytes": 902996,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 9.355749999987893,
+          "heapBytes": 2758684,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 72.7000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.59999990463257,
+      "playEventMs": 64
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.065583000017796,
+          "heapBytes": 2546208,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 3637552,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 12.486207999987528,
+          "heapBytes": 2647448,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101240,
+        "reclaimedBytes": 990104,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 12.486207999987528,
+          "heapBytes": 2647448,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 70.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.699999809265137,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.600000000000023,
+      "memory": {
+        "initial": {
+          "roundTripMs": 22.84200000000419,
+          "heapBytes": 6082288,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10254096,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 14.914125000010245,
+          "heapBytes": 6179172,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96884,
+        "reclaimedBytes": 4074924,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.429
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.714
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 14.914125000010245,
+          "heapBytes": 6179172,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 119.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.699999809265137,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 19.802792000002228,
+          "heapBytes": 4792924,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 9008920,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 12.615583000006154,
+          "heapBytes": 4890500,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97576,
+        "reclaimedBytes": 4118420,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.733
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.876
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.839
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 12.615583000006154,
+          "heapBytes": 4890500,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 107.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.59999990463257,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.421165999985533,
+          "heapBytes": 4792844,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 9003908,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 13.478250000014668,
+          "heapBytes": 4890372,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97528,
+        "reclaimedBytes": 4113536,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.358
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.423
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.182
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 13.478250000014668,
+          "heapBytes": 4890372,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 103,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32,
+      "playEventMs": 64
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.934249999991152,
+          "heapBytes": 6082204,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10714572,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 16.070957999996608,
+          "heapBytes": 6179384,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97180,
+        "reclaimedBytes": 4535188,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.694
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.596
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 16.070957999996608,
+          "heapBytes": 6179384,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 119.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.60000038146973,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 24.499041000002762,
+          "heapBytes": 6082792,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 10254404,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 16.203667000023415,
+          "heapBytes": 6179688,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96896,
+        "reclaimedBytes": 4074716,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.587
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.537
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 16.203667000023415,
+          "heapBytes": 6179688,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 124.7000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.09999990463257,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 20.300792000023648,
+          "heapBytes": 4793388,
+          "nodes": 519,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 9007164,
+          "nodes": 994,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 13.505624999990687,
+          "heapBytes": 4890400,
+          "nodes": 652,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 97012,
+        "reclaimedBytes": 4116764,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.446
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.274
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.815
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 13.505624999990687,
+          "heapBytes": 4890400,
+          "nodes": 652,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 106.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.5,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 64.31962500000373,
+          "heapBytes": 38270764,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 74483104,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 42.980707999988226,
+          "heapBytes": 38367324,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96560,
+        "reclaimedBytes": 36115780,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.724
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.725
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.823
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.986
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.07
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.308
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.344
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 42.980707999988226,
+          "heapBytes": 38367324,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 511.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.800000000000182,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.40000009536743,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 33.13179099999252,
+          "heapBytes": 25953696,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 38002580,
+          "nodes": 790,
+          "jsEventListeners": 64
+        },
+        "retained": {
+          "roundTripMs": 33.47783300001174,
+          "heapBytes": 26054844,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101148,
+        "reclaimedBytes": 11947736,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.152
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.642
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.902
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.699
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.152
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.005
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.16
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.261
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 9.731
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.967
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 33.47783300001174,
+          "heapBytes": 26054844,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 264,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.700000286102295,
+      "playEventMs": 64
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 37.27437500000815,
+          "heapBytes": 25953736,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 37984736,
+          "nodes": 790,
+          "jsEventListeners": 64
+        },
+        "retained": {
+          "roundTripMs": 30.82600000000093,
+          "heapBytes": 26054872,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101136,
+        "reclaimedBytes": 11929864,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.567
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.842
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.124
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.241
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.165
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.693
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.539
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.547
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 8.003
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.769
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 30.82600000000093,
+          "heapBytes": 26054872,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 257.30000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.40000009536743,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 54.260917000006884,
+          "heapBytes": 38270704,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 76124804,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 50.99995800000033,
+          "heapBytes": 38364536,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 93832,
+        "reclaimedBytes": 37760268,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.082
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.754
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.775
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.028
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.034
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.418
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.616
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 50.99995800000033,
+          "heapBytes": 38364536,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 559.3000001907349,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.700000286102295,
+      "playEventMs": 72
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 55.197584000008646,
+          "heapBytes": 38270692,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 74536520,
+          "nodes": 1018,
+          "jsEventListeners": 76
+        },
+        "retained": {
+          "roundTripMs": 57.446958000015,
+          "heapBytes": 38367300,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 96608,
+        "reclaimedBytes": 36169220,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.525
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.796
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.213
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.114
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.5
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.592
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.122
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 57.446958000015,
+          "heapBytes": 38367300,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 510.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.700000286102295,
+      "playEventMs": 72
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "simple-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 35.93795799999498,
+          "heapBytes": 25953764,
+          "nodes": 543,
+          "jsEventListeners": 58
+        },
+        "beforeGC": {
+          "heapBytes": 37984296,
+          "nodes": 790,
+          "jsEventListeners": 64
+        },
+        "retained": {
+          "roundTripMs": 32.009625000006054,
+          "heapBytes": 26054872,
+          "nodes": 676,
+          "jsEventListeners": 58
+        },
+        "deltaBytes": 101108,
+        "reclaimedBytes": 11929424,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.543
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.189
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.788
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.439
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.628
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.087
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.83
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.093
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 7.449
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.03
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 32.009625000006054,
+          "heapBytes": 26054872,
+          "nodes": 676,
+          "jsEventListeners": 58
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 264.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.800000000000182,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.30000019073486,
+      "playEventMs": 64
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 42.65408299997216,
+          "heapBytes": 2600200,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3564708,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 24.943874999997206,
+          "heapBytes": 2723484,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123284,
+        "reclaimedBytes": 841224,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 24.943874999997206,
+          "heapBytes": 2723484,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 80.7999997138977,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.09999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 44.29158300004201,
+          "heapBytes": 2489720,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3463168,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 22.14100000000326,
+          "heapBytes": 2613480,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123760,
+        "reclaimedBytes": 849688,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 22.14100000000326,
+          "heapBytes": 2613480,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 79.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.40000009536743,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 43.34625000000233,
+          "heapBytes": 2489668,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3462776,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 22.999333000043407,
+          "heapBytes": 2613356,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123688,
+        "reclaimedBytes": 849420,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 22.999333000043407,
+          "heapBytes": 2613356,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 84.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 45.29062500002328,
+          "heapBytes": 2600048,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3564068,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 21.519790999998804,
+          "heapBytes": 2723332,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123284,
+        "reclaimedBytes": 840736,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 21.519790999998804,
+          "heapBytes": 2723332,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 84.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 32.30000019073486,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 43.57191599998623,
+          "heapBytes": 2600104,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3564624,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 21.801749999984168,
+          "heapBytes": 2723388,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123284,
+        "reclaimedBytes": 841236,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 21.801749999984168,
+          "heapBytes": 2723388,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 80.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.09999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 42.88941599999089,
+          "heapBytes": 2489712,
+          "nodes": 2821,
+          "jsEventListeners": 77
+        },
+        "beforeGC": {
+          "heapBytes": 3463160,
+          "nodes": 5387,
+          "jsEventListeners": 152
+        },
+        "retained": {
+          "roundTripMs": 22.579582999984268,
+          "heapBytes": 2613476,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        },
+        "deltaBytes": 123764,
+        "reclaimedBytes": 849684,
+        "events": []
+      },
+      "history": [
+        {
+          "roundTripMs": 22.579582999984268,
+          "heapBytes": 2613476,
+          "nodes": 3056,
+          "jsEventListeners": 101
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 79.40000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.800000190734863,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 38.17424999998184,
+          "heapBytes": 3846396,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4494424,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 22.602124999975786,
+          "heapBytes": 3962792,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116396,
+        "reclaimedBytes": 531632,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 2.072
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 22.602124999975786,
+          "heapBytes": 3962792,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 106.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 22.899999618530273,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 37.537083000002895,
+          "heapBytes": 2716612,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3566876,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 20.662000000011176,
+          "heapBytes": 2835916,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119304,
+        "reclaimedBytes": 730960,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.473
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 20.662000000011176,
+          "heapBytes": 2835916,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 83.09999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 25,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 38.596208000031766,
+          "heapBytes": 2715520,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3570304,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 20.463083999988157,
+          "heapBytes": 2834816,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119296,
+        "reclaimedBytes": 735488,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.451
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 20.463083999988157,
+          "heapBytes": 2834816,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 83.09999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 24.800000190734863,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 37.692665999988094,
+          "heapBytes": 3846300,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4504312,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 19.227707999991253,
+          "heapBytes": 3962636,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116336,
+        "reclaimedBytes": 541676,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.26
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 19.227707999991253,
+          "heapBytes": 3962636,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 106.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 22.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 38.21508300001733,
+          "heapBytes": 3845696,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 4491792,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 20.540042000007816,
+          "heapBytes": 3962140,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 116444,
+        "reclaimedBytes": 529652,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.243
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 20.540042000007816,
+          "heapBytes": 3962140,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 106.2000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 23.59999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 1000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 36.444000000017695,
+          "heapBytes": 2715572,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 3564940,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 19.71679200005019,
+          "heapBytes": 2834900,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119328,
+        "reclaimedBytes": 730040,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.572
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 19.71679200005019,
+          "heapBytes": 2834900,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 85,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 26.300000190734863,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 46.965833999973256,
+          "heapBytes": 16709448,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21035560,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 27.968083999992814,
+          "heapBytes": 16820496,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111048,
+        "reclaimedBytes": 4215064,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 0.872
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.156
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 27.968083999992814,
+          "heapBytes": 16820496,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 268.69999980926514,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.800000190734863,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 41.473415999964345,
+          "heapBytes": 5308984,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9919536,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 24.114750000007916,
+          "heapBytes": 5419908,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110924,
+        "reclaimedBytes": 4499628,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.92
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.326
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.852
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 24.114750000007916,
+          "heapBytes": 5419908,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 121,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.800000000000182,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.899999618530273,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 43.76037500001257,
+          "heapBytes": 5308936,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9883564,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 22.684917000005953,
+          "heapBytes": 5419860,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110924,
+        "reclaimedBytes": 4463704,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.31
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.045
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.727
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 22.684917000005953,
+          "heapBytes": 5419860,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 136.90000009536743,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.399999618530273,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 46.57991700002458,
+          "heapBytes": 16708448,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21036524,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 25.99625000002561,
+          "heapBytes": 16819508,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111060,
+        "reclaimedBytes": 4217016,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 2.227
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.631
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 25.99625000002561,
+          "heapBytes": 16819508,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 269.8999996185303,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 42.58045800001128,
+          "heapBytes": 16709000,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 21034456,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 29.135332999983802,
+          "heapBytes": 16820012,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 111012,
+        "reclaimedBytes": 4214444,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.427
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.075
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 29.135332999983802,
+          "heapBytes": 16820012,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 266.2000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999727,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 10000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 41.28145800001221,
+          "heapBytes": 5309012,
+          "nodes": 2516,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 9874352,
+          "nodes": 4974,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 24.33258400001796,
+          "heapBytes": 5419828,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 110816,
+        "reclaimedBytes": 4454524,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.246
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.087
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.001
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 24.33258400001796,
+          "heapBytes": 5419828,
+          "nodes": 2751,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 119.80000019073486,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.299999713897705,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999818,
+      "memory": {
+        "initial": {
+          "roundTripMs": 73.75233400001889,
+          "heapBytes": 144177148,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180539500,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 66.18933299998753,
+          "heapBytes": 144296832,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119684,
+        "reclaimedBytes": 36242668,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.209
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.04
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.15
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.032
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.341
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.406
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.83
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 66.18933299998753,
+          "heapBytes": 144296832,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 2008.0999999046326,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.799999999999272,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30.09999990463257,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999932,
+      "memory": {
+        "initial": {
+          "roundTripMs": 54.16008400003193,
+          "heapBytes": 30132028,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 42310216,
+          "nodes": 3534,
+          "jsEventListeners": 120
+        },
+        "retained": {
+          "roundTripMs": 41.65299999999115,
+          "heapBytes": 30257460,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 125432,
+        "reclaimedBytes": 12052756,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.205
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.786
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.994
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.521
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.83
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.066
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.37
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.334
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 9.836
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.45
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 41.65299999999115,
+          "heapBytes": 30257460,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 285.5,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000045,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 30,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 58.68504200002644,
+          "heapBytes": 30134120,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 42268476,
+          "nodes": 3534,
+          "jsEventListeners": 120
+        },
+        "retained": {
+          "roundTripMs": 41.97079199994914,
+          "heapBytes": 30258496,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 124376,
+        "reclaimedBytes": 12009980,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.714
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.069
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.879
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.161
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.488
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.303
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.635
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.889
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 8.118
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 3.388
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 41.97079199994914,
+          "heapBytes": 30258496,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 287.59999990463257,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.40000009536743,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999818,
+      "memory": {
+        "initial": {
+          "roundTripMs": 83.44345800002338,
+          "heapBytes": 144177048,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180534820,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 66.03804099996341,
+          "heapBytes": 144296724,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 119676,
+        "reclaimedBytes": 36238096,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.865
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.195
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.918
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.02
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.305
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.768
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.771
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 66.03804099996341,
+          "heapBytes": 144296724,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 1933.0999999046326,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000728,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 31.399999618530273,
+      "playEventMs": 24
+    },
+    {
+      "revision": "before",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.699999999999818,
+      "memory": {
+        "initial": {
+          "roundTripMs": 76.89087499998277,
+          "heapBytes": 144177092,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 180563940,
+          "nodes": 5016,
+          "jsEventListeners": 156
+        },
+        "retained": {
+          "roundTripMs": 68.36995800002478,
+          "heapBytes": 144299652,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 122560,
+        "reclaimedBytes": 36264288,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.427
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.912
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.555
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.161
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.877
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.77
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.168
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 68.36995800002478,
+          "heapBytes": 144299652,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 2006,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000728,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 29.5,
+      "playEventMs": 24
+    },
+    {
+      "revision": "after",
+      "size": 100000,
+      "profile": "pico-4x",
+      "cpu": 4,
+      "intervalMs": 16.69999999999999,
+      "memory": {
+        "initial": {
+          "roundTripMs": 53.62337499996647,
+          "heapBytes": 30132016,
+          "nodes": 2558,
+          "jsEventListeners": 78
+        },
+        "beforeGC": {
+          "heapBytes": 42256632,
+          "nodes": 3534,
+          "jsEventListeners": 120
+        },
+        "retained": {
+          "roundTripMs": 42.46912499994505,
+          "heapBytes": 30257484,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        },
+        "deltaBytes": 125468,
+        "reclaimedBytes": 11999148,
+        "events": [
+          {
+            "kind": "MinorGC",
+            "ms": 1.83
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.09
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.636
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.485
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 0.948
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.882
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.452
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 1.318
+          },
+          {
+            "kind": "MajorGC",
+            "ms": 8.519
+          },
+          {
+            "kind": "MinorGC",
+            "ms": 2.881
+          }
+        ]
+      },
+      "history": [
+        {
+          "roundTripMs": 42.46912499994505,
+          "heapBytes": 30257484,
+          "nodes": 2793,
+          "jsEventListeners": 102
+        }
+      ],
+      "syncSelection": true,
+      "readyMs": 286.7000002861023,
+      "pan": {
+        "frames": 63,
+        "p95Ms": 16.799999999999955,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "zoom": {
+        "frames": 63,
+        "p95Ms": 16.700000000000273,
+        "over25": 0,
+        "late": 0,
+        "longTasks": 0
+      },
+      "selectionMs": 33.09999990463257,
+      "playEventMs": 24
+    }
+  ]
+}

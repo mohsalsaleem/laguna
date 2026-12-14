@@ -183,3 +183,29 @@ The original v0.3.1 terminal table pooled samples across profiles. The current s
 | pico-4x | 2051.9 → 1961.0 | 49.5 → 31.7 | 137.6 → 137.6 |
 
 Values are medians shown as baseline → candidate. At 100 checkpoints on the simple profile, readiness was 56.5 → 36.6 ms and selection was 48.1 → 32.6 ms.
+
+## Browser and soak run on December 14, 2026
+
+Candidate `ea4d6eb` and baseline `0e5e331`, tested on macOS 26.5.2 (arm64) with Node 22.20.0, npm 10.9.3, and Chrome 159.0.8154.58. All 24 tests passed.
+
+[Raw browser results](benchmarks/results/2026-12-14-ea4d6eb/browser-results.json) contain all 96 samples.
+At 100,000 checkpoints, the medians were:
+
+| Profile | Ready (ms), baseline → candidate | Selection (ms), baseline → candidate | Retained heap (MiB), baseline → candidate |
+| --- | ---: | ---: | ---: |
+| simple | 132.4 → 68.6 | 31.8 → 31.9 | 36.6 → 24.8 |
+| pico | 473.4 → 72.2 | 32.3 → 31.5 | 137.6 → 28.9 |
+| simple-4x | 511.5 → 264.0 | 32.4 → 31.4 | 36.6 → 24.8 |
+| pico-4x | 2006.0 → 286.7 | 30.1 → 33.1 | 137.6 → 28.9 |
+
+[Raw soak results](benchmarks/results/2026-12-14-ea4d6eb/browser-soak.json) contain ten post-collection
+snapshots per revision for Pico at 10,000 checkpoints. Each run used 30 Play → Map cycles.
+The first and last snapshots were recorded after cycles 3 and 30.
+
+| Revision | Heap (MiB), first → last | Heap range (MiB) | DOM nodes, first → last | JS listeners, first → last |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 16.0 → 16.2 | 16.0–16.2 | 2751 → 4857 | 102 → 318 |
+| Candidate | 5.2 → 5.4 | 5.2–5.4 | 2751 → 4857 | 102 → 318 |
+Both soak runs added 234 DOM nodes and 24 JavaScript listeners between each
+successive sample. The candidate retained less JavaScript heap while the node
+and listener counts grew at the same rate in this run.
