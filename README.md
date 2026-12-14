@@ -11,6 +11,69 @@ with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `np
 for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
 local dev server as a separate CLI process edits the prototype.
 
+## Review an agent proposal live
+
+Start a fresh Pico project and leave the dev server running.
+
+```sh
+node cli.js init dinner --template pico
+node cli.js dev --project dinner
+```
+
+Open the local URL printed by the server. In a second terminal submit the bundled
+[Wallet recovery proposal](examples/pico/propose.json).
+
+```sh
+node cli.js agent examples/pico/propose.json --project dinner
+```
+
+Click **Review proposal**. The selected step opens alongside its saved branch
+point on desktop. On smaller screens switch between **Saved** and **Proposed**.
+Choose a checkpoint to see its state changes, use Map or Play in either pane,
+and use **Reset preview** to discard exploration. Changing the selected step
+also resets both panes. Changes in the previews never write to the project.
+
+**Approve proposal** saves the original submitted graph. **Request changes**
+returns a note to the agent through the local project. No message is sent to
+an external service. Closing the dialog leaves the proposal pending.
+
+### Propose a different screen or behavior
+
+For a default JavaScript project, start `node cli.js agent --project dinner`.
+Send `{"op":"draft"}` to create or reopen the project's private
+`.laguna/draft` directory. Edit model.js, view.js and scenarios.json there.
+Keep the live files unchanged until the reviewer decides. Only stage trusted code.
+The CLI executes the draft model and validates its named scenarios before review.
+
+```jsonl
+{"op":"propose","draft":true,"title":"Offer another card after a decline"}
+{"op":"feedback"}
+```
+
+The response reports the proposal ID, changed files and checkpoints. The
+comparison uses action and input paths to align states, falling back to the
+closest saved ancestor for a new path. The draft list includes matched screens
+so visual changes can be checked even if the JSON state is identical.
+**Approve file changes** installs the submitted copies of the listed files
+and their graph. Later draft edits are excluded. A new model uses a new history.
+Laguna refuses to overwrite an existing history at that target version.
+The previous graph and replaced project sources are backed up under
+`.laguna/history`. This is a local development workflow. Multi-file installation
+uses per-file replacement and rollback on write errors, without crash atomicity.
+
+For TypeScript and React projects, submit branching plans with `steps` against
+the current model. Source staging supports the three-file JavaScript format only.
+
+### Iterate on feedback
+
+Read `{"op":"feedback"}` through the same agent session. Use the returned
+`proposal.id` as `replaces` on the next proposal in that project. Only one
+proposal is pending per model version. Use a fresh inspection after changes to
+the saved graph, scenarios or view. Stale proposals cannot be approved.
+Feedback stays in the local project until the proposal is replaced. The reviewer
+can explore sandboxed copies while the agent works. Hosted and offline exports
+do not expose review controls.
+
 ## Author branches with a coding agent
 
 Write the screens and actions in the project files, then exercise them through
@@ -39,6 +102,9 @@ The process exits with status 1 at EOF if any request failed.
 | --- | --- |
 | `inspect` | Read the selection or a specific `from` ID, including action defaults and examples. |
 | `preview` | Evaluate `steps` in memory and return provisional IDs. |
+| `propose` | Stage a plan with a title and steps, or submit a JavaScript source draft for review. |
+| `draft` | Create or reopen editable JavaScript source copies. |
+| `feedback` | Read the latest decision, proposal ID and reviewer note for this model. |
 | `apply` | Save the entire successful plan once and update connected dev canvases. |
 | `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
 | `check` | Run the project's named scenarios without saving a graph. |

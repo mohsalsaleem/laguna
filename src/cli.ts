@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 
 import {catalog,buildRegistry,install,skill,version as packageVersion} from './registry.js'
+import {comparison,decide,latest} from './proposal.js'
 import {agent} from './session.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
@@ -140,14 +141,17 @@ async function main(){
   }
   if(cmd!=='dev') throw Error(help)
   const host=process.env.HOST??'127.0.0.1'
-  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/storage.js':'dist/storage.js'}
+  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/storage.js':'dist/storage.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const clients=new Set<ServerResponse>()
   const notify=(event:string)=>{for(const res of clients)res.write('event: '+event+'\ndata: changed\n\n')}
   if(!hosted){
     mkdirSync(dir,{recursive:true})
-    watch(dir,(_,name)=>{if(name===version+'.json')notify('message')})
+    watch(dir,(_,name)=>{
+      if(name===version+'.json')notify('message')
+      if(name===version+'.proposal.json')notify('proposal')
+    })
     let reload:ReturnType<typeof setTimeout>
     const watched=new Set<string>()
     function trackFiles(){
@@ -210,6 +214,33 @@ async function main(){
         clients.add(res)
         res.once('close',()=>clients.delete(res))
         return
+      }
+      if(!hosted&&url==='/proposal'){
+        if(req.method==='GET')return send(JSON.stringify(latest(project,version)))
+        if(req.method!=='POST'||req.headers['content-type']!=='application/json'||
+          (req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host))return send('{}',undefined,403)
+        let body=''
+        req.setEncoding('utf8')
+        for await(const chunk of req){body+=chunk;if(body.length>32768)throw Error('Request too large')}
+        const {id,decision,feedback}=JSON.parse(body)
+        const result=decide(project,version,id,decision,feedback)
+        if(result.status==='approved'&&result.files){
+          const next=sources(project)
+          const model=(await import(moduleURL(next.model))).default
+          seed=start(model)
+          code=next
+          spec=model
+          version=next.version
+          path=join(dir,version+'.json')
+          notify('reload')
+        }
+        return send(JSON.stringify(result))
+      }
+      if(!hosted&&url==='/proposal/page'&&req.method==='GET'){
+        const q=new URL(req.url!,'http://localhost').searchParams
+        const {graph,ids,code:draft}=comparison(project,version,q.get('id')??'',q.get('side')??'',q.get('at'))
+        res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data: blob:")
+        return send(standalone(root,project,graph,version,ids,draft),'text/html')
       }
       if(url==='/graph'){
         let graph:Graph

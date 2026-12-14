@@ -47,6 +47,30 @@ Read [the authoring contract](starter/AGENTS.md) and the scaffold. For a second 
 see [the library model](examples/library/model.js) and [view](examples/library/view.js).
 Replace all starter content in the project, including the example checks. Keep the runtime unchanged.
 
+## Stage a proposal for live approval
+
+When the user wants to compare changes before committing, run dev against the
+saved project and keep an agent session open. Start with inspect and feedback.
+For existing actions, send an operation named propose with a short title,
+steps and optional focus. See [the payment proposal](examples/pico/propose.json).
+Use a deliberate fork if you need a new branch for an already recorded outcome.
+A proposal stages a review. The saved graph remains unchanged.
+
+For new screens, model changes or new interactions in a default JavaScript project,
+send `{"op":"draft"}`. Inspect the returned folder because it may contain earlier
+draft work. Modify only its model.js, view.js and scenarios.json. Use doctor and
+check against the draft directory, then submit a proposal to the **original**
+project with `{"op":"propose","title":"Describe the change","draft":true}`.
+TypeScript and React support branch proposals only. Explain that limit before
+revising their source if the user wants staged source review.
+
+Tell the reviewer which branch to try in Review proposal. Keep decisions in
+the reviewer's hands. Read `{"op":"feedback"}` when resuming. For requested changes,
+revise the plan or draft and include the prior proposal ID in `replaces`. If the
+project changed, inspect the saved state again and account for those changes before
+resubmission. Avoid apply, atlas and direct edits to the saved files while waiting.
+After approval, check the updated project and export the approved experience.
+
 ## Iterate with a reviewer
 
 Edit the project’s model and view to define new behavior and visuals. Use the agent

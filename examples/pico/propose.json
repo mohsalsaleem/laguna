@@ -1,0 +1,66 @@
+{
+  "title": "Recover a declined payment with Wallet",
+  "op": "propose",
+  "steps": [
+    {
+      "from": "s1",
+      "action": "pizza"
+    },
+    {
+      "action": "first"
+    },
+    {
+      "action": "checkout",
+      "as": "checkout",
+      "fork": true
+    },
+    {
+      "action": "pay",
+      "input": {
+        "address": "Home",
+        "card": "Debit",
+        "code": "PICO5"
+      },
+      "expect": {
+        "screen": "declined",
+        "total": 1400
+      },
+      "as": "declined"
+    },
+    {
+      "action": "wallet",
+      "expect": {
+        "screen": "checkout",
+        "card": "Wallet",
+        "code": "PICO5"
+      }
+    },
+    {
+      "action": "pay",
+      "input": {
+        "address": "Home",
+        "card": "Wallet",
+        "code": "PICO5"
+      },
+      "expect": {
+        "screen": "placed",
+        "total": 1400
+      },
+      "as": "recovered"
+    },
+    {
+      "from": "$checkout",
+      "action": "pay",
+      "input": {
+        "address": "Home",
+        "card": "Visa",
+        "code": "PICO5"
+      },
+      "expect": {
+        "screen": "placed"
+      },
+      "as": "direct"
+    }
+  ],
+  "focus": "$recovered"
+}

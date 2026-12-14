@@ -4,8 +4,8 @@ import {sources} from './project.js'
 import {join} from 'node:path'
 
 // Inline the self-contained modules as data URLs for file:// use.
-export function standalone(root:string,project:string,graph:import("./core.js").Graph,version:string){
-  const code=sources(project)
+export function standalone(root:string,project:string,graph:import("./core.js").Graph,version:string,proposalIds?:string[],draft?:{model:string;view:string}){
+  const code=draft??sources(project)
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
   const data=(code:string)=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
@@ -14,7 +14,7 @@ export function standalone(root:string,project:string,graph:import("./core.js").
   const payload=graph.nodes.length>=256
     ?{graph:{...graph,nodes:[]},chunks:Array.from(batches(graph)),version,hosted:true}
     :{graph,version,hosted:true}
-  const seed=JSON.stringify(payload).replaceAll('<','\\u003c')
+  const seed=JSON.stringify({...payload,proposalIds,sourceDraft:!!draft}).replaceAll('<','\\u003c')
   return read(src,'index.html')
     .replace(/<link rel="modulepreload"[^>]*>/g,'')
     .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read(src,'style.css')+'</style>')

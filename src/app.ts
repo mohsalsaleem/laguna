@@ -5,7 +5,7 @@ import {receive,unpack,type Header,type Batch} from './storage.js'
 import {extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 let view:View=initialView
-interface Session {hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[]}
+interface Session {hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[];proposalIds?:string[];sourceDraft?:boolean}
 declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
 const profile=window.lagunaProfile=new Profile()
 const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
@@ -87,6 +87,7 @@ async function request(command?:Command,previous?:Graph):Promise<Session>{
 const revision=(g:Graph)=>g.nodes.length+':'+g.active
 const session=window.lagunaSnapshot??await request()
 const {hosted,version,graph:initial}=session
+const proposed=new Set(session.proposalIds)
 token=session.token??''
 const storage='laguna:'+version
 function adopt(data:Session){
@@ -139,6 +140,7 @@ async function run(command:Command,focus=false){
 }
 if(!hosted){
   const events=new EventSource('./events')
+  void import('./review.js').then(m=>m.connectReview(events,error)).catch(error)
   events.addEventListener('reload',()=>location.reload())
   events.addEventListener('view',async()=>{
     try{
@@ -394,6 +396,10 @@ function createTile(id:string,mode:string){
   if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
   const surface=h('div',{class:'surface'})
   const card=h('section',{class:'card '+mode},title,surface)
+  if(proposed.has(id)){
+    card.classList.add('proposalNew')
+    title.append(h('small',{class:'proposalBadge'},session.sourceDraft?'Draft':'New'))
+  }
   const stop=activeCard.subscribe(id,on=>card.classList.toggle('active',on))
   const tile={card,surface,mode,stop}
   world.append(card)

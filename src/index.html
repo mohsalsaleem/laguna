@@ -34,4 +34,30 @@
 <aside hidden><button id="close" aria-label="Close">×</button><div id="details"></div></aside>
 <dialog><form method="dialog"><button aria-label="Close">×</button></form><h2>Exploring Laguna</h2><p>Use any card’s controls to follow a path. Change an input and submit again to add a branch. Earlier checkpoints stay playable.</p><p>Drag the background to pan. Scroll to zoom, or press F to fit the map. Click a card heading to select it. Play follows one path. Inspect shows state and lets you replay actions with JSON inputs.</p><p id="hint"></p></dialog>
 <div id="message" role="alert" hidden></div>
-<script type="module" src="./app.js"></script></body></html>
+<script type="module" src="./app.js"></script><button id="proposalOpen" hidden aria-haspopup="dialog"></button>
+<dialog id="proposalDialog" aria-labelledby="proposalTitle">
+  <div class="proposalHead">
+    <div><small>AGENT PROPOSAL</small><h2 id="proposalTitle"></h2></div>
+    <button id="proposalClose" aria-label="Close proposal">×</button>
+  </div>
+  <div class="proposalBody">
+    <section class="changeList">
+      <strong id="proposalCount"></strong>
+      <div id="proposalSteps"></div>
+    </section>
+    <section class="comparison">
+      <div class="comparisonTools">
+        <button id="showSaved">Saved</button><button id="showBoth">Compare</button><button id="showProposed">Proposed</button>
+        <button id="restartProposal">Reset preview</button>
+      </div>
+      <div id="proposalFrames"></div>
+    </section>
+  </div>
+  <div class="proposalFoot">
+    <div id="proposalNotice" role="status"></div>
+    <textarea hidden id="proposalNote" aria-label="Changes to request" maxlength="4000" placeholder="What should the agent change?" rows="2"></textarea>
+    <button id="proposalRequest">Request changes</button>
+    <button class="primary" id="proposalApprove">Approve proposal</button>
+  </div>
+</dialog>
+</body></html>

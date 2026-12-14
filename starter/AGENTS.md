@@ -28,3 +28,8 @@ scenarios.json and run check and atlas. Never discard prior cases when revising 
 Replace scenarios.json with named test cases for your model. Each starts from the initial state.
 Specify steps as an array of {action,input?}, and expect as the top-level fields to compare after
 the final step. Run laguna check before export. This does not write to the user's history.
+
+For live approval use the agent's propose operation with a title and steps. For source
+changes in a JavaScript project, use draft and edit the returned copies, then propose
+with draft set to true. Read feedback before replacing a proposal. The reviewer decides
+in the dev canvas. Do not run apply or atlas against the saved project during review.

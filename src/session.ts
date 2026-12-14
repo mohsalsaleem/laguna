@@ -1,4 +1,4 @@
-import {createHash} from 'node:crypto'
+import {propose,openDraft,stageDraft,latest,revisionOf as digest} from './proposal.js'
 import {closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
@@ -10,9 +10,9 @@ import {decode,encode} from './storage.js'
 import {expand} from './tasks.js'
 
 const fields={
+  draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
   inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit']
 }
-const digest=(...parts:string[])=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
 export function createSession(project:string){
   const dir=join(project,'.laguna')
@@ -36,15 +36,22 @@ export function createSession(project:string){
       if(msg.from!==undefined&&(typeof msg.from!=='string'||!msg.from))throw Error('Invalid from')
       const code=sources(project)
       const version=code.version
+      if(msg.op==='feedback')return {ok:true,id,op:msg.op,saved:false,proposal:latest(project,version)}
       const path=join(dir,version+'.json')
       const disk=()=>existsSync(path)?readFileSync(path,'utf8'):''
       const saved=disk(),tests=cases()
       revision=digest(version,tests,saved)
       if(msg.revision!==undefined&&msg.revision!==revision)throw Error('Project changed. Inspect again before applying edits.')
+      if(msg.op==='draft')return {ok:true,id,revision,saved:false,folder:openDraft(project)}
       const spec:Prototype=(await import(moduleURL(code.model))).default
       const graph=cached?.revision===revision?cached.graph:saved?decode(saved):start(spec)
       cached={revision,graph}
       const info={ok:true,id,op:msg.op,version,revision,saved:false}
+      if(msg.op==='propose'&&msg.draft!==undefined){
+        if(msg.draft!==true||msg.steps!==undefined||msg.focus!==undefined)throw Error('Use draft:true without steps or focus')
+        const proposal=await stageDraft(project,version,digest(revision,code.view),graph,msg.title,msg.replaces)
+        return {...info,proposal}
+      }
       if(msg.op==='inspect')return {...info,name:spec.name,active:graph.active,checkpoints:graph.nodes.length,
         current:inspectForAgent(spec,graph,msg.from)}
       if(msg.op==='capture'){
@@ -66,6 +73,10 @@ export function createSession(project:string){
           checkpoints:next.nodes.length,current:inspectForAgent(spec,next)}
       }else{
         const batch=author(spec,graph,msg)
+        if(msg.op==='propose'){
+          const proposal=propose(project,version,digest(revision,code.view),spec,graph,batch.graph,msg.title,msg.replaces)
+          return {...info,...batch.result,proposal}
+        }
         if(msg.op==='preview')return {...info,...batch.result}
         next=batch.graph
         result=batch.result
