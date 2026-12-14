@@ -150,3 +150,20 @@ records all four graph sizes.
 Chrome pan and zoom p95 stayed between 16.7 and 16.8 ms across all sizes.
 At 100,000 checkpoints, scale build time went from 114.60 to 24.20 ms and
 the median visibility query went from 633.73 to 0.188 µs.
+
+## v0.3.1 browser run on December 14, 2026
+
+Candidate `0e5e331` and baseline `47a2d3f`, tested on macOS 26.5.2 (arm64) with Node 22.20.0, npm 10.9.3, and Chrome 159.0.8154.58. All 18 tests passed.
+
+[Raw browser results](benchmarks/results/2026-12-14-0e5e331/browser-results.json) contain all 96 samples, including frame timing, checkpoint selection, retained JavaScript heap, and garbage collection events. Each size and profile includes three samples per revision.
+
+The terminal table pools samples by size and revision, so its rows repeat across profiles. The table below calculates medians separately from the raw rows for each profile.
+
+| Profile | Ready at 100,000 (ms) | Select at 100,000 (ms) | Retained heap at 100,000 (MiB) |
+| --- | ---: | ---: | ---: |
+| simple | 138.7 → 136.5 | 48.1 → 31.4 | 36.6 → 36.6 |
+| pico | 498.2 → 472.9 | 48.9 → 32.2 | 137.6 → 137.6 |
+| simple-4x | 538.6 → 506.0 | 48.4 → 32.4 | 36.6 → 36.6 |
+| pico-4x | 2051.9 → 1961.0 | 49.5 → 31.7 | 137.6 → 137.6 |
+
+Values are medians shown as baseline → candidate. At 100 checkpoints on the simple profile, readiness was 56.5 → 36.6 ms and selection was 48.1 → 32.6 ms.
