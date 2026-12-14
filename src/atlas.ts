@@ -1,11 +1,12 @@
+import {audit,pursue} from './discovery.js'
 import {key,checkpoint,observe,step,start} from './core.js'
-import type {Prototype,Graph,Route,Review,State,Json} from './core.js'
+import type {Goal,Prototype,Graph,Route,Review,State,Json} from './core.js'
 import type {View} from './sdk.js'
 import {validate,replay,type Scenario} from './check.js'
 
 // Replay named scenarios first, sharing prefixes. Then visit each declared
 // action/input once per exploration key, retaining a real checkpoint per edge.
-export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=start(spec),limit=150):Graph & {review:Review}{
+export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=start(spec),limit=150,request:Goal|undefined=source.review?.goal?.request):Graph & {review:Review}{
   if(!Number.isInteger(limit)||limit<1||limit>500) throw Error('Limit must be 1–500')
   if(!Array.isArray(cases)) throw Error('Expected an array of scenarios')
   if(cases.length) validate(spec,view,cases)
@@ -51,6 +52,9 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     }
     for(const id of children) if(!queued.has(id)){queue.push(id);queued.add(id)}
   }
+  const search=request===undefined?undefined:pursue(spec,g,request)
+  if(search)g=search.g
+  const findings=audit(spec,g,[...errors,...(search?.blocked??[])],search?.goal)
   // Uncovered leaves include manually authored branches and discovered recoveries.
   const covered=new Set(routes.flatMap(r=>r.ids))
   const parents=new Set(g.nodes.map(n=>n.parent))
@@ -62,7 +66,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     routes.push({name,ids,kind:'additional'})
   }
   const screens=new Set(g.nodes.map(n=>spec.title(n.state))).size
-  const review={routes,screens,attempts,limit,errors,pending:pending.size,
+  const review={findings,...(search?{goal:search.goal}:{}),routes,screens,attempts,limit,errors,pending:pending.size,
     grouped:!!spec.explorationKey,checked:cases.length,transitions:visited.size-errors.length}
   return {...g,active:source.active,review}
 }

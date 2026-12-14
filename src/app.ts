@@ -96,6 +96,7 @@ const proposed=new Set(session.proposalIds)
 token=session.token??''
 const storage='laguna:'+version
 function adopt(data:Session){
+  if(graph.review!==data.graph.review)clearTiles()
   if(!data.base)previews.clear()
   else extendIndex(graph,data.graph)
   token=data.token??''
@@ -185,20 +186,58 @@ function jump(id:string){
   if(innerWidth<900)panel.hidden=true
   run({from:id})
 }
+let questions=false
+let markers=new Map<string,string[]>()
+function indexPrompts(){
+  markers=new Map()
+  const {goal,findings=[]}=graph.review!
+  function add(id:string,text:string){
+    const group=markers.get(id)??[]
+    group.push(text)
+    markers.set(id,group)
+  }
+  if(goal){
+    const status=goal.status==='found'?goal.steps+' steps from '+(goal.request.from??'s1'):
+      goal.status==='limited'?'Search budget reached':'No match in explored inputs'
+    add(goal.at,goal.request.name+' · '+status)
+  }
+  for(const f of findings)add(f.at,f.question)
+}
+$('questions').onclick=()=>{questions=!questions;directory()}
 const routeSelection=new Selection<number>()
 const stepSelection=new Selection<string>()
 let stepRoute:Route|undefined
 let previousReview:Graph['review'], previousFilter=''
 function directory(){
-  const state=JSON.stringify([filter,query])
+  const state=JSON.stringify([filter,query,questions])
   routeSelection.select(selected)
   if(previousReview===graph.review&&state===previousFilter)return
   routeSelection.clear()
   previousFilter=state
+  if(previousReview!==graph.review)indexPrompts()
   previousReview=graph.review
 
   const {routes}=graph.review!
   listBox.replaceChildren()
+  const toggle=$('questions')
+  toggle.hidden=!markers.size
+  if(toggle.hidden)questions=false
+  toggle.textContent=questions?'← All journeys':'Design review · '+markers.size
+  toggle.setAttribute('aria-pressed',String(questions))
+  $('filter').hidden=$('search').hidden=questions
+  if(questions){
+    for(const [id,messages] of markers){
+      const i=routeFor(id)
+      if(i<0)continue
+      const row=h('button',{class:'journeyRow prompt',onclick:()=>{selected=i;jump(id)}},
+        h('span',{},h('b',{},(id===graph.review?.goal?.at?'Goal':'Review')+' · '+id),
+          ...messages.map(message=>h('span',{},message))))
+      row.classList.toggle('current',id===graph.active)
+      row.dataset.checkpoint=id
+      listBox.append(row)
+    }
+    return
+  }
   const lower=query.trim().toLowerCase()
   routes.forEach((r,i)=>{
     if(filter!=='all'&&filter!==r.kind)return
@@ -238,6 +277,11 @@ function review():void{
     'Only supplied inputs were tried. Loops are shown once per distinct action and input.'
   $('failures').textContent=errors.map(e=>e.from+' / '+e.action+' · '+e.message).join('\n')
   directory()
+  if(questions)for(const row of Array.from(listBox.children))
+    row.classList.toggle('current',(row as HTMLElement).dataset.checkpoint===graph.active)
+  const context=markers.get(graph.active)
+  $('context').hidden=!context
+  $('context').textContent=context?.join(' ')??''
   $('journeyName').textContent=route.name
   $('counter').textContent='Journey '+(selected+1)+' of '+routes.length
   $('type').textContent=route.kind==='checked'?'✓ Scenario passed':'Additional path'
@@ -255,6 +299,10 @@ function review():void{
         h('span',{class:'number'},String(i+1)),
         h('span',{},h('small',{},n.label||'Start'),h('b',{},spec.title(n.state)),
           input?h('small',{class:'payload'},input):null),h('code',{},id))
+      if(markers.has(id)){
+        row.classList.add('marked')
+        row.title=markers.get(id)!.join(' ')
+      }
       stepSelection.subscribe(id,on=>row.classList.toggle('current',on))
       steps.append(row)
     }
@@ -401,6 +449,9 @@ function createTile(id:string,mode:string){
   if(play&&raw.parent)title.append(h('span',{onclick:(e:Event)=>{e.stopPropagation();run({from:raw.parent!})}},'← Back'))
   const surface=h('div',{class:'surface'})
   const card=h('section',{class:'card '+mode},title,surface)
+  if(graph.review?.goal?.at===id||graph.review?.findings?.some(f=>f.at===id)){
+    title.append(h('small',{class:'proposalBadge'},graph.review?.goal?.at===id?'Goal':'Review'))
+  }
   if(proposed.has(id)){
     card.classList.add('proposalNew')
     title.append(h('small',{class:'proposalBadge'},session.sourceDraft?'Draft':'New'))
@@ -524,6 +575,10 @@ function inspect(){
   const btn=(label:string,onclick:()=>void,cls='')=>h('button',{onclick,class:cls},label)
   const heading=(t:string)=>h('h3',{},t)
   box.replaceChildren(h('h2',{},n.id+' · '+n.title))
+  const goal=graph.review?.goal
+  if(goal?.at===n.id)box.append(heading('Goal'),goal.request.name+' · '+goal.status)
+  for(const finding of graph.review?.findings??[])
+    if(finding.at===n.id)box.append(heading('Design review'),finding.question)
   if(n.parent)box.append(btn('← '+n.parent+' / '+n.label,()=>run({from:n.parent!})))
   if(n.input!=null)box.append(heading('Submitted input'),h('pre',{},JSON.stringify(n.input,null,2)))
   box.append(heading('State'),h('pre',{},JSON.stringify(n.state,null,2)),heading('Actions'))

@@ -11,7 +11,7 @@ import {expand} from './tasks.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit']
+  inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
 export function createSession(project:string){
@@ -65,11 +65,14 @@ export function createSession(project:string){
       }
       let next:Graph
       let result:object
-      if(msg.op==='atlas'){
-        const mapped=await expand(code,JSON.parse(tests),graph,msg.limit??150)
+      if(msg.op==='atlas'||msg.op==='audit'||msg.op==='goal'){
+        const goal=msg.op==='goal'?{name:msg.name,expect:msg.expect,
+          ...(msg.from?{from:msg.from}:{}),...(msg.limit!==undefined?{limit:msg.limit}:{})}:undefined
+        const mapped=await expand(code,JSON.parse(tests),graph,msg.op==='goal'?150:msg.limit??150,goal)
         const {routes,...coverage}=mapped.review
         next=mapped
-        result={coverage,journeys:routes.map(r=>({name:r.name,kind:r.kind,end:r.ids.at(-1)})),
+        result=msg.op!=='atlas'?{goal:coverage.goal,findings:coverage.findings,
+          pending:coverage.pending,grouped:coverage.grouped}: {coverage,journeys:routes.map(r=>({name:r.name,kind:r.kind,end:r.ids.at(-1)})),
           checkpoints:next.nodes.length,current:inspectForAgent(spec,next)}
       }else{
         const batch=author(spec,graph,msg)

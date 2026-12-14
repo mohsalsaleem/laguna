@@ -17,6 +17,7 @@
 <main id="review" hidden>
 <section id="directory">
 <div class="intro"><h2>Journeys</h2><div id="stats"></div>
+<button id="questions" hidden aria-pressed="false"></button>
 <input id="search" type="search" placeholder="Search journeys or steps" aria-label="Search journeys or steps">
 <select id="filter" aria-label="Journey type"><option value="all">All journeys</option><option id="checks" value="checked"></option><option id="extras" value="additional"></option></select>
 </div>
@@ -24,6 +25,7 @@
 <details><summary id="coverage"></summary><p id="limits"></p><p id="failures"></p></details>
 </section>
 <section id="timeline"><div id="counter"></div><h2 id="journeyName"></h2><span id="type"></span>
+<div id="context" hidden></div>
 <div id="steps"></div><button id="showMap">View journey on map →</button></section>
 <section id="preview"><div class="viewer"><div id="controls"><button id="prev" aria-label="Previous step">←</button><div><b id="checkpoint"></b><small id="progress"></small></div><button id="next" aria-label="Next step">→</button></div>
 <div class="surface" id="screen"></div></div></section>

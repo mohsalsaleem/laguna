@@ -11,6 +11,54 @@ with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `np
 for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
 local dev server as a separate CLI process edits the prototype.
 
+## Explore a product decision
+
+Ask an agent to “get a declined card order paid by Wallet while keeping the discount.”
+The agent translates the outcome into a few state fields. No new files or scripted steps are needed.
+
+```sh
+npm run build
+node cli.js audit --project examples/pico
+node cli.js goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project examples/pico
+node cli.js dev --project examples/pico
+```
+
+In **Journeys → Design review**, select a question or the goal. Step back to a decision,
+click through a different choice, or open Inspect to fork. The map labels the same
+checkpoints. The last goal and the questions travel with HTML exports. Each new
+goal replaces the previous target while retaining branches and the active selection.
+
+For a desktop example, run `node cli.js audit --project examples/operations`.
+Copy the timeout finding’s checkpoint into `--from` to focus the search on retrying
+that request. On a fresh Relay project the timeout is at `s4`.
+
+```sh
+node cli.js goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project examples/operations
+node cli.js export relay-review.html --project examples/operations
+```
+
+The equivalent agent requests return compact JSON without the full journey list.
+
+```jsonl
+{"op":"audit"}
+{"op":"goal","name":"Recover payment","from":"s4","expect":{"phase":"done","selected":"4821"},"limit":80}
+```
+
+Both commands refresh and save the atlas. The goal checks exact values for the
+supplied top-level fields, starting at the root unless given a checkpoint. It
+prefers the shortest recorded match under that checkpoint. Otherwise it tries
+distinct states breadth first using action defaults, examples and inputs already
+recorded there. The extra search budget defaults to 150 actions (1–500 via
+`--limit`), separate from the atlas budget. `found` includes a checkpoint path.
+`limited` means the budget ran out. `unseen` means no match among sampled
+transitions. Neither proves an outcome impossible.
+
+The audit surfaces up to 24 distinct questions about endings, repeated labels,
+unchanged state, short loops, rejected samples and recovery choices. Recovery
+hints use English screen and action wording. These are heuristics over model
+states. They cannot assess visual clarity, accessibility, real user behaviour or
+production correctness. Refresh after adding branches with `audit`.
+
 ## Explore a desktop workspace
 
 With Node 22.18 or newer, run these commands from the repository root.

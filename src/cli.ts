@@ -31,6 +31,7 @@ const project=resolve(explicitProject??((existsSync('model.js')||existsSync('mod
 const template=option('template','starter')
 const itemName=option('name')
 const from=option('from')
+const budget=option('limit')
 const port=Number(option('port',process.env.PORT??'3000'))
 const [cmd,arg,data]=args
 const print=(x:unknown)=>console.log(JSON.stringify(x,null,2))
@@ -41,6 +42,7 @@ laguna skill codex|claude
 laguna registry build DIR [--project DIR --name SLUG]
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
+laguna goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N] | audit
 laguna doctor | describe | actions [ID] | coverage | check | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
 laguna inspect [ID] | diff BEFORE AFTER | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
@@ -88,13 +90,19 @@ async function main(){
     const g=read()
     return print({name:spec.name,viewport:resolveViewport(spec.viewport),version,initial:observe(spec,g,'s1'),current:observe(spec,g),scenarios:cases().map((c:{name:string})=>c.name)})
   }
-  if(cmd==='atlas'||cmd==='coverage'){
+  if(cmd==='atlas'||cmd==='coverage'||cmd==='goal'||cmd==='audit'){
+    const goal=cmd==='goal'?{name:itemName??'Explore outcome',expect:JSON.parse(arg??'{}'),
+      ...(from?{from}:{}),...(budget?{limit:Number(budget)}:{})}:undefined
     const before=read()
-    const g=await expand(code,cases(),before,Number(arg??150))
-    if(cmd==='atlas')update(current=>{
+    const g=await expand(code,cases(),before,goal?150:Number(arg??150),goal)
+    if(cmd!=='coverage')update(current=>{
       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('Graph changed during exploration. Retry atlas.')
       return g
     })
+    if(cmd==='goal'||cmd==='audit'){
+      const {goal,findings,pending,grouped}=g.review
+      return print({goal,findings,pending,grouped})
+    }
     const {routes,...report}=g.review
     const titles=new Map<string,number>()
     const terminal:string[]=[]

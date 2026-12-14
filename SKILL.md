@@ -16,6 +16,10 @@ activity in checkpoint state. Test switching queues after a failure, cancelling 
 confirmation, retrying and returning to an empty queue. Check Play, Journeys and
 Map with the inspector open. Report which histories exploration groups together.
 
+## Review a product decision
+
+Run `audit` for compact checkpoint questions. Send `{"op":"goal","name":"Pay by Wallet","expect":{"screen":"placed","card":"Wallet"}}` via the agent protocol. Add `from` to start at a finding. Reuse the existing model and inputs. Skip extra files and full map dumps. Point the reviewer to Journeys → Design review. Treat findings as prototype questions and an unseen outcome as inconclusive.
+
 ## Start from the idea
 
 Identify who is using the product, their goal, the decision worth testing and what success looks like.

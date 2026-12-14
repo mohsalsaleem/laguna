@@ -174,3 +174,11 @@ aside{z-index:2}
 .desktopPlay .card.live .surface{height:calc(100% - 40px);max-height:none;border-radius:0;outline:none;touch-action:auto}
 .desktopPlay #stage{touch-action:auto}
 .desktop .card:not(.summary) .heading{height:40px;white-space:nowrap;overflow:hidden}
+
+#questions{width:100%;background:#eeecff;color:#5241b5;margin-top:10px}
+#questions[aria-pressed=true]{color:white;background:#5146b7}
+.prompt span{display:block}
+.prompt b{display:block;color:#5146b7;font-size:12px;margin-bottom:4px}
+#context{margin:14px 0;padding:12px;background:#f1efff;border-radius:10px;color:#413887;line-height:1.5}
+.step.marked .number{box-shadow:0 0 0 3px #c4baff}
+@media(max-width:900px){#questions{margin:0;grid-column:1/-1}.journeyRow.prompt{width:275px}}
