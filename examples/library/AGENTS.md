@@ -1,0 +1,24 @@
+Build the requested interactive prototype here. Replace the coffee example in model.js and view.js.
+Keep these two files self-contained ES modules. Use fake data only. Do not modify the Laguna runtime.
+
+model.js exports a default object with name, initial (plain JSON), title(state), actions(state)
+and optional journey. Each available action has a stable ID, label, optional example input and a pure
+run(state, input) returning the entire next JSON state. Reject invalid inputs. No DOM, randomness,
+real requests, shared mutable state or wall clock in the model. Keep meaningful intermediate states
+and recovery paths available. Include a short journey of {from,action,input} commands to illustrate
+the main path and a failure or alternative. Checkpoint IDs start at s1. A final {from:'s1'} selects home.
+
+view.js exports css (string) and render({state,title,actions,h,act,button}). Return a DOM node.
+h(tag,attributes,...children) accepts strings, nodes and arrays, lower-case event handlers and style objects.
+button(id,text?,input?,props?) dispatches a model action. Use act(id,input) in custom handlers.
+Cards are 352px wide. Use local element references. Every screen is mounted independently.
+Draft form values are transient until submitted. Put anything that must survive navigation in the model.
+
+Use laguna (or node /path/to/laguna/cli.js) from this directory. Run map, inspect ID, act ACTION
+'{"key":"value"}' --from ID and expect FIELD 'JSON' to verify at least two paths. Test with a
+temporary copy if the user already has a graph. Start dev and give the user a short walkthrough.
+Restart dev after model edits. Preserve existing journeys unless the user requests a reset.
+
+Replace scenarios.json with named test cases for your model. Each starts from the initial state.
+Specify steps as an array of {action,input?}, and expect as the top-level fields to compare after
+the final step. Run laguna check before export. This does not write to the user's history.

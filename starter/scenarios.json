@@ -1,0 +1,4 @@
+[
+  {"name":"Order a latte","steps":[{"action":"order","input":{"drink":"Latte"}}],"expect":{"screen":"receipt","drink":"Latte"}},
+  {"name":"Start again","steps":[{"action":"order","input":{"drink":"Espresso"}},{"action":"back"}],"expect":{"screen":"menu","drink":null}}
+]

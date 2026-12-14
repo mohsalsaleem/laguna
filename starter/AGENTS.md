@@ -18,3 +18,7 @@ Use laguna (or node /path/to/laguna/cli.js) from this directory. Run map, inspec
 '{"key":"value"}' --from ID and expect FIELD 'JSON' to verify at least two paths. Test with a
 temporary copy if the user already has a graph. Start dev and give the user a short walkthrough.
 Restart dev after model edits. Preserve existing journeys unless the user requests a reset.
+
+Replace scenarios.json with named test cases for your model. Each starts from the initial state.
+Specify steps as an array of {action,input?}, and expect as the top-level fields to compare after
+the final step. Run laguna check before export. This does not write to the user's history.

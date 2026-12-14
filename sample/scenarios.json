@@ -1,0 +1,5 @@
+[
+  {"name":"Book a cabin","steps":[{"action":"book"},{"action":"confirm","input":{"guests":3,"nights":2}}],"expect":{"screen":"confirmed","guests":3}},
+  {"name":"Unavailable dates","steps":[{"action":"book"},{"action":"confirm","input":{"guests":2,"nights":4}}],"expect":{"screen":"full"}},
+  {"name":"Recover","steps":[{"action":"book"},{"action":"confirm","input":{"guests":2,"nights":4}},{"action":"retry"},{"action":"confirm","input":{"guests":2,"nights":3}}],"expect":{"screen":"confirmed","nights":3}}
+]

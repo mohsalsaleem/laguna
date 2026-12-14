@@ -4,6 +4,7 @@ import {resolve,join,extname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 import {createHash} from 'node:crypto'
+import {check} from './src/check.js'
 import {standalone} from './src/export.js'
 import {start,step,observe,explore,key} from './src/core.js'
 const root=fileURLToPath(new URL('.',import.meta.url))
@@ -21,7 +22,7 @@ const [cmd,arg,data]=args
 const print=x=>console.log(JSON.stringify(x,null,2))
 const help=`laguna init DIR
 laguna dev [--port 3000]
-laguna export FILE.html
+laguna check | export FILE.html
 laguna inspect [ID] | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
 laguna explore [MAX_ACTIONS] | expect FIELD JSON [--from ID]
@@ -49,6 +50,11 @@ async function main(){
       renameSync(path+'.tmp',path)
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
+  }
+  if(cmd==='check'){
+    const view=await import(pathToFileURL(file('view.js')))
+    const scenarios=JSON.parse(readFileSync(file('scenarios.json'),'utf8'))
+    return print(check(spec,view,scenarios))
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
@@ -102,6 +108,11 @@ async function main(){
       if(url==='/sample.html' && process.env.LAGUNA_DOWNLOAD==='1'){
         res.setHeader('Content-Disposition','attachment; filename="Laguna.html"')
         return send(standalone(root,project,seed,version),'text/html')
+      }
+      if(url==='/library.html' && process.env.LAGUNA_DOWNLOAD==='1'){
+        const demo=join(root,'examples/library')
+        const model=(await import(pathToFileURL(join(demo,'model.js')))).default
+        return send(standalone(root,demo,start(model),'library'),'text/html')
       }
       let p=Object.hasOwn(files,url)?join(root,files[url]):null
       if(['/model.js','/view.js'].includes(url)) p=file(url.slice(1))

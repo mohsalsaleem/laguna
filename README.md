@@ -3,6 +3,41 @@
 Build an interactive prototype with an agent, then explore its branches yourself.
 Node.js 22+ and a modern browser are sufficient. There are no packages to install.
 
+## Use the Laguna skill
+
+Keep this entire folder together. The skill bundles the CLI, runtime, templates, examples and tests.
+Give a coding agent with filesystem and shell access this folder and Node.js 22 or newer.
+
+| Agent | Project setup |
+| --- | --- |
+| Codex | Put the folder at `.agents/skills/laguna/` and invoke `$laguna`. |
+| Claude Code | Put the folder at `.claude/skills/laguna/` and invoke `/laguna`. |
+| Other coding agents | Point the agent to `laguna/SKILL.md` and ask it to follow the instructions. |
+
+For example, from the destination project, if you have access to the private repository:
+
+```sh
+git clone --single-branch --branch laguna https://github.com/mohsalsaleem/mockup-maps.git .agents/skills/laguna
+```
+
+Alternatively, extract the ZIP and place its laguna folder in the chosen directory.
+Check that SKILL.md and cli.js sit directly inside that folder. Start a fresh agent session
+if the skill list does not refresh. No global installation is required.
+
+> Use Laguna to prototype a neighborhood tool library. Let me reserve a drill, see what happens
+> when it is checked out, and try a different pickup date. Give me a playable HTML file.
+
+Try the bundled library example from the skill directory:
+
+```sh
+node cli.js check --project examples/library
+node cli.js export library-demo.html --project examples/library
+```
+
+The check command replays scenarios.json from a clean initial state for each case. It checks
+the seed, expected state fields and view exports without changing the saved graph. It does
+not click rendered controls. Use a browser for that last check.
+
 ## Try it
 
 From this folder, run `node cli.js dev` and open http://127.0.0.1:3000.
@@ -20,7 +55,7 @@ by its heading. Press F to fit, drag to pan, or use the zoom controls.
 > map that shows both outcomes. Verify them with the CLI, run the project, then
 > export a playable delivery.html so I can try it.
 
-To do it manually, run these from the Laguna folder. Replace the two example modules
+To do it manually, run these from the Laguna folder. Replace the two example modules and scenarios.json
 in your new directory. Restart the server after a model edit and reload the page.
 
 ```sh
@@ -50,7 +85,7 @@ Run `node --test` from the runtime folder to check the core and CLI integration.
 
 ## SDK and runtime
 
-Read starter/AGENTS.md for the authoring contract. Each project is two self-contained
+Read starter/AGENTS.md for the authoring contract. Each project uses two self-contained
 JavaScript modules. The model exports a plain object. The view exports render and
 optional CSS. Do not import third-party packages or relative files into those modules.
 The current renderer uses DOM elements and Shadow DOM. No JSX compilation is needed.
