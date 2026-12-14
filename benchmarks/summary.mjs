@@ -14,6 +14,8 @@ export function summarize(report,profile,sizes){
     heapMiB:median(rows.map(r=>r.memory.retained.heapBytes/1048576)),
     growthMiB:median(rows.map(r=>r.memory.deltaBytes/1048576)),
     gcCount:median(rows.map(r=>r.memory.events.length)),
+    majorGc:median(rows.map(r=>r.memory.events.filter(e=>e.kind==='MajorGC').length)),
+    totalGcMs:median(rows.map(r=>r.memory.events.reduce((sum,e)=>sum+e.ms,0))),
     maxGcMs:median(rows.map(r=>Math.max(0,...r.memory.events.map(e=>e.ms)))),
     slowFramePct:median(rows.map(r=>100*(r.pan.over25+r.zoom.over25)/(r.pan.frames+r.zoom.frames)))}
 }))

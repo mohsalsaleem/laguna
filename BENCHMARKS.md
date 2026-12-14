@@ -65,7 +65,7 @@ Use the browser performance timeline to measure dropped frames and presentation 
 
 ## Running the browser comparison
 
-Use a full Git checkout containing v0.3.1 commit `0e5e331`, Node 22.18+ and installed
+Use a full Git checkout containing commit `ea4d6eb`, Node 22.18+ and installed
 Google Chrome. Run from the repository root.
 
 ```sh
@@ -74,7 +74,7 @@ npm test
 npm run bench:browser
 ```
 
-The current harness compares the v0.3.1 code from Git with the current working tree. Each
+The current harness compares `ea4d6eb` from Git with the current working tree. Each
 profile tests 100, 1,000, 10,000 and 100,000 checkpoints. The default is 96 samples
 across four profiles, two revisions and three alternating pairs per size. The terminal
 prints median results and each completed sample updates `browser-results.json`. Copy
@@ -134,11 +134,12 @@ The report gives a starting point for setting per-profile memory budgets after r
 ### Longer memory test
 
 Run `npm run bench:soak` for a separate comparison at 10,000 checkpoints. This
-uses Pico, one sample per revision and 30 Play → Map cycles by default. Select
+uses Pico, one sample per revision and 300 Play → Map cycles by default. Set
+`CYCLES=30` for a shorter run. Use a multiple of three, at least 30. Select
 another profile with `PROFILE=pico-4x npm run bench:soak` or change the number of
 pairs with `RUNS`. Each group of three cycles uses the same page, records a new
 post-collection sample and prints heap bytes, DOM nodes and listeners. Inspect
-`history` in `browser-soak.json` for all ten retained samples. The `memory`
+`history` in `browser-soak.json` for the retained samples (100 by default). The `memory`
 field and summary table cover the first group for comparison with normal runs.
 Look for sustained growth across multiple runs after warmup.
 
@@ -146,6 +147,44 @@ The Chrome comparison injects an in-memory graph in both revisions. This isolate
 runtime work and excludes the development server's incremental transfer, parsing
 of offline exports and network latency. Ready time still requires a live card.
 A read-only preview during initialization does not count as ready.
+
+### Regression checks
+
+The browser benchmark checks candidate medians against the same machine's
+baseline for each size and profile with at least three runs. It exits nonzero
+after writing results if a limit is exceeded. These initial guardrails allow
+for timing noise and can be adjusted in `benchmarks/budgets.mjs`.
+
+| Metric | Upper limit |
+| --- | --- |
+| Ready | 1.2 × baseline + 8 ms |
+| Selection | Greater of 40 ms and baseline + 8 ms |
+| Retained heap | 1.1 × baseline + 1 MiB |
+| Late frame share | Baseline + 2 percentage points |
+| Median maximum GC event | Greater of 16.7 ms and baseline + 5 ms |
+
+For each candidate soak run, compare the median of samples 2–4 with the
+median of the last three. Growth above 1 MiB of JS heap, 150 DOM nodes or
+16 listeners fails the check. The benchmark stops collecting frame and input
+history before tracing and disposes the view readiness handles on every switch.
+A failure calls for inspecting retained objects in Chrome before attributing
+growth to the app or to the runner.
+
+### Streaming and agent edits
+
+Run `npm run bench:stream` to measure the current checkout on loopback with
+Chrome and the real development CLI. The runner creates a temporary Pico project
+per sample and leaves your project files untouched. It loads 100, 1,000, 10,000
+and 100,000 checkpoints three times each by default. Set `RUNS=1` for a smoke test.
+The runner records results in `browser-stream.json`.
+
+Ready time includes navigation, the initial graph fetch and live card rendering.
+After the initial event stream connects, separate CLI processes append a checkpoint
+and restore the previous selection. Update latency includes process startup, disk
+access, change detection, transfer and the next frame after the active view appears.
+Byte counts are uncompressed graph response bodies. The benchmark verifies the
+initial checkpoint count, one transmitted addition and zero transmitted checkpoints
+on restore. Server disk reads and prefix hashing still scale with graph size.
 
 ## Historical v0.2 versus v0.3 run on December 14, 2026
 
@@ -209,3 +248,13 @@ The first and last snapshots were recorded after cycles 3 and 30.
 Both soak runs added 234 DOM nodes and 24 JavaScript listeners between each
 successive sample. The candidate retained less JavaScript heap while the node
 and listener counts grew at the same rate in this run.
+
+### GC investigation for the December 14 results
+
+Of 41 additional GC events in the candidate, 30 occurred at 100,000 checkpoints.
+All six MajorGC events were at that size. The trace spans repeated mode switches.
+Returning to Map reconstructed the tree even when the checkpoint array was unchanged.
+The current runtime keeps one map layout across mode switches and uses a separate
+layout for Play or a single route. This trades memory while playing for fewer
+rebuilds. A new trace is needed to quantify the effect. The previous growth in
+DOM and listener counts also warrants retesting with the corrected readiness checks.

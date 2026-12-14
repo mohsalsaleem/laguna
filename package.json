@@ -54,6 +54,7 @@
     "prepack": "npm run build",
     "pretest": "npm run build",
     "typecheck": "tsc -p tsconfig.json",
+    "bench:stream": "npm run build && node benchmarks/stream.mjs",
     "bench:soak": "node benchmarks/browser.mjs --soak",
     "bench:browser": "node benchmarks/browser.mjs",
     "bench:scale": "npm run build && node benchmarks/scale.mjs",

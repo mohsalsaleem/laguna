@@ -1,6 +1,6 @@
 // Run after timed interaction samples. CDP heap inspection, tracing and
 // explicit collections can all perturb latency and allocation behavior.
-export async function memoryTrial(page,cdp,tick){
+export async function memoryTrial(page,cdp,tick,cycles=3){
   async function snapshot(){
     const {usedSize}=await cdp.send('Runtime.getHeapUsage')
     const {nodes,jsEventListeners}=await cdp.send('Memory.getDOMCounters')
@@ -14,8 +14,9 @@ export async function memoryTrial(page,cdp,tick){
   }
   async function show(mode){
     await page.locator('#'+mode).click()
-    await page.waitForFunction(mode=>document.querySelector('#'+mode+'.on')&&
-      document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article,main'),mode)
+    const ready=await page.waitForFunction(mode=>Boolean(document.querySelector('#'+mode+'.on')&&
+      document.querySelector('.active.live .surface')?.shadowRoot?.querySelector('article,main')),mode)
+    await ready.dispose()
     await tick()
   }
   await show('map')
@@ -29,7 +30,7 @@ export async function memoryTrial(page,cdp,tick){
   cdp.on('Tracing.dataCollected',listener)
   await cdp.send('Tracing.start',{categories:'devtools.timeline,v8',transferMode:'ReportEvents'})
   try{
-    for(let cycle=0;cycle<3;cycle++){
+    for(let cycle=0;cycle<cycles;cycle++){
       await show('play')
       await show('map')
     }

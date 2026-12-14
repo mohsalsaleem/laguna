@@ -6,3 +6,4 @@ dist/
 
 /browser-results.json
 /browser-soak.json
+/browser-stream.json

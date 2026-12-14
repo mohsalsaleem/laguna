@@ -16,6 +16,7 @@ export function standalone(root:string,project:string,graph:import("./core.js").
     :{graph,version,hosted:true}
   const seed=JSON.stringify(payload).replaceAll('<','\\u003c')
   return read(src,'index.html')
+    .replace(/<link rel="modulepreload"[^>]*>/g,'')
     .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read(src,'style.css')+'</style>')
     .replace('<script type="module" src="./app.js"></script>',()=>
       '<script>window.lagunaSnapshot='+seed+'</script><script type="module" src="'+data(app)+'"></script>')

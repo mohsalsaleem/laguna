@@ -7,8 +7,9 @@ Node.js 22.18+ and a modern browser are sufficient. There are no packages to ins
 [Compare v0.2 and v0.3 canvas performance](BENCHMARKS.md) from 100 to 100,000 checkpoints.
 Run `npm run bench:scale` to reproduce the algorithm comparison. With Chrome installed,
 use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) to compare this checkout
-with v0.3.1 on frame timing, selection latency, retained heap and GC. Run `npm run bench:soak`
-for 30 Play and Map cycles on the same page.
+with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `npm run bench:soak`
+for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
+local dev server as a separate CLI process edits the prototype.
 
 ## TypeScript runtime and project formats
 

@@ -108,8 +108,9 @@ if(hosted&&!window.lagunaSnapshot){
   try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
   catch{error(Error('Browser storage unavailable'))}
 }
-const layout=new Layout()
-let prepared:Graph['nodes']|undefined
+const tree=new Layout()
+let layout=tree
+let treeNodes:Graph['nodes']|undefined
 if(graph.nodes.length>=4096){
   $('status').textContent='Indexing '+graph.nodes.length+' checkpoints'
   await prepareGraph(graph,yieldTask)
@@ -117,7 +118,7 @@ if(graph.nodes.length>=4096){
     if(!preview)showPreview(observe(spec,graph))
     $('status').textContent='Laying out '+graph.nodes.length+' checkpoints'
     await layout.prepare(graph.nodes,yieldTask)
-    prepared=graph.nodes
+    treeNodes=graph.nodes
   }
 }
 if(preview){unmount(preview);preview.remove();preview=undefined}
@@ -288,7 +289,6 @@ $('one').onclick=$('showMap').onclick=()=>openMap(true)
 $('all').onclick=()=>openMap(false)
 
 type Tile={card:HTMLElement;surface:HTMLElement;mode:string;stop:()=>void}
-const positions=layout.positions
 const frames=new Frames(),activeCard=new Selection<string>()
 const mounted=new Map<string,Tile>()
 const previews=new Map<string,DocumentFragment>()
@@ -334,10 +334,23 @@ function arrange(){
   }else{
     clearTiles()
     const list=play?[{id:graph.active,parent:null}]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
-    if(prepared!==list)layout.reset(list)
-    prepared=undefined
+    // Keep one tree across Play and route visits. Never reuse coordinates
+    // after replacing history, even if checkpoint IDs and counts match.
+    if(mode==='tree'){
+      layout=tree
+      if(treeNodes!==list)layout.reset(list)
+    }else{
+      if(treeNodes&&treeNodes!==graph.nodes){
+        tree.reset([])
+        treeNodes=undefined
+        previews.clear()
+      }
+      if(layout===tree)layout=new Layout()
+      layout.reset(list)
+    }
     world.prepend(wires)
   }
+  if(mode==='tree')treeNodes=graph.nodes
   layoutKey=mode
   lastNodes=graph.nodes
   width=layout.width
@@ -367,7 +380,7 @@ function paint(){
   }
 }
 function place(id:string,tile:Tile){
-  const pos=positions.get(id)!
+  const pos=layout.positions.get(id)!
   const transform='translate('+pos.x+'px,'+pos.y+'px) translateY(-50%)'
   if(tile.card.style.transform!==transform)tile.card.style.transform=transform
 }
@@ -430,7 +443,7 @@ function fit(force=false){
   else transform()
 }
 function focusNode(){
-  const n=positions.get(graph.active)!
+  const n=layout.positions.get(graph.active)!
   z=Math.min(1,(stage.clientWidth-28)/352,(stage.clientHeight-130)/760)
   x=stage.clientWidth/2-(n.x+176)*z
   y=stage.clientHeight/2-n.y*z
@@ -488,7 +501,7 @@ function draw(focus=false):void{
     profile.measure('mount',()=>createTile(id,mode))
   }
   // A one-card world has no other mounts or connectors to reconcile.
-  if(positions.size===1){
+  if(layout.positions.size===1){
     frames.cancel('viewport')
     if(previousPath){line.setAttribute('d','');previousPath=''}
   }
