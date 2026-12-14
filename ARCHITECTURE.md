@@ -89,3 +89,27 @@ and browser rendering. Use npm run bench to measure the current revision locally
 The browser lays out fixed-size slots before mounting views. It reuses spatial positions on
 selection, releases out-of-viewport cards and schedules zoom/pan rendering with animation frames.
 Live development uses filesystem events and server-sent notifications.
+
+## Canvas performance in 0.3
+
+[Layout](src/canvas.ts) stores columns in depth order. Each column is sorted by vertical
+position. Binary search locates the first candidate and iteration stops below the viewport.
+The parent centers also follow this order, so the same technique clips connector bounds.
+A long connector can cross the viewport even if neither endpoint is visible.
+
+The app checks for a retained prefix before reconciling new checkpoints. Extending a leaf
+reuses its vertical space. A fork adds one row to ancestor bands and shifts the following
+sibling subtrees. Existing column order survives these moves. More than 64 additions at once
+use a linear rebuild to avoid repeatedly shifting large subtrees. Inserting into a column
+can still move an array suffix. Switching map scope or replacing history rebuilds layout.
+
+Selection changes notify listeners on the old and new keys. Card listeners are removed on
+release. Journey and timeline listeners are scoped to their current lists. A parent card
+is invalidated on append because its observed children changed.
+
+Frames coalesce viewport changes and prioritize the active checkpoint, live cards, then
+previews and summaries. A new transform cancels queued card mounts. After six milliseconds
+the scheduler yields between jobs. A single slow view or a large synchronous layout can still
+exceed that budget. The inspector displays checkpoints in groups of 100.
+
+See [measurements and profiling](BENCHMARKS.md) for the scope of these improvements.

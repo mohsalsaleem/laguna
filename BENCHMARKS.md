@@ -1,0 +1,64 @@
+# Laguna v0.3 canvas benchmarks
+
+Run `npm run bench:scale` in a checkout with Node 22.18 or later. The script builds
+the current TypeScript sources and compares [v0.2 loops](benchmarks/legacy.mjs) extracted
+from commit 393ee70 with the [current layout](src/canvas.ts). The baseline retains the
+original map scan, band calculation and SVG path string construction. The harness excludes
+DOM operations in both versions.
+
+## Visibility lookup
+
+Median microseconds per query, lower is better. Each query finds checkpoint IDs inside
+a 1440 × 900 viewport at 75% zoom with 90 px overscan. All 256 sampled sets of IDs matched.
+
+| Checkpoints | v0.2 scan (µs) | v0.3 index (µs) | Speedup |
+| ---: | ---: | ---: | ---: |
+| 100 | 21.750 | 2.550 | 8.5× |
+| 1,000 | 202.250 | 3.075 | 65.8× |
+| 10,000 | 2,127.500 | 4.225 | 504× |
+| 100,000 | 20,843.750 | 5.675 | 3,673× |
+
+The speedup applies only to finding visible IDs. It depends on viewport density.
+Zooming out to include every checkpoint still requires visiting each result.
+
+## Layout work
+
+Times are milliseconds. Build is a single initial layout, so treat small differences
+as noisy. Append is the median of nine individual additions, each extending a different
+leaf near the end of the tree. Values below the timer resolution are reported as <1 ms.
+
+| Checkpoints | v0.2 build | v0.3 build | v0.2 append | v0.3 append |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1 | <1 | <1 | <1 |
+| 1,000 | 2 | 1 | <1 | <1 |
+| 10,000 | 29 | 11 | 5 | <1 |
+| 100,000 | 330 | 113 | 89 | <1 |
+
+v0.2 builds the complete connector string during layout. v0.3 defers visible connector
+generation to paint, outside these layout timings. A fork near the top of a tree may move
+many existing branches and cost more than a leaf extension.
+
+## Measurement conditions
+
+These measurements used an isolated V8 runtime with TypeScript 5.7.3 transpilation
+targeting ES2022 and a millisecond wall clock. Node uses its high-resolution timer when
+rerunning the [same workload](benchmarks/scale.mjs). Engine, hardware, garbage collection
+and timer differences can substantially change absolute timings and ratios.
+
+Fixtures are deterministic breadth-first four-way trees containing IDs and parent links.
+Each scale cycles through 64 camera positions. One warm-up batch precedes seven timed
+batches. The median batch time is divided by its iteration count. The scan uses 40,000,
+4,000, 400 and 64 iterations respectively. The index uses 40,000 at every scale to
+resolve sub-millisecond operations. The harness checks sorted results before reporting.
+
+The measurements exclude graph creation and copying, model actions, network transfer,
+storage, DOM updates, browser layout and frame presentation. Server synchronization and
+persisting whole snapshots can still take time proportional to the graph size.
+
+## Profile an interactive session
+
+Open Laguna in a browser. In DevTools run `window.lagunaProfile.reset()`, interact with
+the prototype, then run `console.table(window.lagunaProfile.report())`. Each phase keeps
+the last 256 samples and reports p50 and p95 milliseconds. The paint phase includes query
+and edge work. Scheduled card mounts and journey screen renders are measured separately.
+Use the browser performance timeline to measure dropped frames and presentation latency.

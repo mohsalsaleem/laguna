@@ -4,6 +4,8 @@ Build an interactive prototype with an agent, then explore its branches yourself
 Node.js 22.18+ and a modern browser are sufficient. There are no packages to install.
 
 [Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
+[Compare v0.2 and v0.3 canvas performance](BENCHMARKS.md) from 100 to 100,000 checkpoints.
+Run `npm run bench:scale` to reproduce the comparison.
 
 ## TypeScript runtime and project formats
 
@@ -59,13 +61,13 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
 
 ## Private npx preview
 
-Version 0.2.0 is distributed as a private tarball. Use the actual path to the archive.
+Version 0.3.0 is distributed as a private tarball. Use the actual path to the archive.
 No registry login, global install or package download is required with the local file.
 
 ```sh
-npx --offline --yes ./laguna-prototype-0.2.0.tgz list
-npx --offline --yes ./laguna-prototype-0.2.0.tgz add pico dinner
-npx --offline --yes ./laguna-prototype-0.2.0.tgz export dinner.html --project dinner
+npx --offline --yes ./laguna-prototype-0.3.0.tgz list
+npx --offline --yes ./laguna-prototype-0.3.0.tgz add pico dinner
+npx --offline --yes ./laguna-prototype-0.3.0.tgz export dinner.html --project dinner
 ```
 
 Open dinner.html. The export includes the explored graph. For a live session, run
