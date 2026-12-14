@@ -1,0 +1,182 @@
+[
+  {
+    "name": "Recover a gateway timeout",
+    "steps": [
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      },
+      {
+        "action": "retry"
+      }
+    ],
+    "expect": {
+      "phase": "done",
+      "selected": "4821"
+    }
+  },
+  {
+    "name": "Hand off after a timeout",
+    "steps": [
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      },
+      {
+        "action": "escalate"
+      }
+    ],
+    "expect": {
+      "phase": "sent"
+    }
+  },
+  {
+    "name": "Cancel before committing",
+    "steps": [
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "cancel"
+      }
+    ],
+    "expect": {
+      "phase": "detail",
+      "queue": "Mine"
+    }
+  },
+  {
+    "name": "Finance blocks a payout",
+    "steps": [
+      {
+        "action": "open",
+        "input": "4816"
+      },
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      }
+    ],
+    "expect": {
+      "phase": "denied"
+    }
+  },
+  {
+    "name": "Get approval and reopen",
+    "steps": [
+      {
+        "action": "open",
+        "input": "4816"
+      },
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      },
+      {
+        "action": "escalate"
+      },
+      {
+        "action": "queueEscalated"
+      },
+      {
+        "action": "approve"
+      },
+      {
+        "action": "reopen"
+      }
+    ],
+    "expect": {
+      "queue": "Mine",
+      "selected": "4816",
+      "phase": "detail"
+    }
+  },
+  {
+    "name": "Clear the dispatch incident",
+    "steps": [
+      {
+        "action": "open",
+        "input": "4819"
+      },
+      {
+        "action": "claim"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      },
+      {
+        "action": "next"
+      }
+    ],
+    "expect": {
+      "queue": "Mine",
+      "selected": "4814"
+    }
+  },
+  {
+    "name": "Resume assigned work",
+    "steps": [
+      {
+        "action": "queueMine"
+      },
+      {
+        "action": "open",
+        "input": "4808"
+      },
+      {
+        "action": "resolve"
+      },
+      {
+        "action": "confirm"
+      },
+      {
+        "action": "queueResolved"
+      }
+    ],
+    "expect": {
+      "selected": "4808",
+      "queue": "Resolved"
+    }
+  },
+  {
+    "name": "Return from an empty queue",
+    "steps": [
+      {
+        "action": "queueEscalated"
+      },
+      {
+        "action": "queueInbox"
+      }
+    ],
+    "expect": {
+      "queue": "Inbox",
+      "selected": "4821"
+    }
+  }
+]

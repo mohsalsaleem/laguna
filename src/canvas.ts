@@ -15,6 +15,16 @@ function lower(column:Position[],before:(p:Position)=>boolean){
 }
 
 export class Layout {
+  private readonly stride:number
+  private readonly cardWidth:number
+  private readonly halfCard:number
+  private readonly bandHeight:number
+  constructor({width,height}:Viewport={width:352,height:720}){
+    this.cardWidth=width
+    this.stride=width+112
+    this.halfCard=(height+40)/2
+    this.bandHeight=height+80
+  }
   positions=new Map<string,Position>()
   private columns:Position[][]=[]
   width=0
@@ -23,11 +33,11 @@ export class Layout {
   private link(raw:Entry){
     const parent=raw.parent===null?undefined:this.positions.get(raw.parent)
     if(raw.parent!==null&&!parent)throw Error('Missing parent '+raw.parent)
-    const x=parent?parent.x+464:0
-    const p:Position={id:raw.id,parent:raw.parent,x,y:0,band:800,children:[],slot:parent?.children.length??0}
+    const x=parent?parent.x+this.stride:0
+    const p:Position={id:raw.id,parent:raw.parent,x,y:0,band:this.bandHeight,children:[],slot:parent?.children.length??0}
     parent?.children.push(p)
     this.positions.set(p.id,p)
-    this.width=Math.max(this.width,x+352)
+    this.width=Math.max(this.width,x+this.cardWidth)
     return p
   }
 
@@ -74,7 +84,7 @@ export class Layout {
     const stack=[root]
     while(stack.length){
       const p=stack.pop()!
-      ;(this.columns[p.x/464]??=[]).push(p)
+      ;(this.columns[p.x/this.stride]??=[]).push(p)
       let bottom=p.y+p.band/2
       for(let i=p.children.length-1;i>=0;i--){
         const c=p.children[i]
@@ -98,12 +108,12 @@ export class Layout {
       let p=this.positions.get(n.parent!)!
       n.y=p.y
       if(n.slot){
-        n.y+=p.band/2+400
-        this.height+=800
+        n.y+=p.band/2+this.bandHeight/2
+        this.height+=this.bandHeight
         const shifts:Position[]=[]
         while(true){
-          p.y+=400
-          p.band+=800
+          p.y+=this.bandHeight/2
+          p.band+=this.bandHeight
           if(!p.parent)break
           const parent:Position=this.positions.get(p.parent)!
           for(let j=p.slot+1;j<parent.children.length;j++)shifts.push(parent.children[j])
@@ -111,24 +121,24 @@ export class Layout {
         }
         while(shifts.length){
           const moved=shifts.pop()!
-          moved.y+=800
+          moved.y+=this.bandHeight
           for(const child of moved.children)shifts.push(child)
         }
       }
-      const column=this.columns[n.x/464]??=[]
+      const column=this.columns[n.x/this.stride]??=[]
       column.splice(lower(column,p=>p.y<n.y),0,n)
     }
   }
 
   visible(x:number,y:number,z:number,viewport:Viewport){
     const ids:string[]=[]
-    const first=Math.max(0,Math.ceil(((-90-x)/z-352)/464))
-    const last=Math.min(this.columns.length-1,Math.floor((viewport.width+90-x)/z/464))
+    const first=Math.max(0,Math.ceil(((-90-x)/z-this.cardWidth)/this.stride))
+    const last=Math.min(this.columns.length-1,Math.floor((viewport.width+90-x)/z/this.stride))
     for(let d=first;d<=last;d++){
       const col=this.columns[d]
-      for(let i=lower(col,p=>y+p.y*z+380*z<-90);i<col.length;i++){
+      for(let i=lower(col,p=>y+p.y*z+this.halfCard*z<-90);i<col.length;i++){
         const p=col[i]
-        if(y+p.y*z-380*z>viewport.height+90)break
+        if(y+p.y*z-this.halfCard*z>viewport.height+90)break
         ids.push(p.id)
       }
     }
@@ -139,15 +149,15 @@ export class Layout {
   // viewport when neither endpoint is visible. Emit only intersecting bounds.
   paths(x:number,y:number,z:number,viewport:Viewport){
     const paths:string[]=[]
-    const first=Math.max(1,Math.ceil((-90-x)/z/464))
-    const last=Math.min(this.columns.length-1,Math.floor(((viewport.width+90-x)/z+112)/464))
+    const first=Math.max(1,Math.ceil((-90-x)/z/this.stride))
+    const last=Math.min(this.columns.length-1,Math.floor(((viewport.width+90-x)/z+112)/this.stride))
     const from=(n:Position)=>this.positions.get(n.parent!)!
     for(let d=first;d<=last;d++){
       const col=this.columns[d]
       for(let i=lower(col,n=>y+Math.max(n.y,from(n).y)*z<-90);i<col.length;i++){
         const n=col[i],p=from(n)
         if(y+Math.min(n.y,p.y)*z>viewport.height+90)break
-        paths.push('M'+(p.x+352)+' '+p.y+' C'+(n.x-38)+' '+p.y+' '+(n.x-74)+' '+n.y+' '+n.x+' '+n.y)
+        paths.push('M'+(p.x+this.cardWidth)+' '+p.y+' C'+(n.x-38)+' '+p.y+' '+(n.x-74)+' '+n.y+' '+n.x+' '+n.y)
       }
     }
     return paths.join(' ')

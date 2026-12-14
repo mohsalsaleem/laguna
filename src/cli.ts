@@ -17,7 +17,7 @@ import type {ServerResponse} from 'node:http'
 import type {Graph,Prototype} from './core.js'
 import {check} from './check.js'
 import {standalone,sandboxDocument} from './export.js'
-import {start,step,observe,explore,key} from './core.js'
+import {resolveViewport,start,step,observe,explore,key} from './core.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const args=process.argv.slice(2)
 function option(name:string,fallback?:string) {
@@ -86,7 +86,7 @@ async function main(){
   if(cmd==='actions')return print(observe(spec,read(),arg??from).actions)
   if(cmd==='describe'){
     const g=read()
-    return print({name:spec.name,version,initial:observe(spec,g,'s1'),current:observe(spec,g),scenarios:cases().map((c:{name:string})=>c.name)})
+    return print({name:spec.name,viewport:resolveViewport(spec.viewport),version,initial:observe(spec,g,'s1'),current:observe(spec,g),scenarios:cases().map((c:{name:string})=>c.name)})
   }
   if(cmd==='atlas'||cmd==='coverage'){
     const before=read()

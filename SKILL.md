@@ -8,6 +8,14 @@ description: Turn a product idea, feature request, or user journey into an inter
 Give the person a working experience they can explore before deciding what to build.
 Use the bundled runtime. No global CLI, build tool, dependency download, AI key or server account is needed.
 
+## Desktop prototypes
+
+For a service desk or other multi-pane workflow, start with `init desk --template operations`.
+Use `viewport: 'desktop'` in the model. Keep queue, selection, service outcomes and
+activity in checkpoint state. Test switching queues after a failure, cancelling a
+confirmation, retrying and returning to an empty queue. Check Play, Journeys and
+Map with the inspector open. Report which histories exploration groups together.
+
 ## Start from the idea
 
 Identify who is using the product, their goal, the decision worth testing and what success looks like.

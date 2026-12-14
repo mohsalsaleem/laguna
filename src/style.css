@@ -16,11 +16,11 @@ nav .on{background:white;box-shadow:0 1px 4px #15275622;color:var(--blue)}
 #export{border:1px solid var(--line)}
 #stage{position:absolute;inset:68px 0 0;overflow:hidden;background-image:radial-gradient(#d6d9e4 1px,transparent 1px);background-size:20px 20px;touch-action:none;cursor:grab}
 #world{position:absolute;transform-origin:0 0}
-.card{position:absolute;width:352px;cursor:default}
+.card{position:absolute;width:var(--device-width);cursor:default}
 .heading{background:transparent;gap:10px;padding:0 0 12px;font-size:16px;letter-spacing:-.25px}
 .heading:hover{background:transparent;color:var(--blue)}
 .heading span{font:600 12px monospace;border-radius:6px;background:#e5e8f0;color:#5c667c;padding:4px 7px}
-.surface{background:white;border-radius:20px;box-shadow:0 6px 18px #1924480c,0 1px 4px #19244812;overflow:hidden;border:1px solid #dfe3eb;max-height:720px;overflow-y:auto;touch-action:pan-y}
+.surface{background:white;border-radius:20px;box-shadow:0 6px 18px #1924480c,0 1px 4px #19244812;overflow:hidden;border:1px solid #dfe3eb;max-height:var(--device-height);overflow-y:auto;touch-action:pan-y}
 .active .surface{outline:2.5px solid var(--blue);outline-offset:4px}
 .active .heading{color:var(--blue)}.active .heading span{background:#e1e9ff;color:#315ee6}
 .wires{position:absolute;overflow:visible;pointer-events:none}
@@ -80,7 +80,7 @@ summary{cursor:pointer}#failures{white-space:pre-wrap}
 .step .payload{font-size:12px;margin-top:4px}
 #showMap{color:var(--blue);padding:10px}
 #preview{background:radial-gradient(#d4d9e6 1px,transparent 1px) 0 0/20px 20px #f6f8fc;display:flex;overflow:auto;padding:20px}
-.viewer{width:min(352px,100%);margin:auto}
+.viewer{width:min(var(--device-width),100%);margin:auto}
 #controls{display:flex;align-items:center;text-align:center;justify-content:space-between;gap:10px;margin-bottom:15px}
 #controls button{border:1px solid var(--line);font-size:18px;padding:8px 12px}
 #controls button:disabled{opacity:.42;cursor:default}
@@ -163,3 +163,14 @@ aside{z-index:2}
 #proposalSteps code{display:none;white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.55 monospace;color:#332c74}
 #proposalSteps [aria-pressed=true] code{display:block}
 @media(max-width:850px){#proposalSteps [aria-pressed=true] code{max-height:42px;overflow:auto}}
+
+.desktop .card:not(.summary) .surface{height:var(--device-height);border-radius:10px}
+.desktop #screen{height:min(var(--device-height),75dvh);border-radius:10px}
+@media(min-width:901px){
+  .desktop #review{grid-template-columns:clamp(215px,19vw,300px) clamp(220px,20vw,340px) minmax(0,1fr)}
+}
+.desktopPlay #world,.desktopPlay .card{inset:0;width:100%;transform:none!important}
+.desktopPlay .heading{height:40px;padding:0 16px;width:100%;background:white;border-radius:0}
+.desktopPlay .card.live .surface{height:calc(100% - 40px);max-height:none;border-radius:0;outline:none;touch-action:auto}
+.desktopPlay #stage{touch-action:auto}
+.desktop .card:not(.summary) .heading{height:40px;white-space:nowrap;overflow:hidden}

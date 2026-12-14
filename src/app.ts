@@ -2,9 +2,14 @@ import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
 import {receive,unpack,type Header,type Batch} from './storage.js'
-import {extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
+import {resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 let view:View=initialView
+const device=resolveViewport(spec.viewport)
+const desktop=device.width>=768
+document.body.style.setProperty('--device-width',device.width+'px')
+document.body.style.setProperty('--device-height',device.height+'px')
+document.body.classList.toggle('desktop',desktop)
 interface Session {hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[];proposalIds?:string[];sourceDraft?:boolean}
 declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
 const profile=window.lagunaProfile=new Profile()
@@ -40,7 +45,7 @@ function showPreview(node:Snapshot){
   if(!preview){
     preview=h('div',{class:'surface'})
     preview.inert=true
-    Object.assign(preview.style,{width:'352px',margin:'40px auto'})
+    Object.assign(preview.style,{width:'min(100%, var(--device-width))',margin:'40px auto'})
     stage.append(preview)
     mount(preview,view,node,()=>{})
   }
@@ -96,7 +101,7 @@ function adopt(data:Session){
   token=data.token??''
   graph=data.graph
 }
-let graph=initial, busy=false, play=innerWidth<700
+let graph=initial, busy=false, play=desktop||innerWidth<700
 if(session.chunks){
   let deadline=performance.now()+5
   for(const batch of session.chunks){
@@ -109,7 +114,7 @@ if(hosted&&!window.lagunaSnapshot){
   try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
   catch{error(Error('Browser storage unavailable'))}
 }
-const tree=new Layout()
+const tree=new Layout(device)
 let layout=tree
 let treeNodes:Graph['nodes']|undefined
 if(graph.nodes.length>=4096){
@@ -171,7 +176,7 @@ if(!hosted){
   window.addEventListener('settled',()=>{if(queued){queued=false;refresh()}})
 }
 // Journey selection changes the active checkpoint without replaying side effects.
-let reviewing=!!graph.review, selected=0, query='', filter='all', fitAll=false, single=false
+let reviewing=!!graph.review&&!desktop, selected=0, query='', filter='all', fitAll=false, single=false
 const desk=$('review')
 const listBox=$('journeyList')
 const routeFor=(id:string)=>graph.review?.routes.findIndex(r=>r.ids.includes(id))??-1
@@ -347,7 +352,7 @@ function arrange(){
         treeNodes=undefined
         previews.clear()
       }
-      if(layout===tree)layout=new Layout()
+      if(layout===tree)layout=new Layout(device)
       layout.reset(list)
     }
     world.prepend(wires)
@@ -450,8 +455,8 @@ function fit(force=false){
 }
 function focusNode(){
   const n=layout.positions.get(graph.active)!
-  z=Math.min(1,(stage.clientWidth-28)/352,(stage.clientHeight-130)/760)
-  x=stage.clientWidth/2-(n.x+176)*z
+  z=Math.min(1,(stage.clientWidth-28)/device.width,(stage.clientHeight-130)/(device.height+40))
+  x=stage.clientWidth/2-(n.x+device.width/2)*z
   y=stage.clientHeight/2-n.y*z
   transform()
 }
@@ -474,7 +479,8 @@ function draw(focus=false):void{
   $('all').classList.toggle('current',!single)
   desk.hidden=!reviewing
   stage.hidden=reviewing
-  document.querySelector('footer')!.hidden=reviewing
+  document.body.classList.toggle('desktopPlay',desktop&&play&&!reviewing)
+  document.querySelector('footer')!.hidden=reviewing||desktop&&play
   $('journeys').classList.toggle('on',reviewing)
   if(reviewing){
     clearTiles()
@@ -563,7 +569,8 @@ stage.onpointerdown=e=>{
 stage.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
 stage.onlostpointercapture=()=>drag=null
 stage.onwheel=e=>{
-  if(play||((e.target as Element).closest('.surface')?.scrollHeight??0)>720)return
+  const surface=(e.target as Element).closest('.surface')
+  if(play||surface&&(desktop||surface.scrollHeight>device.height))return
   e.preventDefault();zoom(z*Math.exp(-e.deltaY*.001),e.clientX,e.clientY-stage.offsetTop)
 }
 window.onresize=()=>{if(!reviewing)fit()}

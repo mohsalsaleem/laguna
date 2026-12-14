@@ -13,6 +13,7 @@ export const catalog = [
   {name:'starter', title:'Coffee pickup', folder:'starter'},
   {name:'pico', title:'Pico food delivery', folder:'examples/pico'},
   {name:'library', title:'Fieldnotes Library', folder:'examples/library'},
+  {name:'operations', title:'Relay service operations', folder:'examples/operations'},
   {name:'alpine', title:'Alpine stays', folder:'sample'}
 ]
 function newDirectory(path:string) {

@@ -11,6 +11,33 @@ with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `np
 for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
 local dev server as a separate CLI process edits the prototype.
 
+## Explore a desktop workspace
+
+With Node 22.18 or newer, run these commands from the repository root.
+
+```sh
+npm run build
+node cli.js init desk --template operations
+node cli.js check --project desk
+node cli.js atlas --project desk
+node cli.js export relay.html --project desk
+node cli.js dev --project desk
+```
+
+Open the printed local URL or open `relay.html` offline. Relay opens in Play.
+Assign #4821 to yourself, resolve it and confirm. At the timeout, retry or escalate.
+Use Back to try the other option. Open Journeys for eight checked paths and
+additional branches. Map shows the checkpoint tree. Ticket updates use local
+fixtures. Exploration groups equivalent phases, ownership states and service
+responses, so different ticket histories can share the same exploration key.
+
+Set `viewport: 'desktop'` in a model for 1280 × 800 map cards, or provide
+`viewport: {width: 1440, height: 900}` with integer dimensions from 240 to 4096.
+Omitting the field preserves the 352 × 720 mobile default. At widths of 768
+and above, Play fills the available stage. Design for narrower containers in
+Journeys and when the inspector is open. CLI describe and agent inspect report
+the map dimensions.
+
 ## Review an agent proposal live
 
 [Chrome verification results for the Coffee and Pico review flows](verification/2026-12-14-cedde53/README.md).

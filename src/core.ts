@@ -7,8 +7,17 @@ export interface Action<S extends State=State> {
   examples?:Json[]
   run:(state:S,input:Json)=>S
 }
+export type Viewport = 'mobile' | 'desktop' | {width:number;height:number}
+export function resolveViewport(size:Viewport='mobile'){
+  if(size==='mobile')return {width:352,height:720}
+  if(size==='desktop')return {width:1280,height:800}
+  if(!size||![size.width,size.height].every(v=>Number.isInteger(v)&&v>=240&&v<=4096))
+    throw Error('Expected a mobile or desktop viewport or integer dimensions from 240 to 4096')
+  return {width:size.width,height:size.height}
+}
 export interface Prototype<S extends State=State> {
   name:string
+  viewport?:Viewport
   initial:S
   title:(state:S)=>string
   actions:(state:S)=>Record<string,Action<S>>
@@ -37,6 +46,7 @@ export interface Graph<S extends State=State> {
 export function definePrototype<S extends State>(spec:Prototype<S>):Prototype<S>{
   if(!spec.name||!spec.initial||typeof spec.title!=='function'||typeof spec.actions!=='function')
     throw Error('Incomplete prototype definition')
+  resolveViewport(spec.viewport)
   json(spec.initial)
   return spec
 }
@@ -244,6 +254,7 @@ export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:C
   return snapshot(graph,idx,id)
 }
 export function start<S extends State>(spec:Prototype<S>,seed=true):Graph<S>{
+  resolveViewport(spec.viewport)
   const state=share(JSON.parse(json(spec.initial))) as S
   let g:Graph<S>={active:'s1',nodes:[{id:'s1',parent:null,state}]}
   observe(spec,g)

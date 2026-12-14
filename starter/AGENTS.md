@@ -33,3 +33,6 @@ For live approval use the agent's propose operation with a title and steps. For 
 changes in a JavaScript project, use draft and edit the returned copies, then propose
 with draft set to true. Read feedback before replacing a proposal. The reviewer decides
 in the dev canvas. Do not run apply or atlas against the saved project during review.
+
+Use viewport: 'desktop' for a full-window workspace with 1280 × 800 map cards.
+Keep narrow review panes usable. Store selections and service outcomes in model state.

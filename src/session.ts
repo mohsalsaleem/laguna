@@ -3,7 +3,7 @@ import {closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSy
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
-import {start,type Graph,type Prototype} from './core.js'
+import {resolveViewport,start,type Graph,type Prototype} from './core.js'
 import {check,replay} from './check.js'
 import {sources,moduleURL} from './project.js'
 import {decode,encode} from './storage.js'
@@ -52,7 +52,7 @@ export function createSession(project:string){
         const proposal=await stageDraft(project,version,digest(revision,code.view),graph,msg.title,msg.replaces)
         return {...info,proposal}
       }
-      if(msg.op==='inspect')return {...info,name:spec.name,active:graph.active,checkpoints:graph.nodes.length,
+      if(msg.op==='inspect')return {...info,name:spec.name,viewport:resolveViewport(spec.viewport),active:graph.active,checkpoints:graph.nodes.length,
         current:inspectForAgent(spec,graph,msg.from)}
       if(msg.op==='capture'){
         const scenario=captureScenario(graph,msg.name,msg.fields,msg.from)
