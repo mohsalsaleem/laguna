@@ -1,9 +1,11 @@
-import { readFileSync, mkdirSync, writeFileSync, copyFileSync, constants } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync, existsSync, constants } from 'node:fs'
 import { resolve, join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const sources = ['model.js', 'view.js', 'scenarios.json']
+// Sample agent requests that travel with a template when it has them.
+const extras = ['propose.json', 'author.json']
 const read = (file:string) => readFileSync(file, 'utf8')
 const write = (file:string, text:string) => writeFileSync(file, text, {flag:'wx'})
 const metadata = JSON.parse(read(join(root,'package.json')))
@@ -32,10 +34,11 @@ export function install(input:string,destination?:string){
     return dir
   }
   const match=catalog.find(c=>c.name===input)
-  if(!match)throw Error('Unknown template. Run laguna list.')
+  if(!match)throw Error('Unknown template. Use '+catalog.map(c=>c.name).join(', ')+' or react.')
   const dir=resolve(destination??match.name)
   newDirectory(dir)
   for(const file of sources)copyFileSync(join(root,match.folder,file),join(dir,file),constants.COPYFILE_EXCL)
+  for(const file of extras)if(existsSync(join(root,match.folder,file)))copyFileSync(join(root,match.folder,file),join(dir,file),constants.COPYFILE_EXCL)
   write(join(dir,'package.json'),'{"private":true,"type":"module"}\n')
   write(join(dir,'.gitignore'),'.laguna/\n')
   copyFileSync(join(root,'starter/AGENTS.md'),join(dir,'AGENTS.md'),constants.COPYFILE_EXCL)

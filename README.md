@@ -41,8 +41,10 @@ npx @mohsalsaleem/laguna export dinner.html   # one file to share
 
 To start from your own idea, run `npx @mohsalsaleem/laguna skill claude` (or `skill codex`)
 in your project and describe the flow to your coding agent. [SKILL.md](SKILL.md) is the
-agent's guide. The rest of this document uses `node cli.js` from a checkout; the npx
-prefix works the same way.
+agent's guide.
+
+The rest of this document writes the command as `laguna`. Install it once with
+`npm install -g @mohsalsaleem/laguna`, or put `npx @mohsalsaleem/laguna` in its place.
 
 ## Words used here
 
@@ -94,7 +96,7 @@ SDK buttons carry action IDs. Add `data-laguna-action` to custom buttons and
 `data-laguna-key` to identify repeated rows. Selected text is capped at 100 characters.
 Review the copied text before sharing it.
 
-Send `{"op":"context"}` through `node cli.js agent` for the active checkpoint, or request
+Send `{"op":"context"}` through `laguna agent` for the active checkpoint, or request
 one action and specific top-level fields. Here is a fresh Relay timeout.
 
 ```json
@@ -110,10 +112,10 @@ Ask an agent to “get a declined card order paid by Wallet while keeping the di
 The agent translates the outcome into a few state fields. No new files or scripted steps are needed.
 
 ```sh
-npm run build
-node cli.js atlas --project examples/pico
-node cli.js atlas --goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project examples/pico
-node cli.js dev --project examples/pico
+laguna init dinner --template pico
+laguna atlas --project dinner
+laguna atlas --goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project dinner
+laguna dev --project dinner
 ```
 
 In **Journeys → Design review**, select a question or the goal. Step back to a decision,
@@ -121,13 +123,14 @@ click through a different choice, or open Inspect to fork. The map labels the sa
 checkpoints. The last goal and the questions travel with HTML exports. Each new
 goal replaces the previous target while retaining branches and the active selection.
 
-For a desktop example, run `node cli.js atlas --project examples/operations`.
+For a desktop example, run `laguna init desk --template operations` and
+`laguna atlas --project desk`.
 Copy the timeout finding’s checkpoint into `--from` to focus the search on retrying
 that request. On a fresh Relay project the timeout is at `s4`.
 
 ```sh
-node cli.js atlas --goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project examples/operations
-node cli.js export relay-review.html --project examples/operations
+laguna atlas --goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project desk
+laguna export relay-review.html --project desk
 ```
 
 The equivalent agent requests return compact JSON without the full journey list.
@@ -156,15 +159,14 @@ production correctness. Refresh after adding branches with `atlas`.
 
 ## Explore a desktop workspace
 
-With Node 22.18 or newer, run these commands from the repository root.
+With Node 22.18 or newer, run these commands.
 
 ```sh
-npm run build
-node cli.js init desk --template operations
-node cli.js check --project desk
-node cli.js atlas --project desk
-node cli.js export relay.html --project desk
-node cli.js dev --project desk
+laguna init desk --template operations
+laguna check --project desk
+laguna atlas --project desk
+laguna export relay.html --project desk
+laguna dev --project desk
 ```
 
 Open the printed local URL or open `relay.html` offline. Relay opens in Play.
@@ -186,15 +188,15 @@ the map dimensions.
 Start a fresh Pico project and leave the dev server running.
 
 ```sh
-node cli.js init dinner --template pico
-node cli.js dev --project dinner
+laguna init dinner --template pico
+laguna dev --project dinner
 ```
 
-Open the local URL printed by the server. In a second terminal submit the bundled
-[Wallet recovery proposal](examples/pico/propose.json).
+Open the local URL printed by the server. In a second terminal submit the
+[Wallet recovery proposal](examples/pico/propose.json) that came with the template.
 
 ```sh
-node cli.js agent examples/pico/propose.json --project dinner
+laguna agent dinner/propose.json --project dinner
 ```
 
 Click **Review proposal**. The selected step opens alongside its saved branch
@@ -209,7 +211,7 @@ an external service. Closing the dialog leaves the proposal pending.
 
 ### Propose a different screen or behavior
 
-For a default JavaScript project, start `node cli.js agent --project dinner`.
+For a default JavaScript project, start `laguna agent --project dinner`.
 Send `{"op":"draft"}` to create or reopen the project's private
 `.laguna/draft` directory. Edit model.js, view.js and scenarios.json there.
 Keep the live files unchanged until the reviewer decides. Only stage trusted code.
@@ -251,10 +253,10 @@ note records the screen and the actions that lead to it. The reviewer then choos
 the author or Download and sends the result back.
 
 ```sh
-node cli.js feedback laguna-feedback.json --project dinner
-pbpaste | node cli.js feedback - --project dinner
-node cli.js feedback --project dinner
-node cli.js feedback clear --project dinner
+laguna feedback laguna-feedback.json --project dinner
+pbpaste | laguna feedback - --project dinner
+laguna feedback --project dinner
+laguna feedback clear --project dinner
 ```
 
 If the reviewer explored paths that were not on the shared map, the file also carries
@@ -272,18 +274,18 @@ Write the screens and actions in the project files, then exercise them through
 No provider account or additional service is required. Only run trusted project code.
 
 Try a payment decline, a Wallet recovery and a separate direct payment without
-changing saved history. From a checkout run
+changing saved history. In a Pico project run
 
 ```sh
-node cli.js agent examples/pico/author.json --project examples/pico
+laguna agent dinner/author.json --project dinner
 ```
 
-The [example plan](examples/pico/author.json) branches twice from one checkout.
+The [example plan](examples/pico/author.json) branches twice from the checkout screen.
 The response includes the action trace, changed fields, local names mapped to
 checkpoint IDs, number of additions and the final screen with its available actions.
 
-For an interactive session, run `node cli.js dev --project my-app` and start
-`node cli.js agent --project my-app` in another terminal. Send one JSON object
+For an interactive session, run `laguna dev --project my-app` and start
+`laguna agent --project my-app` in another terminal. Send one JSON object
 per line. A file argument accepts one request with optional multiline formatting.
 Each response echoes an optional string or number `id`. Send `{"op":"help"}` to
 list operations. A failed request returns `ok:false` and the session keeps reading.
@@ -337,13 +339,13 @@ JavaScript prototypes.
 For a multi-file React project:
 
 ```sh
-node cli.js init cinema --template react
+laguna init cinema --template react
 npm install --prefix cinema
 npm run typecheck --prefix cinema
-node cli.js check --project cinema
-node cli.js atlas --project cinema
-node cli.js export cinema.html --project cinema --sandbox
-node cli.js dev --project cinema
+laguna check --project cinema
+laguna atlas --project cinema
+laguna export cinema.html --project cinema --sandbox
+laguna dev --project cinema
 ```
 
 Use model.ts and view.tsx with local relative imports, classic JSX (`import React from 'react'`),
@@ -390,8 +392,15 @@ npx @mohsalsaleem/laguna export dinner.html --project dinner
 Open dinner.html. The export includes the explored graph. For a live session, run
 `atlas --project dinner` then `dev --project dinner` using the same npx prefix.
 To start your own idea, run `init my-app` or `init my-app --template library`.
-The command is `laguna` after `npm install -g @mohsalsaleem/laguna`. For a development
-checkout, substitute `node cli.js`.
+
+To get the shorter `laguna` command, install it once:
+
+```sh
+npm install -g @mohsalsaleem/laguna
+laguna help
+```
+
+In a clone of the repository, `node cli.js` is the same command.
 
 Run `skill codex` or `skill claude` from a destination project to copy a self-contained
 skill into .agents/skills/laguna or .claude/skills/laguna. Existing directories are preserved.
@@ -423,11 +432,12 @@ if the skill list does not refresh. No global installation is required.
 > Use Laguna to prototype a neighborhood tool library. Let me reserve a drill, see what happens
 > when it is checked out, and try a different pickup date. Give me a playable HTML file.
 
-Try the bundled library example from the skill directory:
+Try the library example:
 
 ```sh
-node cli.js check --project examples/library
-node cli.js export library-demo.html --project examples/library
+laguna init shelf --template library
+laguna check --project shelf
+laguna export library-demo.html --project shelf
 ```
 
 A model can declare properties that must hold on every path, not only the scripted ones.
@@ -461,7 +471,8 @@ does the same and accepts `"model":true` to skip the browser.
 
 ## Try it
 
-From this folder, run `node cli.js dev` and open http://127.0.0.1:3000.
+Run `laguna dev` outside a project folder to open the bundled Alpine stays example
+at http://127.0.0.1:3000.
 In Alpine stays, confirm a four-night booking to see the unavailable path.
 Change dates on that result and try two nights. Change the guest count on the original
 form and submit again. All confirmed branches stay playable. Map shows the history,
@@ -470,7 +481,7 @@ by its heading. Press F to fit, drag to pan, or use the zoom controls.
 
 ## Give this folder to a coding agent
 
-> Read README.md and starter/AGENTS.md. Use node cli.js init delivery to create a
+> Read README.md and starter/AGENTS.md. Use laguna init delivery to create a
 > food delivery prototype in Laguna. Build a restaurant menu, basket and checkout.
 > Include a sold-out item, payment failure and a working recovery flow. Seed a short
 > map that shows both outcomes. Verify them with the CLI, run the project, then
@@ -480,26 +491,26 @@ To do it manually, run these from the Laguna folder. Replace the two example mod
 in your new directory. Restart the server after a model edit and reload the page.
 
 ```sh
-node cli.js init delivery
-node cli.js dev --project delivery --port 3001
+laguna init delivery
+laguna dev --project delivery --port 3001
 ```
 
 In a second terminal, before replacing the starter coffee example:
 
 ```sh
-node cli.js inspect s1 --project delivery
-node cli.js act order '{"drink":"Latte"}' --from s1 --project delivery
-node cli.js act order '{"drink":"Espresso"}' --from s1 --fork --project delivery
-node cli.js restore s1 --project delivery
-node cli.js atlas 10 --project delivery
-node cli.js inspect --all --project delivery
-node cli.js export delivery.html --project delivery
+laguna inspect s1 --project delivery
+laguna act order '{"drink":"Latte"}' --from s1 --project delivery
+laguna act order '{"drink":"Espresso"}' --from s1 --fork --project delivery
+laguna restore s1 --project delivery
+laguna atlas 10 --project delivery
+laguna inspect --all --project delivery
+laguna export delivery.html --project delivery
 ```
 
 Use a new filename for each HTML export. The HTML embeds the model, UI, and graph.
 It runs without a server. Opening the export again restores its original graph.
 The canvas Export button downloads the current graph as JSON for analysis.
-A failed expectation returns exit code 1. Use `node cli.js help` for all commands.
+A failed expectation returns exit code 1. Use `laguna help` for all commands.
 Optionally run `npm link` in the runtime folder to use the laguna command.
 Run `npm test` from the runtime folder to check the core and CLI integration.
 
@@ -531,9 +542,9 @@ JavaScript in the browser. Use synthetic data. Exports contain the state and inp
 ## Prepopulate the journey map
 
 ```sh
-node cli.js atlas --project examples/pico
-node cli.js dev --project examples/pico
-node cli.js export pico-review.html --project examples/pico
+laguna atlas --project dinner
+laguna dev --project dinner
+laguna export pico-review.html --project dinner
 ```
 
 The **Journeys** tab opens with a searchable list and step timeline. Selecting a journey jumps
