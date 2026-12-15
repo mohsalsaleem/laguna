@@ -5,6 +5,8 @@ open. You describe a flow to a coding agent. It writes a small state model and a
 Laguna then maps every journey through it, checks the ones you care about, and gives you
 one HTML file to send to the people whose opinion you need.
 
+**[Try it in your browser at laguna.mohsal.dev](https://laguna.mohsal.dev/#try)** with five live prototypes and nothing to install.
+
 ![The Journeys view lists every checked journey beside the live screen](docs/journeys.png)
 
 ## Who it is for

@@ -12,7 +12,7 @@
     "model-checking",
     "cli"
   ],
-  "homepage": "https://github.com/mohsalsaleem/laguna#readme",
+  "homepage": "https://laguna.mohsal.dev",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/mohsalsaleem/laguna.git"
