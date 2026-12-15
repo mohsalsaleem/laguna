@@ -110,6 +110,11 @@ After a graph update, draw chooses a single camera position. The active card mou
 in the same task as the graph commit. Reusing a compatible tile preserves its view. The map
 pans from empty canvas or from any part of a card that is not a control.
 
+Below 16% zoom the app draws a second Layout built for small label cards with tight rows.
+It is created on first use and extended alongside the full one. Changing between the two
+keeps the checkpoint nearest the pointer at the same place on screen. Group labels and the
+corner overview read positions from whichever layout is showing.
+
 ## Large graph loading and synchronization
 
 The engine builds ID and child indexes from checkpoint metadata. The first action

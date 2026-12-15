@@ -25,6 +25,13 @@ form and submit again. All confirmed branches stay playable. Map shows the histo
 Play focuses one checkpoint, and Inspect exposes its state and actions. Select a card
 by its heading. Press F to fit, drag to pan, or use the zoom controls.
 
+Zoomed out below 16%, the map becomes a compact tree of label cards, one line per checkpoint,
+so a large map fits the window. Zoom in and it returns to full screens around the same
+checkpoint. Further out still, groups of label cards get one label with the screen name and a
+count; click it to zoom to that group. Once the map no longer fits
+the window, an overview appears in the corner showing where the current view sits. Click or
+drag it to move.
+
 ## Reuse a kit and edit a selection
 
 Views receive a shared `ui` component library. Choose a theme, override a few tokens

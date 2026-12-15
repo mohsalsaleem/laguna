@@ -19,11 +19,15 @@ export class Layout {
   private readonly cardWidth:number
   private readonly halfCard:number
   private readonly bandHeight:number
-  constructor({width,height}:Viewport={width:352,height:720}){
+  private readonly gap:number
+  // The defaults space full device cards. A compact layout passes the size of a small
+  // label card and tighter spacing, so the same tree takes far less room.
+  constructor({width,height}:Viewport={width:352,height:720},{gap=112,head=40,space=40}={}){
     this.cardWidth=width
-    this.stride=width+112
-    this.halfCard=(height+40)/2
-    this.bandHeight=height+80
+    this.gap=gap
+    this.stride=width+gap
+    this.halfCard=(height+head)/2
+    this.bandHeight=height+head+space
   }
   positions=new Map<string,Position>()
   private columns:Position[][]=[]
@@ -145,23 +149,68 @@ export class Layout {
     return ids
   }
 
+  // The checkpoint closest to a point in map units. Used to keep the same checkpoint under
+  // the pointer when the map changes between its full and compact layouts.
+  nearest(x:number,y:number){
+    if(!this.columns.length)return undefined
+    const col=this.columns[Math.min(this.columns.length-1,Math.max(0,Math.round((x-this.cardWidth/2)/this.stride)))]
+    const i=lower(col,p=>p.y<y)
+    const a=col[i-1],b=col[i]
+    return !a?b:!b?a:y-a.y<=b.y-y?a:b
+  }
+
   // Both endpoints are monotone within a column, including crossing the
   // viewport when neither endpoint is visible. Emit only intersecting bounds.
   paths(x:number,y:number,z:number,viewport:Viewport){
     const paths:string[]=[]
     const first=Math.max(1,Math.ceil((-90-x)/z/this.stride))
-    const last=Math.min(this.columns.length-1,Math.floor(((viewport.width+90-x)/z+112)/this.stride))
+    const last=Math.min(this.columns.length-1,Math.floor(((viewport.width+90-x)/z+this.gap)/this.stride))
+    const near=Math.round(this.gap*38/112),far=Math.round(this.gap*74/112)
     const from=(n:Position)=>this.positions.get(n.parent!)!
     for(let d=first;d<=last;d++){
       const col=this.columns[d]
       for(let i=lower(col,n=>y+Math.max(n.y,from(n).y)*z<-90);i<col.length;i++){
         const n=col[i],p=from(n)
         if(y+Math.min(n.y,p.y)*z>viewport.height+90)break
-        paths.push('M'+(p.x+this.cardWidth)+' '+p.y+' C'+(n.x-38)+' '+p.y+' '+(n.x-74)+' '+n.y+' '+n.x+' '+n.y)
+        paths.push('M'+(p.x+this.cardWidth)+' '+p.y+' C'+(n.x-near)+' '+p.y+' '+(n.x-far)+' '+n.y+' '+n.x+' '+n.y)
       }
     }
     return paths.join(' ')
   }
+}
+
+// Zoomed out, cards are too small to read. Group them into cells of a fixed screen size and
+// name each cell after its most common screen. Cell edges sit on powers of two in map units,
+// so labels stay put while panning and regroup only when the zoom crosses a level.
+export interface Region {key:string;col:number;row:number;count:number;title:string;others:number;
+  x:number;y:number;left:number;right:number;top:number;bottom:number}
+export function cellSize(pixels:number,z:number){return 2**Math.ceil(Math.log2(pixels/z))}
+export function regions(positions:Iterable<Position>,title:(id:string)=>string,cellWidth:number,cellHeight:number,cardWidth:number){
+  const cells=new Map<string,Region&{titles:Map<string,number>}>()
+  for(const p of positions){
+    const cx=p.x+cardWidth/2,col=Math.floor(cx/cellWidth),row=Math.floor(p.y/cellHeight),key=col+','+row
+    let cell=cells.get(key)
+    if(!cell)cells.set(key,cell={key,col,row,count:0,title:'',others:0,x:0,y:0,left:p.x,right:p.x,top:p.y,bottom:p.y,titles:new Map})
+    const name=title(p.id)
+    cell.titles.set(name,(cell.titles.get(name)??0)+1)
+    cell.count++;cell.x+=cx;cell.y+=p.y
+    cell.left=Math.min(cell.left,p.x);cell.right=Math.max(cell.right,p.x)
+    cell.top=Math.min(cell.top,p.y);cell.bottom=Math.max(cell.bottom,p.y)
+  }
+  const list:Region[]=[]
+  for(const {titles,...cell} of cells.values()){
+    let best=0
+    for(const [name,n] of titles)if(n>best){best=n;cell.title=name}
+    cell.others=titles.size-1
+    cell.x/=cell.count;cell.y/=cell.count
+    list.push(cell)
+  }
+  return list
+}
+// Fits the whole map into a small box. Returns the scale and the offsets that center it.
+export function overview(width:number,height:number,boxWidth:number,boxHeight:number,pad=6){
+  const scale=Math.min((boxWidth-pad*2)/Math.max(1,width),(boxHeight-pad*2)/Math.max(1,height))
+  return {scale,left:(boxWidth-width*scale)/2,top:(boxHeight-height*scale)/2}
 }
 
 export class Selection<K> {

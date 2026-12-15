@@ -1,4 +1,5 @@
-import {Layout,Frames,Selection,Profile} from './canvas.js'
+import {Layout,Frames,Selection,Profile,cellSize,regions,overview} from './canvas.js'
+import type {Region} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
 import {receive,unpack,encode,decode,type Header,type Batch} from './storage.js'
@@ -121,6 +122,21 @@ if(hosted&&!window.lagunaSnapshot){
 }
 const tree=new Layout(device)
 let layout=tree
+// Zoomed out, the map switches to small label cards in tight rows. The same tree then needs
+// a fraction of the height, so far more of it is readable at once.
+const chip={width:176,height:32},compactZoom=6.25
+type Entries=Parameters<Layout['reset']>[0]
+let compact=false,slim:Layout|undefined,slimFor:Entries|undefined,layoutList:Entries=[]
+function shown(){
+  if(!compact)return layout
+  if(!slim||slimFor!==layoutList){
+    slim=new Layout(chip,{gap:44,head:0,space:8})
+    slim.reset(layoutList)
+    slimFor=layoutList
+  }
+  return slim
+}
+const cardWidth=()=>compact?chip.width:device.width
 let treeNodes:Graph['nodes']|undefined
 if(graph.nodes.length>=4096){
   $('status').textContent='Indexing '+graph.nodes.length+' checkpoints'
@@ -390,6 +406,8 @@ function arrange(){
       for(const key of previews.keys())if(key.endsWith(':'+parent))previews.delete(key)
     }
     layout.reconcile(graph.nodes)
+    if(slim&&slimFor===lastNodes){slim.reconcile(graph.nodes);slimFor=graph.nodes}
+    layoutList=graph.nodes
   }else{
     clearTiles()
     const list=play?[{id:graph.active,parent:null}]:single?graph.review!.journeys[selected].ids.map(lookup):graph.nodes
@@ -407,19 +425,137 @@ function arrange(){
       if(layout===tree)layout=new Layout(device)
       layout.reset(list)
     }
+    layoutList=list
     world.prepend(wires)
   }
   if(mode==='tree')treeNodes=graph.nodes
   layoutKey=mode
   lastNodes=graph.nodes
-  width=layout.width
-  height=layout.height
 }
-function tileMode(){return play||z>=.55?'live':z>=.16?'preview':'summary'}
+function tileMode(){return play?'live':compact?'summary':z>=.55?'live':'preview'}
+
+// Overview in the corner: every checkpoint as a dot and the current view as a rectangle.
+const mini=h('canvas',{id:'minimap',hidden:true,title:'Overview. Click or drag to move.','aria-label':'Map overview'}) as HTMLCanvasElement
+const zones=h('div',{id:'regions'})
+stage.append(zones,mini)
+const miniBox={width:184,height:118}
+let dots:HTMLCanvasElement|undefined,dotsKey=''
+const cardHeight=()=>compact?chip.height:device.height+40
+const titles=new WeakMap<object,string>()
+function titleOf(id:string){
+  const node=lookup(id)
+  let name=titles.get(node)
+  if(name===undefined)titles.set(node,name=spec.title(node.state))
+  return name
+}
+function layoutVersion(){const map=shown();return layoutKey+':'+compact+':'+map.positions.size+':'+map.width+':'+map.height}
+function drawMini(){
+  const w=stage.clientWidth,hh=stage.clientHeight,layout=shown(),{width,height}=layout
+  // Nothing to orient when the whole map is already in view.
+  const whole=x>=-1&&y>=-1&&x+width*z<=w+1&&y+height*z<=hh+1
+  mini.hidden=play||reviewing||layout.positions.size<2||whole||w<520
+  const ctx=mini.hidden?null:mini.getContext?.('2d')
+  if(!ctx)return
+  const ratio=devicePixelRatio||1,{scale,left,top}=overview(width,height,miniBox.width,miniBox.height)
+  const cw=Math.max(1.5,cardWidth()*scale),ch=Math.max(1.5,cardHeight()*scale)
+  const dot=(c:CanvasRenderingContext2D,id:string,grow=0)=>{
+    const p=layout.positions.get(id)
+    if(p)c.fillRect(left+p.x*scale-grow,top+p.y*scale-ch/2-grow,cw+grow*2,ch+grow*2)
+  }
+  if(mini.width!==miniBox.width*ratio){mini.width=miniBox.width*ratio;mini.height=miniBox.height*ratio;dotsKey=''}
+  const key=layoutVersion()
+  if(key!==dotsKey||!dots){
+    // All dots are drawn once per layout. Moving the view only redraws the rectangle.
+    dots=document.createElement('canvas')
+    dots.width=mini.width;dots.height=mini.height
+    const c=dots.getContext('2d')!
+    c.scale(ratio,ratio)
+    c.fillStyle='#a9b8ea'
+    for(const id of layout.positions.keys())dot(c,id)
+    dotsKey=key
+  }
+  ctx.setTransform(1,0,0,1,0,0)
+  ctx.clearRect(0,0,mini.width,mini.height)
+  ctx.drawImage(dots,0,0)
+  ctx.scale(ratio,ratio)
+  ctx.fillStyle='#315ff7'
+  for(const id of graph.review?.journeys[selected]?.ids??[])dot(ctx,id)
+  ctx.fillStyle='#f0842c'
+  dot(ctx,graph.active,1.5)
+  const vx=Math.max(0,left-x/z*scale),vy=Math.max(0,top-y/z*scale)
+  const vr=Math.min(miniBox.width,left+(w-x)/z*scale),vb=Math.min(miniBox.height,top+(hh-y)/z*scale)
+  ctx.fillStyle='#315ff71f';ctx.strokeStyle='#315ff7';ctx.lineWidth=1.5
+  ctx.fillRect(vx,vy,Math.max(4,vr-vx),Math.max(4,vb-vy))
+  ctx.strokeRect(vx+.75,vy+.75,Math.max(4,vr-vx)-1.5,Math.max(4,vb-vy)-1.5)
+}
+function miniMove(e:PointerEvent){
+  const {width,height}=shown()
+  const box=mini.getBoundingClientRect(),{scale,left,top}=overview(width,height,miniBox.width,miniBox.height)
+  // A press beside the map goes to its nearest edge, never to empty space.
+  const within=(value:number,max:number)=>Math.min(max,Math.max(0,value))
+  x=stage.clientWidth/2-within((e.clientX-box.left-left)/scale,width)*z
+  y=stage.clientHeight/2-within((e.clientY-box.top-top)/scale,height)*z
+  transform()
+}
+mini.onpointerdown=e=>{e.stopPropagation();e.preventDefault();mini.setPointerCapture(e.pointerId);miniMove(e)}
+mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))miniMove(e)}
+mini.onwheel=e=>e.stopPropagation()
+
+// Labels of a constant size over groups of cards that are too small to read.
+let zoneList:Region[]=[],zoneKey='',zoneAt=new Set<string>()
+const zoneTags=new Map<string,HTMLElement>()
+function drawZones(mode:string){
+  // Label cards are readable down to about this scale. Below it, groups get one label.
+  if(mode!=='summary'||z>=.45||play||reviewing){
+    if(zoneTags.size){zones.replaceChildren();zoneTags.clear()}
+    return
+  }
+  const layout=shown(),cw=cellSize(176,z),ch=cellSize(64,z),key=layoutVersion()+':'+cw+':'+ch
+  if(key!==zoneKey){
+    zoneList=regions(layout.positions.values(),titleOf,cw,ch,chip.width)
+    zoneKey=key
+    zoneAt=new Set(zoneList.map(zone=>zone.key))
+    zones.replaceChildren();zoneTags.clear()
+  }
+  const w=stage.clientWidth,hh=stage.clientHeight,seen=new Set<string>()
+  const at=layout.positions.get(graph.active)
+  const here=at?Math.floor((at.x+chip.width/2)/cw)+','+Math.floor(at.y/ch):''
+  for(const zone of zoneList){
+    // Over its own cards when nothing sits beside it, else centered in its cell so labels cannot collide.
+    const alone=!zoneAt.has((zone.col-1)+','+zone.row)&&!zoneAt.has((zone.col+1)+','+zone.row)
+    const sx=x+(alone?zone.x:(zone.col+.5)*cw)*z,sy=y+Math.min(Math.max(zone.y,zone.row*ch+20/z),(zone.row+1)*ch-20/z)*z
+    if(sx<-90||sx>w+90||sy<-30||sy>hh+30)continue
+    seen.add(zone.key)
+    let tag=zoneTags.get(zone.key)
+    if(!tag){
+      const more=zone.others?', including '+zone.others+(zone.others>1?' other screens':' other screen'):''
+      tag=h('button',{'data-region':zone.key,title:'Zoom to '+zone.count+(zone.count>1?' checkpoints':' checkpoint')+more},
+        h('b',{},zone.title),zone.count>1?' · '+zone.count:'')
+      zoneTags.set(zone.key,tag)
+      zones.append(tag)
+    }
+    tag.classList.toggle('here',zone.key===here)
+    tag.style.transform='translate('+Math.round(sx)+'px,'+Math.round(sy)+'px) translate(-50%,-50%)'
+  }
+  for(const [key,tag] of zoneTags)if(!seen.has(key)){tag.remove();zoneTags.delete(key)}
+}
+function zoomToZone(key:string){
+  const zone=zoneList.find(zone=>zone.key===key)
+  if(!zone)return
+  const w=stage.clientWidth,hh=stage.clientHeight
+  const bw=zone.right-zone.left+chip.width,bh=zone.bottom-zone.top+chip.height
+  // Close enough to read every label card in the group.
+  z=Math.max(.75,Math.min(1,(w-80)/bw,(hh-170)/bh))
+  x=w/2-(zone.left+bw/2)*z
+  y=hh/2-(zone.top+zone.bottom)/2*z
+  transform()
+}
 function paint(){
   if(reviewing)return
   const viewport=stage.getBoundingClientRect()
   const mode=tileMode()
+  profile.measure('overview',()=>{drawZones(mode);drawMini()})
+  const layout=shown()
   const keep=new Set(profile.measure('query',()=>layout.visible(x,y,z,viewport)))
   const path=profile.measure('edges',()=>layout.paths(x,y,z,viewport))
   if(path!==previousPath){
@@ -439,7 +575,7 @@ function paint(){
   }
 }
 function place(id:string,tile:Tile){
-  const pos=layout.positions.get(id)!
+  const pos=shown().positions.get(id)!
   const transform='translate('+pos.x+'px,'+pos.y+'px) translateY(-50%)'
   if(tile.card.style.transform!==transform)tile.card.style.transform=transform
 }
@@ -465,8 +601,8 @@ function createTile(id:string,mode:string){
   world.append(card)
   mounted.set(id,tile)
   if(mode==='summary'){
-    surface.textContent=raw.label||'Start'
-    surface.onclick=select
+    card.title=raw.label||'Start'
+    card.onclick=event=>{if(!(event.target as Element).closest('.heading'))select()}
   }else{
     const cacheKey=layoutKey+':'+id
     const cached=mode==='preview'&&previews.get(cacheKey)
@@ -491,24 +627,30 @@ function createTile(id:string,mode:string){
   place(id,tile)
 }
 
-let x=0,y=0,z=1,width=0,height=0
+let x=0,y=0,z=1
 function transform(){
   // Every pending mount belongs to the old viewport.
   frames.clear()
   frames.enqueue('viewport',0,()=>profile.measure('paint',paint))
   world.style.transform='translate('+x+'px,'+y+'px) scale('+z+')'
-  $('percent').textContent=Math.round(z*100)+'%'
+  const real=compact?z/compactZoom:z
+  $('percent').textContent=(real<.01?Math.round(real*1000)/10:Math.round(real*100))+'%'
   stage.style.backgroundPosition=x+'px '+y+'px'
 }
 function fit(force=false){
   const top=$('scope').hidden?0:58
   const w=stage.clientWidth,hh=stage.clientHeight-68-top
-  z=Math.max(.002,Math.min(play?1.14:1.05,(w-36)/width,(hh-28)/height))
-  x=(w-width*z)/2;y=top+(hh-height*z)/2+5
-  if(z<.52 && !play && !force)focusNode()
-  else transform()
+  const scale=(most:number)=>Math.max(.002,Math.min(most,(w-36)/shown().width,(hh-28)/shown().height))
+  compact=false
+  z=scale(play?1.14:1.05)
+  if(z<.52&&!play&&!force)return focusNode()
+  // Full cards this small are unreadable. Show the whole map as label cards.
+  if(z<.16&&!play){compact=true;z=scale(1)}
+  x=(w-shown().width*z)/2;y=top+(hh-shown().height*z)/2+5
+  transform()
 }
 function focusNode(){
+  compact=false
   const n=layout.positions.get(graph.active)!
   z=Math.min(1,(stage.clientWidth-28)/device.width,(stage.clientHeight-130)/(device.height+40))
   x=stage.clientWidth/2-(n.x+device.width/2)*z
@@ -517,7 +659,19 @@ function focusNode(){
 }
 function zoom(value:number,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
   const next=Math.max(.002,Math.min(2,value))
-  x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next;transform()
+  x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next
+  if(!play&&(compact?z>1.12:z<.16))setCompact(!compact,cx,cy)
+  transform()
+}
+// Changes between full cards and label cards. The checkpoint nearest the pointer stays put.
+function setCompact(on:boolean,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
+  if(on===compact)return
+  const from=shown().nearest((cx-x)/z,(cy-y)/z)
+  const sx=from?x+(from.x+cardWidth()/2)*z:cx,sy=from?y+from.y*z:cy
+  compact=on
+  z=on?z*compactZoom:z/compactZoom
+  const to=from&&shown().positions.get(from.id)
+  if(to){x=sx-(to.x+cardWidth()/2)*z;y=sy-to.y*z}
 }
 function draw(focus=false):void{
   if(graph.review&&!graph.review.journeys[selected]?.ids.includes(graph.active)){
@@ -539,6 +693,7 @@ function draw(focus=false):void{
   $('journeys').classList.toggle('on',reviewing)
   if(reviewing){
     clearTiles()
+    mini.hidden=true;drawZones('')
     layoutKey=""
     $('map').classList.remove('on')
     $('play').classList.remove('on')
@@ -570,6 +725,7 @@ function draw(focus=false):void{
   // A one-card world has no other mounts or connectors to reconcile.
   if(layout.positions.size===1){
     frames.cancel('viewport')
+    mini.hidden=true;drawZones('')
     if(previousPath){line.setAttribute('d','');previousPath=''}
   }
   fitAll=false
@@ -658,7 +814,7 @@ $('play').onclick=()=>{reviewing=false;play=true;draw()}
 $('map').onclick=()=>openMap(false)
 $('plus').onclick=()=>zoom(z*1.2)
 $('minus').onclick=()=>zoom(z/1.2)
-$('percent').onclick=()=>zoom(1)
+$('percent').onclick=()=>{setCompact(false);zoom(1)}
 $('fit').onclick=()=>fit(true)
 $('help').onclick=()=>document.querySelector('dialog')!.showModal()
 $('hint').textContent=spec.name==='Alpine stays'?'Try Oct 12 – 16 for an unavailable cabin, or change the guest count to create a new confirmation.':'Use Export to download the journey as JSON.'
@@ -672,7 +828,7 @@ connectFeedback({name:spec.name,version,hosted,report:error,shipped:window.lagun
 // Drag the map from empty canvas or from any part of a card that is not a control. Large
 // desktop cards leave little empty canvas, so a card has to be a handle too. A press on a card
 // only becomes a pan after a few pixels, so clicks and taps still reach it.
-let drag:number[]|null=null,armed:{id:number;x:number;y:number}|null=null
+let drag:number[]|null=null,armed:{id:number;x:number;y:number}|null=null,pressed:{key:string;x:number;y:number}|null=null
 const controls='button,a,input,select,textarea,label,summary,[contenteditable],[data-laguna-action]'
 stage.onpointerdown=e=>{
   if(play||e.button!==0)return
@@ -684,6 +840,9 @@ stage.onpointerdown=e=>{
     armed={id:e.pointerId,x:e.clientX,y:e.clientY}
     return
   }
+  // A press on a region label pans like empty canvas. Released in place, it zooms to the region.
+  const zone=path.find(el=>el instanceof HTMLElement&&el.dataset.region)
+  pressed=zone?{key:(zone as HTMLElement).dataset.region!,x:e.clientX,y:e.clientY}:null
   // Without this the browser starts selecting text across cards instead of panning.
   e.preventDefault()
   getSelection()?.removeAllRanges()
@@ -701,7 +860,13 @@ stage.onpointermove=e=>{
 }
 // The release that ends a pan from a card must not also click that card.
 let panned=false
-stage.onpointerup=stage.onpointercancel=()=>{armed=null;if(panned)setTimeout(()=>panned=false,0)}
+stage.onpointerup=stage.onpointercancel=e=>{
+  armed=null
+  if(panned)setTimeout(()=>panned=false,0)
+  const zone=pressed
+  pressed=null
+  if(zone&&e.type==='pointerup'&&Math.hypot(e.clientX-zone.x,e.clientY-zone.y)<5)zoomToZone(zone.key)
+}
 addEventListener('click',e=>{if(panned){e.stopPropagation();e.preventDefault()}},true)
 // With text already selected, a press inside the selection starts the browser's own drag of
 // that text, which cancels the pointer and so the pan.

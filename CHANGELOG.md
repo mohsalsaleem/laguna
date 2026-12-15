@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Zoomed out below 16%, the map switches to a compact layout of small label cards, one line
+  per checkpoint. A map of hundreds of checkpoints now fits the window as a readable tree.
+  Zooming in returns to full screens with the same checkpoint under the pointer.
+- The map has an overview in the corner once it no longer fits the window. It shows every
+  checkpoint, the selected journey, the active checkpoint and the current view. Click or drag
+  it to move.
+- Zoomed out, groups of cards get a readable label with the screen name and a count. Click a
+  label to zoom to that group.
+
 ## 0.6.0
 
 - `laguna export DIR --tests [--all]` writes the journeys as Playwright tests with an
