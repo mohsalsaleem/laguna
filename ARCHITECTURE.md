@@ -33,8 +33,8 @@ flowchart LR
    child unless a fork was requested. A different card produces a sibling outcome. Switching to
    Wallet from the decline creates a recovery path with the bag and discount retained.
 4. **Verification** — [Scenarios](examples/pico/scenarios.json) are executable journeys with expected
-   final fields. [The checker](src/check.ts) starts fresh for each case. It checks model behavior.
-   A browser test is still needed to verify that the view sends the expected payload.
+   final fields. [The checker](src/check.ts) starts fresh for each case. It checks model behavior,
+   then drives the rendered view in a headless browser to confirm each control sends the expected payload.
 5. **Discovery** — [Atlas](src/atlas.ts) replays the named cases into one tree and breadth-first
    explores additional actions. Distinct state keys, action IDs and representative inputs bound
    repeats. An optional explorationKey groups equivalent states. The search budget and examples
@@ -80,28 +80,14 @@ graphs. [inbox.ts](src/inbox.ts) saves imported notes in .laguna/feedback.json a
 each path against the current model when listing them. The agent skill explains how to author, test and deliver those files. There is
 no AI provider or model call inside the state engine.
 
-## Runtime performance in 0.2
+## Engine indexes
 
 A WeakMap associates each graph spine with ID, child, canonical state and transition indexes.
 The newest branch extends its index in place. Access to an older retained graph reconstructs
-the earlier index, preserving snapshot semantics. Disk encoding records changed and deleted fields.
-Atlas shares the scenario replay code with check, and CLI exploration runs in a worker thread.
+the earlier index, preserving snapshot semantics. Atlas shares the scenario replay code with
+check, and CLI exploration runs in a worker thread.
 
-On this development machine, nine alternating runs of the original and migrated implementations
-gave the following median in-process timings. They exclude package startup, worker startup, I/O
-and browser rendering. Use npm run bench to measure the current revision locally.
-
-| Workload | 0.1 | 0.2 |
-| --- | ---: | ---: |
-| Pico exploration | 74.0 ms | 27.2 ms |
-| 1,000 observations | 64.6 ms | 23.6 ms |
-| 1,000 forced forks | 351.4 ms | 81.3 ms |
-
-The browser lays out fixed-size slots before mounting views. It reuses spatial positions on
-selection, releases out-of-viewport cards and schedules zoom/pan rendering with animation frames.
-Live development uses filesystem events and server-sent notifications.
-
-## Canvas performance in 0.3
+## Canvas
 
 [Layout](src/canvas.ts) stores columns in depth order. Each column is sorted by vertical
 position. Binary search locates the first candidate and iteration stops below the viewport.
@@ -111,31 +97,18 @@ A long connector can cross the viewport even if neither endpoint is visible.
 The app checks for a retained prefix before reconciling new checkpoints. Extending a leaf
 reuses its vertical space. A fork adds one row to ancestor bands and shifts the following
 sibling subtrees. Existing column order survives these moves. More than 64 additions at once
-use a linear rebuild to avoid repeatedly shifting large subtrees. Inserting into a column
-can still move an array suffix. Switching map scope or replacing history rebuilds layout.
+use a linear rebuild to avoid repeatedly shifting large subtrees. Switching map scope or
+replacing history rebuilds layout.
 
-Selection changes notify listeners on the old and new keys. Card listeners are removed on
-release. Journey and timeline listeners are scoped to their current lists. A parent card
-is invalidated on append because its observed children changed.
+Selection changes notify listeners on the old and new keys only. Cards outside the viewport
+are released. Frames coalesce viewport changes and mount the active checkpoint first, then
+live cards, then previews and summaries. A new transform cancels queued card mounts, and the
+scheduler yields between jobs so input stays responsive. The inspector displays checkpoints
+in groups of 100.
 
-Frames coalesce viewport changes and prioritize the active checkpoint, live cards, then
-previews and summaries. A new transform cancels queued card mounts. The scheduler yields between jobs. A single slow view or a large synchronous layout can still
-exceed that budget. The inspector displays checkpoints in groups of 100.
-
-See [measurements and profiling](BENCHMARKS.md) for the scope of these improvements.
-
-## Critical rendering in 0.3.1
-
-After a graph update, draw chooses a single camera position. Heading clicks request
-focus directly. The active card mounts or moves in the same task as the graph commit.
-A hosted click can therefore activate a live card during event dispatch. Local project
-mode must first await the graph response. Reusing a compatible tile preserves its view.
-
-Panning and wheel input still coalesce onto the next animation frame. Pending jobs
-belonging to the previous viewport are discarded. The frame scheduler takes 36% of
-the shortest recent valid frame interval, capped at 6 ms and floored at 1 ms. That
-gives about 3 ms at 120 Hz. The deadline uses the frame timestamp so earlier callbacks
-consume the available time. At least one job runs to avoid starving background work.
+After a graph update, draw chooses a single camera position. The active card mounts or moves
+in the same task as the graph commit. Reusing a compatible tile preserves its view. The map
+pans from empty canvas or from any part of a card that is not a control.
 
 ## Large graph loading and synchronization
 
@@ -203,3 +176,5 @@ Exports of at least 256 checkpoints embed the same batches. For graphs of at lea
 4,096 checkpoints the browser yields between portions of metadata indexing and initial
 tree layout. These tasks run cooperatively on the main thread. The loading preview is
 inert until the graph is ready. Views with side effects should implement disposal.
+
+Measurements are in [BENCHMARKS.md](BENCHMARKS.md).

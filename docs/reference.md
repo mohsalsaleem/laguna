@@ -1,0 +1,428 @@
+# Laguna reference
+
+Everything the [README](../README.md) leaves out. Commands are written as `laguna`; use
+`npx @mohsalsaleem/laguna` in its place if it is not installed.
+
+- [Tour the workspace](#tour-the-workspace)
+- [Reuse a kit and edit a selection](#reuse-a-kit-and-edit-a-selection)
+- [Explore a product decision](#explore-a-product-decision)
+- [Map journeys with atlas](#map-journeys-with-atlas)
+- [Explore a desktop workspace](#explore-a-desktop-workspace)
+- [Review an agent proposal live](#review-an-agent-proposal-live)
+- [Author branches with a coding agent](#author-branches-with-a-coding-agent)
+- [TypeScript runtime and project formats](#typescript-runtime-and-project-formats)
+- [SDK and runtime](#sdk-and-runtime)
+- [Drive a project by hand](#drive-a-project-by-hand)
+
+## Tour the workspace
+
+Run `laguna dev` outside a project folder to open the bundled Alpine stays example
+at http://127.0.0.1:3000.
+In Alpine stays, confirm a four-night booking to see the unavailable path.
+Change dates on that result and try two nights. Change the guest count on the original
+form and submit again. All confirmed branches stay playable. Map shows the history,
+Play focuses one checkpoint, and Inspect exposes its state and actions. Select a card
+by its heading. Press F to fit, drag to pan, or use the zoom controls.
+
+## Reuse a kit and edit a selection
+
+Views receive a shared `ui` component library. Choose a theme, override a few tokens
+and keep product-specific markup in the view. Existing views can continue using
+`h`, `button` and their own styles. A simple shop view might look like this.
+
+```js
+export const theme={base:'shop',tokens:{accent:'#933d29',radius:'10px'}}
+export function render({ui}){
+  return ui.el('main',ui.title('Pickup'),ui.progress(2,3),
+    ui.p('Your bag is ready.'),ui.b('collect'),ui.ghost('cancel'))
+}
+```
+
+The model must provide the actions used by the view. The shop kit includes tags,
+an image box, progress and form controls. Illustrations belong to each prototype; Pico's
+view draws its own food and route art. The desk kit styles
+responsive workspace panes, choices, notices, action bars and timelines. All helpers
+are available under both themes. Use `ui.choice(id, children, pressed, input, className)`
+for rows, `ui.notice(kind, [heading, body])`, `ui.toolbar(id => ...)` and
+`ui.timeline(events)` for details. Compose helpers in local functions, or import shared
+modules in TypeScript projects. See [Pico](../examples/pico/view.js) and [Relay](../examples/operations/view.js).
+Tokens include accent, paper, ink, muted, font, radius, gap and rail. Overrides are
+scoped to each mounted screen. Custom CSS follows the theme.
+
+Action handlers receive `run(state, input, services)`. Use `services.payment(input, rules)`
+with address and card lists, an optional declined card, excluded address and promo
+as shown in Pico. It returns normalized values and an outcome. Relay uses
+`services.request(response, retrying)` with ok, denied or timeout. An explicit
+retry clears a timeout. Fixtures are synchronous and have no global call counters.
+
+In **Inspect → Pick element**, click a live screen, then **Copy context**. Picking
+suppresses the click and keeps the current history. Press Escape to cancel.
+SDK buttons carry action IDs. Add `data-laguna-action` to custom buttons and
+`data-laguna-key` to identify repeated rows. Selected text is capped at 100 characters.
+Review the copied text before sharing it.
+
+Send `{"op":"context"}` through `laguna agent` for the active checkpoint, or request
+one action and specific top-level fields. Here is a fresh Relay timeout.
+
+```json
+{"op":"context","from":"s4","action":"retry","fields":["selected","phase"]}
+```
+
+Omit fields to exclude state. This operation is read-only.
+
+## Explore a product decision
+
+Ask an agent to “get a declined card order paid by Wallet while keeping the discount.”
+The agent translates the outcome into a few state fields. No new files or scripted steps are needed.
+
+```sh
+laguna init dinner --template pico
+laguna atlas --project dinner
+laguna atlas --goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project dinner
+laguna dev --project dinner
+```
+
+In **Journeys → Design review**, select a question or the goal. Step back to a decision,
+click through a different choice, or open Inspect to fork. The map labels the same
+checkpoints. The last goal and the questions travel with HTML exports. Each new
+goal replaces the previous target while retaining branches and the active selection.
+
+For a desktop example, run `laguna init desk --template operations` and
+`laguna atlas --project desk`.
+Copy the timeout finding’s checkpoint into `--from` to focus the search on retrying
+that request. On a fresh Relay project the timeout is at `s4`.
+
+```sh
+laguna atlas --goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project desk
+laguna export relay-review.html --project desk
+```
+
+The equivalent agent requests return compact JSON without the full journey list.
+
+```jsonl
+{"op":"audit"}
+{"op":"goal","name":"Recover payment","from":"s4","expect":{"phase":"done","selected":"4821"},"limit":80}
+```
+
+Both commands refresh and save the atlas. The goal checks exact values for the
+supplied top-level fields, starting at the root unless given a checkpoint. It
+prefers the shortest recorded match under that checkpoint. Otherwise it tries
+distinct states breadth first using action defaults, examples and inputs already
+recorded there. The extra search budget defaults to 150 actions (1–500 via
+`--limit`), separate from the atlas budget. `found` includes a checkpoint path.
+`limited` means the budget ran out. `unseen` means no match among sampled
+transitions. Neither proves an outcome impossible.
+
+The audit surfaces up to 24 distinct questions about endings, repeated labels,
+unchanged state, short loops, regions with no ending and no way back, rejected samples
+and recovery. Recovery questions come from the model's `{when, reach}` properties and from
+actions whose outcome depends on the input, where one outcome leads straight back and
+another does not. Nothing in titles or labels is interpreted, so the audit works in any
+language. These are questions drawn from the shape of the explored graph. They cannot assess visual clarity, accessibility, real user behaviour or
+production correctness. Refresh after adding branches with `atlas`.
+
+## Map journeys with atlas
+
+```sh
+laguna atlas --project dinner
+laguna dev --project dinner
+laguna export pico-review.html --project dinner
+```
+
+The **Journeys** tab opens with a searchable list and step timeline. Selecting a journey jumps
+to its outcome. Select any step to play that checkpoint. View journey on map isolates its cards.
+Map → All branches fits the full tree. Click a heading to zoom to a checkpoint.
+
+HTML export builds this review automatically. Use `export file.html --raw` to skip expansion.
+For a local server, atlas adds the review to the project history, retaining forks and the current
+selection. Run it again after changing scenarios or adding your own branches. Use a copy if you
+want to keep local history separate. The review is a snapshot of the last exploration.
+
+Named paths are replayed from the root and checked against scenarios.json. Additional paths
+include uncovered leaf branches, including existing manual branches. They are not assertions.
+The explorer walks breadth-first, trying each action's input and optional examples array once
+per state, action ID and distinct JSON input. An optional model explorationKey(state) groups
+equivalent states. Pico groups by screen and distinguishes kitchens on menus and substitutions.
+The same action and input can therefore be skipped on other bags or addresses. Include explicit
+scenarios for important combinations. The view receives nextStep with the following action and
+input when available in a selected path. This can prefill controls without changing state.
+
+The default budget is 150 extra attempts, adjustable with `atlas 300` up to 500. Named paths
+are always replayed. A pending count covers known attempts left in the queue, excluding unknown
+descendants. The coverage summary reports rejected attempts and grouping. Free text, unbounded
+loops and unprovided inputs are outside this finite review.
+
+## Explore a desktop workspace
+
+With Node 22.18 or newer, run these commands.
+
+```sh
+laguna init desk --template operations
+laguna check --project desk
+laguna atlas --project desk
+laguna export relay.html --project desk
+laguna dev --project desk
+```
+
+Open the printed local URL or open `relay.html` offline. Relay opens in Play.
+Assign #4821 to yourself, resolve it and confirm. At the timeout, retry or escalate.
+Use Back to try the other option. Open Journeys for eight checked paths and
+additional branches. Map shows the checkpoint tree. Ticket updates use local
+fixtures. Exploration groups equivalent phases, ownership states and service
+responses, so different ticket histories can share the same exploration key.
+
+Set `viewport: 'desktop'` in a model for 1280 × 800 map cards, or provide
+`viewport: {width: 1440, height: 900}` with integer dimensions from 240 to 4096.
+Omitting the field preserves the 352 × 720 mobile default. At widths of 768
+and above, Play fills the available stage. Design for narrower containers in
+Journeys and when the inspector is open. The agent inspect operation reports
+the map dimensions.
+
+## Review an agent proposal live
+
+Start a fresh Pico project and leave the dev server running.
+
+```sh
+laguna init dinner --template pico
+laguna dev --project dinner
+```
+
+Open the local URL printed by the server. In a second terminal submit the
+[Wallet recovery proposal](../examples/pico/propose.json) that came with the template.
+
+```sh
+laguna agent dinner/propose.json --project dinner
+```
+
+Click **Review proposal**. The selected step opens alongside its saved branch
+point on desktop. On smaller screens switch between **Saved** and **Proposed**.
+Choose a checkpoint to see its state changes, use Map or Play in either pane,
+and use **Reset preview** to discard exploration. Changing the selected step
+also resets both panes. Changes in the previews never write to the project.
+
+**Approve proposal** saves the original submitted graph. **Request changes**
+returns a note to the agent through the local project. No message is sent to
+an external service. Closing the dialog leaves the proposal pending.
+
+### Propose a different screen or behavior
+
+For a default JavaScript project, start `laguna agent --project dinner`.
+Send `{"op":"draft"}` to create or reopen the project's private
+`.laguna/draft` directory. Edit model.js, view.js and scenarios.json there.
+Keep the live files unchanged until the reviewer decides. Only stage trusted code.
+The CLI executes the draft model and validates its named scenarios before review.
+
+```jsonl
+{"op":"propose","draft":true,"title":"Offer another card after a decline"}
+{"op":"feedback"}
+```
+
+The response reports the proposal ID, changed files and checkpoints. The
+comparison uses action and input paths to align states, falling back to the
+closest saved ancestor for a new path. The draft list includes matched screens
+so visual changes can be checked even if the JSON state is identical.
+**Approve file changes** installs the submitted copies of the listed files
+and their graph. Later draft edits are excluded. A new model uses a new history.
+Laguna refuses to overwrite an existing history at that target version.
+The previous graph and replaced project sources are backed up under
+`.laguna/history`. This is a local development workflow. Multi-file installation
+uses per-file replacement and rollback on write errors, without crash atomicity.
+
+For TypeScript and React projects, submit branching plans with `steps` against
+the current model. Source staging supports the three-file JavaScript format only.
+
+### Iterate on feedback
+
+Read `{"op":"feedback"}` through the same agent session. Use the returned
+`proposal.id` as `replaces` on the next proposal in that project. Only one
+proposal is pending per model version. Use a fresh inspection after changes to
+the saved graph, scenarios or view. Stale proposals cannot be approved.
+Feedback stays in the local project until the proposal is replaced. The reviewer
+can explore sandboxed copies while the agent works. Hosted and offline exports
+do not expose proposal approval.
+
+### Collect feedback from an exported review
+
+Every export has a Feedback button. A reviewer adds notes while playing the prototype. Each
+note records the screen and the actions that lead to it. The reviewer then chooses Copy for
+the author or Download and sends the result back.
+
+```sh
+laguna feedback laguna-feedback.json --project dinner
+pbpaste | laguna feedback - --project dinner
+laguna feedback --project dinner
+laguna feedback clear --project dinner
+```
+
+If the reviewer explored paths that were not on the shared map, the file also carries
+them as `branches`, and the import adds those checkpoints to the saved graph.
+
+The first two commands import notes and skip ones already saved. Each listed note is replayed
+against the current model and shows the screen and state it applies to today, or `stale`
+when its path no longer exists. An agent reads the same list as `notes` in the `feedback`
+operation. Notes added in the local dev workspace are saved to the project directly.
+
+## Author branches with a coding agent
+
+Write the screens and actions in the project files, then exercise them through
+`laguna agent`. It works with any client that can send JSON over standard input.
+No provider account or additional service is required. Only run trusted project code.
+
+Try a payment decline, a Wallet recovery and a separate direct payment without
+changing saved history. In a Pico project run
+
+```sh
+laguna agent dinner/author.json --project dinner
+```
+
+The [example plan](../examples/pico/author.json) branches twice from the checkout screen.
+The response includes the action trace, changed fields, local names mapped to
+checkpoint IDs, number of additions and the final screen with its available actions.
+
+For an interactive session, run `laguna dev --project my-app` and start
+`laguna agent --project my-app` in another terminal. Send one JSON object
+per line. A file argument accepts one request with optional multiline formatting.
+Each response echoes an optional string or number `id`. Send `{"op":"help"}` to
+list operations. A failed request returns `ok:false` and the session keeps reading.
+The process exits with status 1 at EOF if any request failed.
+
+| Operation | Behavior |
+| --- | --- |
+| `inspect` | Read the selection or a specific `from` ID, including action defaults and examples. |
+| `preview` | Evaluate `steps` in memory and return provisional IDs. |
+| `propose` | Stage a plan with a title and steps, or submit a JavaScript source draft for review. |
+| `draft` | Create or reopen editable JavaScript source copies. |
+| `feedback` | Read the latest decision, proposal ID and reviewer note for this model, and reviewer notes imported from exports. |
+| `apply` | Save the entire successful plan once and update connected dev canvases. |
+| `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
+| `check` | Run the named scenarios, properties and the rendered-view check without saving a graph. `model:true` skips the browser. |
+| `atlas` | Map checked and additional journeys, save the review and report coverage. Optional `limit` defaults to 150. |
+
+For example, in the coffee starter send these requests individually.
+
+```jsonl
+{"op":"inspect","from":"s1"}
+{"op":"preview","steps":[{"from":"s1","action":"order","input":{"drink":"Espresso"},"as":"receipt","expect":{"drink":"Espresso"}}],"focus":"$receipt"}
+{"op":"capture","from":"s3","name":"Espresso receipt","fields":["screen","drink"]}
+```
+
+To commit, repeat the preview with `op` changed to `apply` and copy its returned
+`revision` into the request. The optional revision guards against changes to the
+model, saved history and scenario file. View edits preserve history. An open session
+reads project sources on each request. Model edits select their own saved history.
+
+Each step can select an ID, label it with `as`, invoke an action, or assert top-level
+state fields. Omitted action input uses the model's advertised default. Explicit null
+is preserved. Repeating a transition reuses its checkpoint unless `fork:true` is set.
+Use `$name` in later `from` fields or in the final `focus` within the same plan.
+Failed steps return a one-based step number, source and available action IDs.
+Graph writes are atomic. Keep model actions pure because preview executes them.
+
+Merge captured scenarios into scenarios.json after reviewing their inputs and expected
+fields. Run `check` and `atlas` to update the journey list after adding new branches.
+The TypeScript entry point `laguna/agent` also exports `author`,
+`inspectForAgent` and `captureScenario` for in-memory integrations.
+
+## TypeScript runtime and project formats
+
+The engine, CLI, SDK and browser workspace use strict TypeScript. Node 22.18+ strips types
+during the local build. In a checkout, use `npm install` for the development type checker,
+then `npm run typecheck`, `npm test`, `npm run bench` and `npm run test:pack`.
+The distributed CLI uses compiled JavaScript. No compiler install is required to run existing
+JavaScript prototypes.
+
+For a multi-file React project:
+
+```sh
+laguna init cinema --template react
+npm install --prefix cinema
+npm run typecheck --prefix cinema
+laguna check --project cinema
+laguna atlas --project cinema
+laguna export cinema.html --project cinema --sandbox
+laguna dev --project cinema
+```
+
+Use model.ts and view.tsx with local relative imports, classic JSX (`import React from 'react'`),
+and optional React.lazy screens. Projects supply TypeScript and React. The small project compiler
+transpiles TypeScript and follows literal module references, including production React CommonJS
+entry points. Lazy imports defer evaluation. All code still ships inside offline HTML.
+Run the project's own type checker separately. This compiler does not replace a full web bundler.
+ESM-only package graphs, CSS imports, arbitrary dynamic requires and native dependencies are
+unsupported. The three-file JS template path is unchanged.
+
+Each view exposes render(context) and optional dispose(node) for framework cleanup. Use the React
+template as a working adapter. For one-click simulations the core exports defineApp, defineAction
+and effect(label, outcomes, reducer). effect exposes named deterministic outcomes as example
+inputs to Atlas. Reducers remain synchronous. Represent waiting and completion as separate states.
+
+### Agent feedback and runtime behavior
+
+- `inspect ID` shows one checkpoint's state and controls. `inspect s1 --diff s2` compares
+  state fields and available action IDs. `inspect --all` lists every checkpoint with its parent, action and title; add `--raw` for the full saved graph. Output is indented in a terminal and one line when piped.
+  `atlas --dry` computes an exploration report in a worker without saving it and adds
+  counts by title and terminal checkpoints. These commands take the usual --project option.
+- The map culls offscreen cards, displays compact labels below 16% zoom and previews below
+  55%. Click a preview or heading to focus. DOM previews use a bounded cache. Renderers with
+  disposal hooks are remounted instead of cloning live framework roots. Graph structure and
+  wire paths are retained across selection changes. Appended nodes update ancestor bands.
+  The visibility pass and connector rebuild after topology changes still scan the layout.
+- Snapshot objects share unchanged subtrees. Distinct histories keep distinct IDs. The saved
+  graph is an append-only log of parent-relative state deltas. Older single-document files are still read. The server
+  still sends full graphs when they change. Model edits select a separate history. View edits
+  reload the renderer in place and preserve committed checkpoints. Unsaved DOM drafts may reset.
+- `export output.html --sandbox` wraps the review in an opaque-origin iframe with network
+  restrictions. Trusted code is still required. Node-side imports, checks and workers run with
+  the user's permissions. A worker is a scheduling boundary, not a security sandbox.
+
+## SDK and runtime
+
+Read starter/AGENTS.md for the authoring contract. The default JS project uses two self-contained
+JavaScript modules. The model exports a plain object. The view exports render and
+optional CSS. Do not import third-party packages or relative files into those modules.
+The default renderer uses DOM elements and Shadow DOM. No JSX compilation is needed.
+
+- src/core.ts exposes definePrototype, start, step, observe and explore.
+  Step returns a new graph. Selecting a checkpoint is a step with just a from ID.
+  The same action, submitted input and resulting state from the same parent reuse a
+  checkpoint unless fork is true. Explore visits distinct states breadth-first
+  using one representative input per action. It does not enumerate all field values.
+- src/sdk.ts mounts a fresh view per checkpoint. UI controls can have local drafts.
+  Only model transitions are recorded. Use actions for edits that must persist.
+- Local dev stores a graph per model file hash under the project's .laguna directory.
+  Changes to model.js start another graph. View edits leave the history intact.
+  The CLI and local browser share the same file. Server-sent events notify the browser about changes.
+  Use reset only to intentionally replace the current model's saved graph.
+- LAGUNA_HOSTED=1 runs a read-only seed server for a demo. Visitors keep their
+  changes in browser storage on that origin. CLI commands cannot control hosted tabs.
+  HOST and PORT configure the listener. Keep normal dev on loopback.
+
+Only run trusted prototypes. Model code runs as your Node user, and views run as
+JavaScript in the browser. Use synthetic data. Exports contain the state and inputs.
+
+## Drive a project by hand
+
+Create a project, then replace the two example modules and scenarios.json
+in your new directory. Restart the server after a model edit and reload the page.
+
+```sh
+laguna init delivery
+laguna dev --project delivery --port 3001
+```
+
+In a second terminal, before replacing the starter coffee example:
+
+```sh
+laguna inspect s1 --project delivery
+laguna act order '{"drink":"Latte"}' --from s1 --project delivery
+laguna act order '{"drink":"Espresso"}' --from s1 --fork --project delivery
+laguna restore s1 --project delivery
+laguna atlas 10 --project delivery
+laguna inspect --all --project delivery
+laguna export delivery.html --project delivery
+```
+
+Use a new filename for each HTML export. The HTML embeds the model, UI, and graph.
+It runs without a server. Opening the export again restores its original graph.
+The canvas Export button downloads the current graph as JSON for analysis.
+A failed expectation returns exit code 1. Use `laguna help` for all commands.
