@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The workspace has one visual vocabulary. It uses the system interface font in place of Arial, one blue for selection and primary actions, amber for design review, and the same borders, radii, focus rings and hover states on every button, field and menu.
+- Text fields, the journey filter and the JSON inputs in Inspect share one style, with a visible focus ring.
+- The help dialog is a short list of what you can do, and the Inspect panel has quieter section labels.
+- The website is rebuilt around a live graph of the Pico example and a terminal showing real agent commands.
+- The README, website and package descriptions describe Laguna as a prototype runtime with first-class agent support.
+
 ## 0.7.0
 
 - Zoomed out below 16%, the map switches to a compact layout of small label cards, one line

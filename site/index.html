@@ -3,139 +3,348 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Laguna: branching prototypes for coding agents</title>
-<meta name="description" content="Describe a flow to a coding agent. Laguna turns it into a clickable prototype where every decision point stays open, checks the journeys you care about and exports one HTML file to share.">
-<meta property="og:title" content="Laguna: branching prototypes for coding agents">
-<meta property="og:description" content="A state model, checked journeys, a design review and one HTML file to share.">
+<title>Laguna: a prototype runtime with first-class agent support</title>
+<meta name="description" content="A runtime for prototypes. You describe a flow, your coding agent writes a small model and view, and Laguna runs every path, keeps every state and lets you both explore it.">
+<meta property="og:title" content="Laguna: a prototype runtime with first-class agent support">
+<meta property="og:description" content="A runtime for agent-built prototypes: every path run, every state kept, explorable by people and by agents.">
 <meta property="og:image" content="https://laguna.mohsal.dev/journeys.png">
 <meta property="og:type" content="website">
+<meta name="theme-color" content="#345ff4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='11' fill='%23365ef5'/%3E%3Cpath d='M6 16Q11 10 18 15T30 14M6 23Q11 17 18 22T30 21' fill='none' stroke='white' stroke-width='3.3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
 <style>
-:root{--blue:#345ff4;--ink:#141a2b;--muted:#5b6478;--line:#e3e6ef;--paper:#f6f7fb;--card:#fff;--code:#0f1424}
+:root{
+  --blue:#345ff4;
+  --blue-deep:oklch(0.42 0.2 267);
+  --night:oklch(0.17 0.05 267);
+  --night-2:oklch(0.23 0.06 267);
+  --ink:oklch(0.22 0.045 267);
+  --body:oklch(0.4 0.04 267);
+  --mist:oklch(0.972 0.012 267);
+  --rule:oklch(0.9 0.02 267);
+  --sun:oklch(0.9 0.17 98);
+  --sun-ink:oklch(0.27 0.06 98);
+  --haze:oklch(0.82 0.06 267);
+  --ok:oklch(0.82 0.16 155);
+  --sans:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --pad:clamp(20px,4.5vw,64px);
+  --ease:cubic-bezier(.16,1,.3,1);
+}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
-a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
-:focus-visible{outline:3px solid #9db1ff;outline-offset:2px;border-radius:6px}
-.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
-header{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--ink)}
-.brand svg{width:32px;height:32px}
-nav{display:flex;gap:22px;font-size:15px}nav a{color:var(--muted)}
-.hero{padding:56px 0 28px;text-align:center}
-h1{font-size:clamp(34px,6vw,60px);line-height:1.06;letter-spacing:-.03em;margin:0 auto 18px;max-width:15ch}
-.lead{font-size:clamp(18px,2.2vw,21px);color:var(--muted);max-width:60ch;margin:0 auto 30px}
-.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:22px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:12px;font-weight:600;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn:hover{text-decoration:none;filter:brightness(.97)}
-.cmd{display:inline-flex;align-items:center;gap:14px;background:var(--code);color:#e8ecff;border-radius:12px;padding:12px 14px 12px 18px;font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;max-width:100%}
-.cmd code{overflow-x:auto;white-space:nowrap}
-.cmd button{font:600 13px system-ui,sans-serif;color:#e8ecff;background:#262d47;border:0;border-radius:8px;padding:7px 11px;cursor:pointer}
-.shot{margin:44px auto 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(20,26,43,.35);background:#fff}
-.shot img{display:block;width:100%;height:auto}
-section{padding:72px 0}
-h2{font-size:clamp(26px,3.6vw,36px);letter-spacing:-.02em;line-height:1.15;margin:0 0 14px}
-.sub{color:var(--muted);max-width:62ch;margin:0 0 34px}
-.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
-.card h3{margin:0 0 8px;font-size:18px}
-.card p{margin:0;color:var(--muted);font-size:16px}
-.demo{display:flex;flex-direction:column;gap:6px;color:var(--ink);transition:border-color .15s,transform .15s}.demo:hover{text-decoration:none;border-color:var(--blue);transform:translateY(-2px)}.demo b{color:var(--blue);font-size:15px;margin-top:auto;padding-top:10px}.demo h3{margin:6px 0 2px}
-.pill{align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--blue);background:#e8edff;border-radius:99px;padding:3px 10px}
-.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#e8edff;color:var(--blue);font-weight:700;font-size:14px;margin-bottom:14px}
-pre{background:var(--code);color:#e8ecff;border-radius:14px;padding:20px 22px;overflow-x:auto;font:14.5px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
-pre .c{color:#8a94b8}
-.points{display:grid;gap:10px 36px;grid-template-columns:1fr 1fr;padding-left:20px;margin:20px 0 0;color:var(--muted)}.points b{color:var(--ink)}
-.crop{margin-top:34px}.crop img{aspect-ratio:2880/760;object-fit:cover;object-position:50% 57%}
-.band{background:#fff;border-block:1px solid var(--line)}
-footer{padding:36px 0 56px;color:var(--muted);font-size:15px;display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
-@media(max-width:760px){.points{grid-template-columns:1fr}nav a.hide{display:none}section{padding:52px 0}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.demo{transition:none}.demo:hover{transform:none}}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;font:400 17px/1.6 var(--sans);color:var(--ink);background:var(--mist);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+h1,h2,h3{font-stretch:112%;font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0;text-wrap:balance}
+p{margin:0;text-wrap:pretty}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:var(--pad)}
+code,pre,kbd{font-family:var(--mono)}
+
+/* ---------- hero: the surface is the brand colour ---------- */
+.hero{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:36%;background:linear-gradient(to top,var(--blue-deep),transparent);opacity:.55;pointer-events:none}
+.top{display:flex;align-items:center;justify-content:space-between;padding-block:22px;position:relative;z-index:2}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-stretch:112%;font-size:21px;letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:34px;height:34px}
+.top nav{display:flex;gap:clamp(14px,2.4vw,30px);font-size:15.5px;font-weight:500}
+.top nav a{text-decoration:none;opacity:.86}.top nav a:hover{opacity:1;text-decoration:underline;text-underline-offset:4px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,48px);align-items:center;padding-block:clamp(20px,5vh,56px) clamp(40px,8vh,88px);position:relative;z-index:1}
+.hero .wrap{max-width:1380px}
+.hero h1{font-size:clamp(2.5rem,5vw,4.7rem)}
+.hero h1 span{display:block;white-space:nowrap}
+.hero h1 .dim{color:var(--haze)}
+.lead{font-size:clamp(1.06rem,1.35vw,1.26rem);line-height:1.55;max-width:34em;margin-top:26px;color:oklch(0.96 0.02 267)}
+.lead b{font-weight:700;color:#fff}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:1.5px solid oklch(1 0 0/.45);transition:transform .25s var(--ease),background .2s}
+.btn:hover{transform:translateY(-2px);background:oklch(1 0 0/.1)}
+.btn.sun{background:var(--sun);border-color:var(--sun);color:var(--sun-ink)}.btn.sun:hover{background:oklch(0.93 0.17 98)}
+.cmd{display:flex;align-items:center;gap:12px;margin-top:22px;background:var(--night);border-radius:14px;padding:11px 12px 11px 18px;font:14.5px/1.4 var(--mono);max-width:max-content;width:100%}
+.cmd code{overflow-x:auto;white-space:nowrap;scrollbar-width:none;flex:1}
+.copy{font:700 12.5px var(--sans);background:var(--night-2);border:0;border-radius:9px;padding:8px 12px;color:#fff;flex:none}
+.copy:hover{background:oklch(0.3 0.08 267)}
+
+/* the live graph */
+.graph{position:relative;margin-right:calc(var(--pad) * -.6)}
+.graph svg{display:block;width:100%;height:auto;overflow:visible}
+.edge{fill:none;stroke:#fff;stroke-opacity:.34;stroke-width:1.4;transition:stroke-opacity .25s,stroke-width .25s}
+.edge.main{stroke:var(--sun);stroke-opacity:1;stroke-width:3}
+.edge.lit{stroke-opacity:1;stroke-width:2.6}
+.dot{fill:var(--blue);stroke:#fff;stroke-width:1.6;transition:r .25s var(--ease)}
+.dot.end{fill:#fff}
+.dot.main{stroke:var(--sun);fill:var(--sun)}
+.dot.lit{fill:#fff}
+.dot.on{r:8;fill:var(--sun);stroke:var(--sun)}
+.hit{fill:transparent;cursor:pointer}
+.ring{fill:none;stroke:var(--sun);stroke-width:2;opacity:0;pointer-events:none}
+.tag{font:700 12px var(--sans);fill:var(--sun);letter-spacing:.01em}
+.card{position:absolute;z-index:3;width:min(292px,78vw);background:var(--night);border-radius:16px;padding:14px 16px 15px;box-shadow:0 24px 60px -18px oklch(0.1 0.08 267/.75);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .3s var(--ease)}
+.card.show{opacity:1;transform:none}
+.card h3{font-size:17px;font-stretch:104%;letter-spacing:-.015em;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.card h3 i{font:600 12px var(--mono);font-style:normal;color:var(--sun)}
+.card .via{font-size:13px;color:var(--haze);margin:3px 0 10px}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font:13px/1.5 var(--mono)}
+.card dt{color:oklch(0.68 0.07 267)}.card dd{margin:0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .next{margin-top:10px;padding-top:9px;border-top:1px solid oklch(1 0 0/.12);font-size:12.5px;color:var(--haze);line-height:1.45}
+.note{margin-top:14px;font-size:14.5px;color:oklch(0.93 0.03 267);max-width:46em}
+.note b{color:var(--sun);font-weight:700}
+
+/* ---------- agent section ---------- */
+.agent{background:var(--night);color:#fff;padding-block:clamp(72px,11vw,150px) clamp(64px,8vw,110px)}
+.agent h2{font-size:clamp(2.1rem,4.6vw,4rem);max-width:13em}
+.agent h2 em{font-style:normal;color:var(--sun)}
+.said{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(36px,5vw,64px);align-items:start}
+.bubble{font-size:clamp(1.15rem,1.7vw,1.5rem);line-height:1.38;font-weight:500;background:var(--blue);border-radius:26px 26px 26px 6px;padding:22px 26px}
+.bubble small{display:block;font-size:13px;font-weight:700;color:oklch(0.9 0.05 267);margin-bottom:6px}
+.reply{font-size:16.5px;line-height:1.6;color:oklch(0.86 0.04 267);padding-top:6px}
+.reply b{color:#fff;font-weight:600}
+.reply code{color:var(--sun);font-size:.92em}
+.drive{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);margin-top:clamp(64px,9vw,120px);align-items:start}
+.drive h3{font-size:clamp(1.6rem,2.8vw,2.4rem);margin-bottom:10px}
+.drive>div>p{color:oklch(0.82 0.04 267);max-width:30em}
+.verbs{list-style:none;margin:30px 0 0;padding:0}
+.verbs button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid oklch(1 0 0/.14);padding:17px 0 17px 0;position:relative}
+.verbs li:last-child button{border-bottom:1px solid oklch(1 0 0/.14)}
+.verbs b{display:block;font-size:clamp(1.25rem,1.9vw,1.6rem);font-stretch:108%;font-weight:800;letter-spacing:-.02em;color:oklch(0.72 0.05 267);transition:color .2s,transform .3s var(--ease)}
+.verbs span{display:block;font-size:15px;color:oklch(0.72 0.04 267);max-height:0;overflow:hidden;opacity:0;transition:opacity .25s}
+.verbs [aria-selected=true] b{color:#fff;transform:translateX(18px)}
+.verbs [aria-selected=true]::before{content:"";position:absolute;left:0;top:27px;width:9px;height:9px;border-radius:50%;background:var(--sun)}
+.verbs [aria-selected=true] span{max-height:5em;opacity:1;padding:4px 0 0 18px}
+.verbs button:hover b{color:#fff}
+.term{background:oklch(0.12 0.035 267);border:1px solid oklch(1 0 0/.1);border-radius:20px;overflow:hidden;position:sticky;top:24px}
+.term header{display:flex;align-items:center;gap:7px;padding:13px 16px;border-bottom:1px solid oklch(1 0 0/.08);font:12.5px var(--mono);color:oklch(0.66 0.05 267)}
+.term header i{width:10px;height:10px;border-radius:50%;background:oklch(0.34 0.05 267)}
+.term header span{margin-left:8px}
+.term pre{margin:0;padding:20px 22px 24px;font-size:13.5px;line-height:1.72;min-height:380px;white-space:pre-wrap;word-break:break-word;color:oklch(0.88 0.03 267)}
+.term .p{color:oklch(0.6 0.06 267)}.term .k{color:oklch(0.8 0.1 267)}.term .s{color:var(--sun)}.term .g{color:var(--ok)}.term .c{color:oklch(0.62 0.05 267)}
+
+/* ---------- try ---------- */
+.try{padding-block:clamp(72px,11vw,150px);background:#fff}
+.try h2,.views h2{font-size:clamp(2.1rem,4.6vw,4rem);max-width:12em}
+.try .sub,.views .sub{margin-top:18px;max-width:40em;color:var(--body);font-size:1.08rem}
+.bench{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:clamp(32px,5vw,60px);align-items:start}
+.picks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.picks button{width:100%;text-align:left;border:0;background:none;border-radius:16px;padding:14px 16px;transition:background .2s}
+.picks button:hover{background:var(--mist)}
+.picks [aria-selected=true]{background:var(--blue);color:#fff}
+.picks [aria-selected=true]:hover{background:var(--blue)}
+.picks b{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:17px}
+.picks b i{font-style:normal;font-weight:500;font-size:13.5px;opacity:.75;white-space:nowrap}
+.picks span{display:block;font-size:14.5px;line-height:1.45;margin-top:3px;color:var(--body)}
+.picks [aria-selected=true] span{color:oklch(0.94 0.03 267)}
+.frame{border-radius:22px;overflow:hidden;background:var(--night);box-shadow:0 50px 90px -50px oklch(0.3 0.15 267/.6)}
+.frame .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;color:oklch(0.8 0.04 267);font-size:13.5px}
+.frame .bar a{color:#fff;font-weight:600;text-underline-offset:3px}
+.frame iframe{display:block;width:100%;height:min(74vh,680px);border:0;background:#f6f7fb}
+.hint{margin-top:14px;font-size:14.5px;color:var(--body)}
+
+/* ---------- three views ---------- */
+.views{padding-block:clamp(72px,11vw,150px) clamp(40px,6vw,80px)}
+.view{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,5vw,80px);align-items:center;padding-block:clamp(40px,6vw,84px);border-top:1px solid var(--rule)}
+.view:first-of-type{margin-top:clamp(40px,6vw,72px)}
+.view.flip>div:first-child{order:2}
+.view h3{font-size:clamp(1.7rem,3.1vw,2.7rem)}
+.view .who{font-weight:700;color:var(--blue);margin-bottom:10px;font-size:1.02rem}
+.view p{color:var(--body);margin-top:14px;max-width:30em}
+.view ul{margin:16px 0 0;padding-left:1.1em;color:var(--body);max-width:30em}.view li{margin-top:6px}
+.shot{border-radius:18px;overflow:hidden;border:1px solid var(--rule);background:#fff;box-shadow:0 40px 80px -50px oklch(0.3 0.15 267/.55)}
+.shot{aspect-ratio:16/10}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:62% 57%;transform:scale(2.1);transform-origin:66% 57%}
+.ask{background:var(--blue);color:#fff;border-radius:26px;padding:clamp(26px,4vw,48px)}
+.ask blockquote{margin:0;font-size:clamp(1.3rem,2.3vw,2rem);line-height:1.25;font-weight:700;font-stretch:106%;letter-spacing:-.02em}
+.ask p{color:oklch(0.93 0.03 267);margin-top:20px;font-size:15px;max-width:none}
+.ask p code{color:var(--sun);font-size:.94em}
+.views pre{margin:0;background:var(--night);color:oklch(0.88 0.03 267);border-radius:20px;padding:24px 26px;font-size:13.5px;line-height:1.7;overflow-x:auto}
+.views pre .c{color:oklch(0.62 0.05 267)}.views pre .k{color:oklch(0.8 0.1 267)}.views pre .s{color:var(--sun)}
+
+/* ---------- start ---------- */
+.start{background:var(--blue);color:#fff;padding-block:clamp(72px,11vw,150px)}
+.start h2{font-size:clamp(2.4rem,5.4vw,4.8rem);max-width:10em}
+.start .sub{margin-top:18px;max-width:38em;color:oklch(0.95 0.02 267);font-size:1.08rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(18px,2.6vw,32px);margin-top:clamp(32px,5vw,56px)}
+.steps h3{font-size:1.25rem;font-stretch:104%;letter-spacing:-.015em;line-height:1.2}
+.steps .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.block{background:var(--night);border-radius:20px;padding:20px 22px;position:relative}
+.block pre{margin:0;font-size:13.5px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;color:oklch(0.9 0.03 267)}
+.block pre .c{color:oklch(0.64 0.05 267)}
+.steps .copy{background:var(--night)}.steps .copy:hover{background:var(--night-2)}
+footer{background:var(--night);color:oklch(0.78 0.04 267);font-size:15px}
+footer .wrap{display:flex;gap:16px 28px;flex-wrap:wrap;justify-content:space-between;padding-block:30px}
+footer a{color:#fff;text-underline-offset:3px}
+
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr}
+  .graph{margin-right:0}
+  .drive,.bench,.view{grid-template-columns:1fr}
+  .view.flip>div:first-child{order:0}
+  .term{position:static}
+  .picks{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+}
+@media (max-width:640px){
+  .top nav a.opt{display:none}
+  .frame iframe{height:560px}
+  .term pre{min-height:0;font-size:12.5px;padding:16px}
+  .card{position:static;width:auto;margin-top:12px;transform:none;opacity:1}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-  <a class="brand" href="/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#365ef5"/><path d="M6 16Q11 10 18 15T30 14M6 23Q11 17 18 22T30 21" fill="none" stroke="white" stroke-width="3.3"/></svg>Laguna</a>
-  <nav>
-    <a href="#try">Try it</a>
-    <a class="hide" href="#how">How it works</a>
-    <a class="hide" href="#start">Get started</a>
-    <a href="https://www.npmjs.com/package/@mohsalsaleem/laguna">npm</a>
-    <a href="https://github.com/mohsalsaleem/laguna">GitHub</a>
-  </nav>
-</header>
 
-<main>
 <div class="hero">
-  <h1>Prototypes where every branch stays open</h1>
-  <p class="lead">Describe a flow to your coding agent. Laguna turns it into a clickable prototype with real state, maps every journey through it, checks the ones you care about and gives you one HTML file to share.</p>
-  <div class="cta">
-    <a class="btn primary" href="#try">Try it in your browser</a>
-    <a class="btn" href="https://github.com/mohsalsaleem/laguna">View on GitHub</a>
+  <div class="wrap top">
+    <a class="brand" href="/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#fff"/><path d="M6 16Q11 10 18 15T30 14M6 23Q11 17 18 22T30 21" fill="none" stroke="#345ff4" stroke-width="3.3"/></svg>Laguna</a>
+    <nav aria-label="Sections">
+      <a href="#try">Try it</a>
+      <a class="opt" href="#agent">For agents</a>
+      <a class="opt" href="#start">Get started</a>
+      <a href="https://github.com/mohsalsaleem/laguna">GitHub</a>
+    </nav>
   </div>
-  <div class="cmd"><code id="cmd">npx @mohsalsaleem/laguna init dinner --template pico</code><button type="button" id="copy">Copy</button></div>
-  <div class="shot"><img src="journeys.png" width="2880" height="1720" alt="The Laguna workspace: a list of checked journeys, the steps of one journey and the live prototype screen"></div>
+  <main class="wrap stage">
+    <div>
+      <h1><span>Every path.</span><span>Every state.</span><span class="dim">One runtime.</span></h1>
+      <p class="lead">Laguna is a prototype runtime with <b>first-class agent support</b>. You describe a flow. Your coding agent writes a small model and a view. Laguna runs every path through it and keeps the state of every step.</p>
+      <div class="cta">
+        <a class="btn sun" href="#try">Try a live prototype</a>
+        <a class="btn" href="https://github.com/mohsalsaleem/laguna">View on GitHub</a>
+      </div>
+      <div class="cmd"><code id="cmd">npx @mohsalsaleem/laguna init dinner --template pico</code><button type="button" class="copy" data-copy="cmd">Copy</button></div>
+    </div>
+    <div>
+      <div class="graph" id="graph">
+        <svg id="tree" role="img" aria-label="The 75 checkpoints of the Pico food-delivery prototype, drawn as a branching tree. One highlighted path is the order going through; the rest are the journeys the runtime found."></svg>
+        <div class="card" id="card" aria-hidden="true"></div>
+      </div>
+      <p class="note">This is real data: a food-delivery prototype an agent wrote. A demo would show <b>the one yellow path</b>. The runtime found <span id="count">36</span> journeys across 75 checkpoints, and kept the full state at each. Point at any one.</p>
+    </div>
+  </main>
 </div>
-</main>
-</div>
 
-<section id="try" class="band"><div class="wrap">
-  <h2>Try it in your browser</h2>
-  <p class="sub">These are real exports, the same single file a reviewer receives. Nothing is installed and nothing leaves your browser. Pick a journey, step back to a decision and choose differently, open the Map, or leave a note with Feedback.</p>
-  <div class="grid demos">
-    <a class="card demo" href="try/pico.html"><span class="pill">Phone · 36 journeys</span><h3>Pico food delivery</h3><p>Order dinner, then hit a closed kitchen, a sold-out item, an invalid promo and a declined card.</p><b>Open prototype →</b></a>
-    <a class="card demo" href="try/relay.html"><span class="pill">Desktop · 144 journeys</span><h3>Relay service desk</h3><p>Work a support queue where requests are denied or time out, and retrying has to keep your place.</p><b>Open prototype →</b></a>
-    <a class="card demo" href="try/library.html"><span class="pill">Phone · 5 journeys</span><h3>Fieldnotes Library</h3><p>Reserve a book that turns out to be checked out, then try a different pickup date.</p><b>Open prototype →</b></a>
-    <a class="card demo" href="try/alpine.html"><span class="pill">Phone · 5 journeys</span><h3>Alpine stays</h3><p>Book a cabin, find the dates unavailable and change the stay without starting over.</p><b>Open prototype →</b></a>
-    <a class="card demo" href="try/coffee.html"><span class="pill">Phone · 3 journeys</span><h3>Coffee pickup</h3><p>The 38-line starter every new project begins from. The smallest thing Laguna can run.</p><b>Open prototype →</b></a>
+<section class="agent" id="agent">
+  <div class="wrap">
+    <h2>You describe it. Your agent writes it. <em>Then your agent drives it.</em></h2>
+    <div class="said">
+      <p class="bubble"><small>You</small>Prototype a food-delivery checkout. Show me what happens when the card is declined.</p>
+      <p class="reply">Nobody writes a prototype by hand any more, so Laguna is built for the thing that does. Your agent writes <code>model.js</code> (state and actions as plain functions), <code>view.js</code> (what each state looks like) and a list of scenarios. <b>The runtime does the rest:</b> it runs every path, finds the journeys nobody listed, and checks your rules on every state it can reach.</p>
+    </div>
+
+    <div class="drive">
+      <div>
+        <h3>No browser. No screenshots.</h3>
+        <p>The agent reads and steers the prototype as JSON from a command line, a few hundred tokens at a time. These are real commands and real output from that food-delivery example.</p>
+        <ul class="verbs" role="tablist" aria-label="What the agent can do">
+          <li role="presentation"><button role="tab" aria-selected="true" aria-controls="out" data-t="inspect"><b>Understand</b><span>Read any checkpoint: its state, and every action available from it.</span></button></li>
+          <li role="presentation"><button role="tab" aria-selected="false" aria-controls="out" data-t="act"><b>Act</b><span>Take a step from any checkpoint and get the new state back. The old branch stays.</span></button></li>
+          <li role="presentation"><button role="tab" aria-selected="false" aria-controls="out" data-t="check"><b>Diagnose</b><span>Run every scenario, verify rules on all reachable states, and click the real controls.</span></button></li>
+          <li role="presentation"><button role="tab" aria-selected="false" aria-controls="out" data-t="atlas"><b>Question</b><span>Explore the model and raise the design questions the journeys imply.</span></button></li>
+          <li role="presentation"><button role="tab" aria-selected="false" aria-controls="out" data-t="propose"><b>Propose</b><span>Draft a change. You see it beside the saved version and approve it, or send it back.</span></button></li>
+        </ul>
+      </div>
+      <div class="term">
+        <header><i></i><i></i><i></i><span>dinner · laguna</span></header>
+        <pre id="out" role="tabpanel" aria-live="polite" tabindex="0"></pre>
+      </div>
+    </div>
   </div>
-  <p class="sub" style="margin:28px 0 0">Want to change one? <a href="#start">Copy it to your machine</a> with one command and edit three small files.</p>
-</div></section>
+</section>
 
-<section id="how"><div class="wrap">
-  <h2>How it works</h2>
-  <p class="sub">A prototype is three small files. An agent writes them in a few hundred lines, and Laguna does the rest.</p>
-  <div class="grid">
-    <div class="card"><div class="num">1</div><h3>Model the flow</h3><p>A state model lists the actions valid on each screen and what each one does, including declines, sold-out items and timeouts.</p></div>
-    <div class="card"><div class="num">2</div><h3>Check every journey</h3><p>Named scenarios must pass, rules must hold on every path, and a headless browser clicks the real controls to prove the screens can do it.</p></div>
-    <div class="card"><div class="num">3</div><h3>Share one file</h3><p>Export a single HTML file. A reviewer opens it with nothing to install, tries any branch and sends notes back.</p></div>
+<section class="try" id="try">
+  <div class="wrap">
+    <h2>Step back to any decision. Choose differently.</h2>
+    <p class="sub">Each of these is one HTML file, the same file a reviewer receives. Nothing is installed and nothing leaves your browser. Pick a journey, open the Map, go back to a checkpoint and take the other branch: everything the user had done up to that point is still there.</p>
+    <div class="bench">
+      <ul class="picks" role="tablist" aria-label="Live prototypes">
+        <li role="presentation"><button role="tab" aria-selected="true" data-src="try/pico.html"><b>Pico food delivery <i>36 journeys</i></b><span>A closed kitchen, a sold-out item, an invalid promo and a declined card.</span></button></li>
+        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/relay.html"><b>Relay service desk <i>144 journeys</i></b><span>A support queue where requests are denied or time out, and retrying keeps your place.</span></button></li>
+        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/library.html"><b>Fieldnotes Library <i>5 journeys</i></b><span>Reserve a book that turns out to be checked out, then try another date.</span></button></li>
+        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/alpine.html"><b>Alpine stays <i>5 journeys</i></b><span>Book a cabin, find the dates gone and change the stay without starting over.</span></button></li>
+        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/coffee.html"><b>Coffee pickup <i>3 journeys</i></b><span>The 38-line starter. The smallest thing the runtime can run.</span></button></li>
+      </ul>
+      <div>
+        <div class="frame">
+          <div class="bar"><span id="fname">Pico food delivery</span><a id="fopen" href="try/pico.html">Open full screen</a></div>
+          <iframe id="live" title="Live Laguna prototype: Pico food delivery" src="try/pico.html" loading="lazy"></iframe>
+        </div>
+        <p class="hint">On a small screen, “Open full screen” is the better way in.</p>
+      </div>
+    </div>
   </div>
-</div></section>
+</section>
 
-<section class="band"><div class="wrap">
-  <h2>See the paths nobody tried</h2>
-  <ul class="points">
-    <li><b>Journeys.</b> Every checked scenario and every extra path the explorer found, listed and playable.</li>
-    <li><b>Map.</b> All checkpoints and how they branch. Step back to any decision and choose differently.</li>
-    <li><b>Design review.</b> Questions raised from the shape of the flow: dead ends, loops, and failures with no way to recover.</li>
-    <li><b>Feedback.</b> Reviewers pin notes to a screen in the exported file. Import them and the paths they explored.</li>
-  </ul>
-  <div class="shot crop"><img src="map.png" width="2880" height="1720" alt="One journey on the map: a declined card recovered by switching to a wallet payment"></div>
-</div></section>
+<section class="views">
+  <div class="wrap">
+    <h2>One runtime. Everyone gets their own view of it.</h2>
+    <p class="sub">The same graph of checkpoints, read three ways.</p>
 
-<section><div class="wrap">
-  <h2>Who it is for</h2>
-  <div class="grid" style="margin-top:26px">
-    <div class="card"><h3>Designers and product managers</h3><p>Try a flow, failure cases included, before anyone builds it. A design-tool prototype has screens but no state.</p></div>
-    <div class="card"><h3>Developers working with an agent</h3><p>Make the agent's prototype checkable, and cheap: a first build needs about 1,300 tokens of instructions.</p></div>
-    <div class="card"><h3>Reviewers</h3><p>One file, any browser, no account. Click through any branch and leave notes where they apply.</p></div>
+    <div class="view">
+      <div>
+        <p class="who">For designers</p>
+        <h3>A map you can click through</h3>
+        <p>Every screen sits on a map, wired to the screen before it. Zoomed out it is the whole flow as labels; zoom in and they become the real screens.</p>
+        <ul><li>Open the declined card, the sold-out item, the empty bag, as states you can stand in.</li><li>Share one HTML file. Reviewers pin notes to the exact screen.</li></ul>
+      </div>
+      <div class="shot"><img src="map.png" width="2880" height="1720" loading="lazy" alt="The Laguna map: one journey through a declined card, recovered by switching to a wallet payment, with its branches around it"></div>
+    </div>
+
+    <div class="view flip">
+      <div>
+        <p class="who">For product</p>
+        <h3>Journeys, and the questions they raise</h3>
+        <p>A demo shows one flow; the decision in front of you affects all of them. Laguna lists every journey and reads questions off the shape of the flow.</p>
+        <ul><li>State a rule once. It is checked on every reachable state: 2,004 of them in this example.</li><li>When the agent proposes a change, compare it with the saved version before anything is written.</li></ul>
+      </div>
+      <div class="ask">
+        <blockquote>“Place order” can end at “Invalid promo” or “Order received”. From “Invalid promo”, can people recover without losing progress?</blockquote>
+        <p>Raised by <code>laguna atlas</code>, word for word. Nobody had to think of it.</p>
+      </div>
+    </div>
+
+    <div class="view">
+      <div>
+        <p class="who">For engineers</p>
+        <h3>Tests your real product can run</h3>
+        <p>The prototype is not thrown away. Export its journeys as Playwright tests, each step carrying the state the model expects, then say once how each action is done in your product.</p>
+        <ul><li>Zero runtime dependencies. Node 22.18 or later.</li><li>MIT licensed.</li></ul>
+      </div>
+<pre><code><span class="c">$ laguna export tests --tests --all   # 36 journeys</span>
+
+<span class="c">// laguna.bindings.mjs: yours to edit</span>
+<span class="k">export default</span> {
+  url: <span class="s">'https://staging.example.com/checkout'</span>,
+  actions: {
+    <span class="k">async</span> pay(page, input) {
+      <span class="k">await</span> page.getByLabel(<span class="s">'Payment'</span>).selectOption(input.card)
+      <span class="k">await</span> page.getByRole(<span class="s">'button'</span>, {name: <span class="s">'Place order'</span>}).click()
+    },
+  },
+  expect: {
+    <span class="k">async</span> total(page, value) {
+      <span class="k">await</span> expect(page.getByTestId(<span class="s">'total'</span>))
+        .toHaveText(<span class="s">'$'</span> + (value / 100).toFixed(2))
+    },
+  },
+}</code></pre>
+    </div>
   </div>
-</div></section>
+</section>
 
-<section id="start" class="band"><div class="wrap">
-  <h2>Get started</h2>
-  <p class="sub">Node.js 22.18 or later and a browser. No dependencies and nothing installed globally.</p>
-<pre><code>npx @mohsalsaleem/laguna init dinner --template pico   <span class="c"># copy an example</span>
-cd dinner
-npx @mohsalsaleem/laguna check    <span class="c"># scenarios, rules and the rendered controls</span>
-npx @mohsalsaleem/laguna atlas    <span class="c"># map every journey</span>
-npx @mohsalsaleem/laguna dev      <span class="c"># open the workspace</span>
-npx @mohsalsaleem/laguna export dinner.html</code></pre>
-  <p class="sub" style="margin:26px 0 14px">To build from your own idea, add the skill to your coding agent and describe the flow.</p>
-<pre><code><span class="c"># Any agent: Cursor, Codex, Copilot, Gemini CLI, opencode</span>
-npx skills add https://github.com/mohsalsaleem/laguna --skill laguna
+<section class="start" id="start">
+  <div class="wrap">
+    <h2>Hand it to your agent.</h2>
+    <p class="sub">Add the skill, then describe a flow in a sentence. Or copy a finished example and look around first. Node.js 22.18 or later and a browser; nothing is installed globally.</p>
+    <div class="steps">
+      <div>
+        <div class="row"><h3>Give your agent the skill</h3><button type="button" class="copy" data-copy="c1">Copy first line</button></div>
+        <div class="block"><pre><code><span class="c"># Cursor, Codex, Copilot, Gemini CLI, opencode</span>
+<span id="c1">npx skills add https://github.com/mohsalsaleem/laguna --skill laguna</span>
 
 <span class="c"># Claude Code</span>
 /plugin marketplace add mohsalsaleem/laguna
@@ -143,22 +352,204 @@ npx skills add https://github.com/mohsalsaleem/laguna --skill laguna
 
 <span class="c"># Codex</span>
 codex plugin marketplace add mohsalsaleem/laguna
-codex plugin add laguna@laguna</code></pre>
-</div></section>
+codex plugin add laguna@laguna</code></pre></div>
+      </div>
+      <div>
+        <div class="row"><h3>Or start from an example</h3><button type="button" class="copy" data-copy="c2">Copy first line</button></div>
+        <div class="block"><pre><code><span id="c2">npx @mohsalsaleem/laguna init dinner --template pico</span>
+cd dinner
+npx @mohsalsaleem/laguna check    <span class="c"># scenarios, rules, controls</span>
+npx @mohsalsaleem/laguna atlas    <span class="c"># map every journey</span>
+npx @mohsalsaleem/laguna dev      <span class="c"># open the workspace</span>
+npx @mohsalsaleem/laguna export dinner.html</code></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
 
-<div class="wrap">
 <footer>
-  <span>Laguna is open source under the MIT licence.</span>
-  <span><a href="https://github.com/mohsalsaleem/laguna">GitHub</a> · <a href="https://www.npmjs.com/package/@mohsalsaleem/laguna">npm</a> · <a href="https://github.com/mohsalsaleem/laguna/blob/main/CHANGELOG.md">Changelog</a></span>
+  <div class="wrap">
+    <span>Laguna is open source under the MIT licence.</span>
+    <span><a href="https://github.com/mohsalsaleem/laguna">GitHub</a> · <a href="https://www.npmjs.com/package/@mohsalsaleem/laguna">npm</a> · <a href="https://github.com/mohsalsaleem/laguna/blob/main/ARCHITECTURE.md">How it works</a> · <a href="https://github.com/mohsalsaleem/laguna/blob/main/CHANGELOG.md">Changelog</a></span>
+  </div>
 </footer>
-</div>
+
 <script>
-const b=document.getElementById('copy')
-b.addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText(document.getElementById('cmd').textContent);b.textContent='Copied'}
-  catch{b.textContent='Select and copy'}
-  setTimeout(()=>b.textContent='Copy',1600)
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches
+const $=id=>document.getElementById(id)
+
+// ----- copy buttons
+for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{
+  const label=b.dataset.label||(b.dataset.label=b.textContent)
+  try{await navigator.clipboard.writeText($(b.dataset.copy).textContent);b.textContent='Copied'}
+  catch{b.textContent='Select it'}
+  setTimeout(()=>b.textContent=label,1600)
 })
+
+// ----- the hero graph: every checkpoint of the Pico example, as the runtime recorded it
+// row: [parent, title, action that led here, screen, shop, address, card, code, total, next actions]
+const G=[[-1,"Nearby restaurants","","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[0,"Ciao Roma","Ciao Roma","menu","Ciao Roma","Home","Visa","",0,["Add Hot honey pie","Add Margherita","Check availability","Browse restaurants"]],[1,"Your bag","Add Hot honey pie","bag","Ciao Roma","Home","Visa","",1900,["View menu","Checkout","Remove one Hot honey pie","Add Hot honey pie"]],[1,"Sold out","Check availability","sold","Ciao Roma","Home","Visa","",0,["Add Margherita","View menu"]],[2,"Checkout","Checkout","checkout","Ciao Roma","Home","Visa","",1900,["Edit bag","Place order"]],[4,"Order received","Place order","placed","Ciao Roma","Home","Visa","",1900,["Follow order","Cancel order"]],[0,"Kitchen closed","Nori Club","closed","","Home","Visa","",0,["Browse restaurants","Try Stack House"]],[6,"Stack House","Try Stack House","menu","Stack House","Home","Visa","",0,["Add Double smash","Add Garden stack","Check availability","Browse restaurants"]],[7,"Your bag","Add Garden stack","bag","Stack House","Home","Visa","",1350,["View menu","Checkout","Remove one Garden stack","Add Garden stack"]],[8,"Checkout","Checkout","checkout","Stack House","Home","Visa","",1350,["Edit bag","Place order"]],[9,"Order received","Place order","placed","Stack House","Home","Visa","",1350,["Follow order","Cancel order"]],[0,"Stack House","Stack House","menu","Stack House","Home","Visa","",0,["Add Double smash","Add Garden stack","Check availability","Browse restaurants"]],[11,"Your bag","Add Double smash","bag","Stack House","Home","Visa","",1450,["View menu","Checkout","Remove one Double smash","Add Double smash"]],[12,"Stack House","View menu","menu","Stack House","Home","Visa","",1450,["Add Double smash","Add Garden stack","Check availability","View bag"]],[13,"Sold out","Check availability","sold","Stack House","Home","Visa","",1450,["Add Garden stack","View menu"]],[14,"Your bag","Add Garden stack","bag","Stack House","Home","Visa","",2550,["View menu","Checkout","Remove one Double smash","Add Double smash","Remove one Garden stack","Add Garden stack"]],[2,"Your bag","Remove one Hot honey pie","bag","Ciao Roma","Home","Visa","",0,["View menu","Browse restaurants"]],[16,"Ciao Roma","View menu","menu","Ciao Roma","Home","Visa","",0,["Add Hot honey pie","Add Margherita","Check availability","Browse restaurants"]],[17,"Your bag","Add Margherita","bag","Ciao Roma","Home","Visa","",1650,["View menu","Checkout","Remove one Margherita","Add Margherita"]],[18,"Your bag","Add Margherita","bag","Ciao Roma","Home","Visa","",3050,["View menu","Checkout","Remove one Margherita","Add Margherita"]],[4,"Outside delivery zone","Place order","range","Ciao Roma","Beach","Visa","",1900,["Review checkout","Use home address"]],[4,"Outside delivery zone","Place order","range","Ciao Roma","Beach","Visa","PICO5",1400,["Review checkout","Use home address"]],[21,"Checkout","Use home address","checkout","Ciao Roma","Home","Visa","PICO5",1400,["Edit bag","Place order"]],[22,"Order received","Place order","placed","Ciao Roma","Home","Visa","PICO5",1400,["Follow order","Cancel order"]],[4,"Invalid promo","Place order","promo","Ciao Roma","Home","Visa","EXPIRED",1900,["Review checkout","Remove code"]],[24,"Checkout","Remove code","checkout","Ciao Roma","Home","Visa","",1900,["Edit bag","Place order"]],[25,"Order received","Place order","placed","Ciao Roma","Home","Visa","",1900,["Follow order","Cancel order"]],[4,"Card declined","Place order","declined","Ciao Roma","Work","Debit","PICO5",1400,["Review checkout","Switch to wallet"]],[27,"Checkout","Switch to wallet","checkout","Ciao Roma","Work","Wallet","PICO5",1400,["Edit bag","Place order"]],[4,"Card declined","Place order","declined","Ciao Roma","Home","Debit","PICO5",1400,["Review checkout","Switch to wallet"]],[29,"Checkout","Switch to wallet","checkout","Ciao Roma","Home","Wallet","PICO5",1400,["Edit bag","Place order"]],[30,"Order received","Place order","placed","Ciao Roma","Home","Wallet","PICO5",1400,["Follow order","Cancel order"]],[4,"Order received","Place order","placed","Ciao Roma","Home","Visa","PICO5",1400,["Follow order","Cancel order"]],[32,"Confirm cancellation","Cancel order","cancel","Ciao Roma","Home","Visa","PICO5",1400,["Cancel & refund","Keep my order"]],[33,"Refund started","Cancel & refund","refund","Ciao Roma","Home","Visa","PICO5",1400,["Review checkout","Browse restaurants"]],[5,"Confirm cancellation","Cancel order","cancel","Ciao Roma","Home","Visa","",1900,["Cancel & refund","Keep my order"]],[35,"Order received","Keep my order","placed","Ciao Roma","Home","Visa","",1900,["Follow order","Cancel order"]],[36,"In the kitchen","Follow order","prep","Ciao Roma","Home","Visa","",1900,["Track courier","Simulate a delay"]],[5,"In the kitchen","Follow order","prep","Ciao Roma","Home","Visa","",1900,["Track courier","Simulate a delay"]],[38,"Courier delayed","Simulate a delay","delay","Ciao Roma","Home","Visa","",1900,["Track courier","Cancel for a full refund"]],[39,"Refund started","Cancel for a full refund","refund","Ciao Roma","Home","Visa","",1900,["Review checkout","Browse restaurants"]],[39,"Out for delivery","Track courier","route","Ciao Roma","Home","Visa","",1900,["Simulate arrival"]],[41,"Delivered","Simulate arrival","delivered","Ciao Roma","Home","Visa","",1900,["Everything was great","Report a missing item","Review checkout"]],[38,"Out for delivery","Track courier","route","Ciao Roma","Home","Visa","",1900,["Simulate arrival"]],[43,"Delivered","Simulate arrival","delivered","Ciao Roma","Home","Visa","",1900,["Everything was great","Report a missing item","Review checkout"]],[44,"Thanks for rating","Everything was great","rated","Ciao Roma","Home","Visa","",1900,["Browse restaurants"]],[32,"In the kitchen","Follow order","prep","Ciao Roma","Home","Visa","PICO5",1400,["Track courier","Simulate a delay"]],[46,"Out for delivery","Track courier","route","Ciao Roma","Home","Visa","PICO5",1400,["Simulate arrival"]],[47,"Delivered","Simulate arrival","delivered","Ciao Roma","Home","Visa","PICO5",1400,["Everything was great","Report a missing item","Review checkout"]],[48,"Report a problem","Report a missing item","issue","Ciao Roma","Home","Visa","PICO5",1400,["Back to order","Hot honey pie"]],[49,"Credit issued","Hot honey pie","credit","Ciao Roma","Home","Visa","PICO5",1400,["Browse restaurants"]],[44,"Checkout","Review checkout","checkout","Ciao Roma","Home","Visa","",1900,["Edit bag","Place order"]],[35,"Refund started","Cancel & refund","refund","Ciao Roma","Home","Visa","",1900,["Review checkout","Browse restaurants"]],[52,"Checkout","Review checkout","checkout","Ciao Roma","Home","Visa","",1900,["Edit bag","Place order"]],[53,"Order received","Place order","placed","Ciao Roma","Home","Visa","",1900,["Follow order","Cancel order"]],[1,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[6,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[11,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[2,"Your bag","Add Hot honey pie","bag","Ciao Roma","Home","Visa","",3550,["View menu","Checkout","Remove one Hot honey pie","Add Hot honey pie"]],[3,"Your bag","Add Margherita","bag","Ciao Roma","Home","Visa","",1650,["View menu","Checkout","Remove one Margherita","Add Margherita"]],[3,"Ciao Roma","View menu","menu","Ciao Roma","Home","Visa","",0,["Add Hot honey pie","Add Margherita","Check availability","Browse restaurants"]],[4,"Your bag","Edit bag","bag","Ciao Roma","Home","Visa","",1900,["View menu","Checkout","Remove one Hot honey pie","Add Hot honey pie"]],[16,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[59,"Your bag","Remove one Margherita","bag","Ciao Roma","Home","Visa","",0,["View menu","Browse restaurants"]],[13,"Your bag","View bag","bag","Stack House","Home","Visa","",1450,["View menu","Checkout","Remove one Double smash","Add Double smash"]],[20,"Checkout","Review checkout","checkout","Ciao Roma","Beach","Visa","",1900,["Edit bag","Place order"]],[24,"Checkout","Review checkout","checkout","Ciao Roma","Home","Visa","EXPIRED",1900,["Edit bag","Place order"]],[27,"Checkout","Review checkout","checkout","Ciao Roma","Work","Debit","PICO5",1400,["Edit bag","Place order"]],[14,"Stack House","View menu","menu","Stack House","Home","Visa","",1450,["Add Double smash","Add Garden stack","Check availability","View bag"]],[28,"Order received","Place order","placed","Ciao Roma","Work","Wallet","PICO5",1400,["Follow order","Cancel order"]],[67,"Card declined","Place order","declined","Ciao Roma","Work","Debit","PICO5",1400,["Review checkout","Switch to wallet"]],[52,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[45,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]],[49,"Delivered","Back to order","delivered","Ciao Roma","Home","Visa","PICO5",1400,["Everything was great","Report a missing item","Review checkout"]],[50,"Nearby restaurants","Browse restaurants","home","","Home","Visa","",0,["Ciao Roma","Stack House","Nori Club"]]]
+{
+  const NS='http://www.w3.org/2000/svg',W=760,H=600,svg=$('tree'),card=$('card'),box=$('graph')
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`)
+  const kids=G.map(()=>[]);G.forEach((n,i)=>{if(n[0]>=0)kids[n[0]].push(i)})
+  const depth=G.map(()=>0),y=G.map(()=>0);let row=0,deep=0
+  const walk=(i,d)=>{depth[i]=d;deep=Math.max(deep,d);if(!kids[i].length)y[i]=row++;else{kids[i].forEach(k=>walk(k,d+1));y[i]=(y[kids[i][0]]+y[kids[i].at(-1)])/2}}
+  walk(0,0)
+  const px=i=>14+depth[i]*(W-28)/deep,py=i=>16+y[i]*(H-32)/(row-1)
+  const main=new Set([0]);for(let i=0;kids[i].length;){i=kids[i][0];main.add(i)}
+  const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e}
+  const edges=[],dots=[]
+  G.forEach((n,i)=>{if(i){const p=n[0],mx=(px(p)+px(i))/2
+    edges[i]=el('path',{d:`M${px(p)} ${py(p)}C${mx} ${py(p)} ${mx} ${py(i)} ${px(i)} ${py(i)}`,class:'edge'+(main.has(i)?' main':''),pathLength:1})}})
+  for(const i of main)if(i)svg.append(edges[i])
+  G.forEach((n,i)=>{dots[i]=el('circle',{cx:px(i),cy:py(i),r:main.has(i)?5.5:kids[i].length?3.6:4.4,class:'dot'+(main.has(i)?' main':kids[i].length?'':' end')})})
+  const last=[...main].at(-1)
+  const tag=el('text',{x:px(last)+12,y:py(last)+4,class:'tag'});tag.textContent='the path a demo shows'
+  const ring=el('circle',{r:13,class:'ring'})
+  const money=c=>'$'+(c/100).toFixed(2)
+  let on=-1
+  const show=i=>{
+    if(on>=0)dots[on].classList.remove('on')
+    for(const e of svg.querySelectorAll('.lit'))e.classList.remove('lit')
+    on=i;if(i<0){card.classList.remove('show');ring.style.opacity=0;return}
+    for(let k=i;k>0;k=G[k][0]){edges[k].classList.add('lit');dots[G[k][0]].classList.add('lit')}
+    dots[i].classList.add('on');ring.setAttribute('cx',px(i));ring.setAttribute('cy',py(i))
+    if(!calm)ring.animate([{opacity:.9,r:8},{opacity:0,r:24}],{duration:900,easing:'ease-out'})
+    const n=G[i],rows=[['screen',n[3]],n[4]&&['shop',n[4]],['address',n[5]],['card',n[6]],['code',n[7]||'none'],['total',money(n[8])]].filter(Boolean)
+    card.innerHTML=`<h3>${n[1]}<i>s${i+1}</i></h3><p class="via">${i?'reached by “'+n[2]+'”':'where every journey starts'}</p><dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl><p class="next">${n[9].length?'From here: '+n[9].join(' · '):'A journey ends here.'}</p>`
+    card.classList.add('show')
+    if(getComputedStyle(card).position==='absolute'){
+      const s=box.clientWidth/W,x=px(i)*s,yy=py(i)*s,cw=card.offsetWidth,ch=card.offsetHeight
+      card.style.left=Math.max(0,Math.min(box.clientWidth-cw,x>box.clientWidth*.55?x-cw-18:x+18))+'px'
+      card.style.top=Math.max(-10,Math.min(box.clientHeight-ch+30,yy-ch/2))+'px'
+    }
+  }
+  // a short tour while nobody is pointing, so the states are visible without a mouse
+  const pick=t=>G.findIndex(n=>n[1]===t),tour=['Card declined','Invalid promo','Sold out','Refund started','Kitchen closed','Delivered','Outside delivery zone'].map(pick).filter(i=>i>=0)
+  let step=0,held=false,seen=true,timer
+  const next=()=>{if(!held&&seen)show(tour[step++%tour.length])}
+  G.forEach((n,i)=>{const h=el('circle',{cx:px(i),cy:py(i),r:11,class:'hit'})
+    h.addEventListener('pointerenter',()=>{held=true;show(i)})
+    h.addEventListener('click',()=>{held=true;show(i)})})
+  box.addEventListener('pointerleave',()=>{held=false})
+  new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe(box)
+  if(calm)show(tour[0])
+  else{
+    // the demo path draws first, then every other branch grows out of it
+    const grow=(e,delay,dur)=>e.animate([{strokeDasharray:1,strokeDashoffset:1},{strokeDasharray:1,strokeDashoffset:0}],{duration:dur,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})
+    const pop=(e,delay)=>e.animate([{opacity:0,transform:'scale(.2)'},{opacity:1,transform:'scale(1)'}],{duration:420,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})
+    for(const d of dots){d.style.transformBox='fill-box';d.style.transformOrigin='center'}
+    G.forEach((n,i)=>{const m=main.has(i),t=m?depth[i]*150:1100+depth[i]*120+y[i]*14
+      if(i)grow(edges[i],t,m?260:520);pop(dots[i],t+(m?140:300))})
+    tag.animate([{opacity:0},{opacity:1}],{duration:400,delay:900,fill:'backwards'})
+    const c=$('count'),t0=performance.now()+1100
+    const tick=t=>{const p=Math.max(0,Math.min(1,(t-t0)/1800));c.textContent=Math.round(1+35*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(tick)}
+    c.textContent=1;requestAnimationFrame(tick)
+    setTimeout(()=>{next();timer=setInterval(next,2800)},3300)
+  }
+}
+
+// ----- the agent terminal: real commands, real output (trimmed where marked)
+const T={
+inspect:`<span class="p">$</span> laguna inspect s28
+{
+  <span class="k">"id"</span>: <span class="s">"s28"</span>, <span class="k">"parent"</span>: <span class="s">"s5"</span>,
+  <span class="k">"label"</span>: <span class="s">"Place order"</span>,
+  <span class="k">"input"</span>: { <span class="k">"card"</span>: <span class="s">"Debit"</span>, <span class="k">"code"</span>: <span class="s">"pico5"</span>, <span class="k">"address"</span>: <span class="s">"Work"</span> },
+  <span class="k">"title"</span>: <span class="s">"Card declined"</span>,
+  <span class="k">"state"</span>: {
+    <span class="k">"screen"</span>: <span class="s">"declined"</span>,
+    <span class="k">"bag"</span>: [1, 0], <span class="k">"address"</span>: <span class="s">"Work"</span>,
+    <span class="k">"card"</span>: <span class="s">"Debit"</span>, <span class="k">"code"</span>: <span class="s">"PICO5"</span>, <span class="k">"total"</span>: 1400, <span class="c">…</span>
+  },
+  <span class="k">"actions"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"edit"</span>,   <span class="k">"label"</span>: <span class="s">"Review checkout"</span> },
+    { <span class="k">"id"</span>: <span class="s">"wallet"</span>, <span class="k">"label"</span>: <span class="s">"Switch to wallet"</span> }
+  ]
+}`,
+act:`<span class="p">$</span> laguna act wallet --from s28
+{
+  <span class="k">"id"</span>: <span class="s">"s29"</span>, <span class="k">"parent"</span>: <span class="s">"s28"</span>,
+  <span class="k">"label"</span>: <span class="s">"Switch to wallet"</span>,
+  <span class="k">"title"</span>: <span class="s">"Checkout"</span>,
+  <span class="k">"state"</span>: {
+    <span class="k">"screen"</span>: <span class="s">"checkout"</span>,
+    <span class="k">"bag"</span>: [1, 0], <span class="k">"address"</span>: <span class="s">"Work"</span>,
+    <span class="k">"card"</span>: <span class="s">"Wallet"</span>, <span class="k">"code"</span>: <span class="s">"PICO5"</span>, <span class="k">"total"</span>: 1400, <span class="c">…</span>
+  }, <span class="c">…</span>
+}
+
+<span class="c"># The bag, the work address and the discount all survived
+# the switch. s28 is still there to go back to.</span>`,
+check:`<span class="p">$</span> laguna check
+{
+  <span class="k">"name"</span>: <span class="s">"Pico · Food delivery"</span>,
+  <span class="k">"passed"</span>: [
+    <span class="g">"Place a pizza order"</span>,
+    <span class="g">"Restaurant closed, switch kitchens"</span>,
+    <span class="g">"Card declined"</span>,
+    <span class="g">"Keep bag, work address and discount on wallet switch"</span>,
+    <span class="c">… 14 more</span>
+  ],
+  <span class="k">"properties"</span>: {
+    <span class="k">"passed"</span>: [
+      <span class="g">"Total is never negative"</span>,
+      <span class="g">"A declined card can still be paid"</span>,
+      <span class="g">"Checkout always has something in the bag"</span>
+    ],
+    <span class="k">"failed"</span>: [], <span class="k">"states"</span>: 2004, <span class="k">"complete"</span>: true
+  },
+  <span class="k">"view"</span>: { <span class="k">"passed"</span>: 18, <span class="k">"failed"</span>: [] }
+}`,
+atlas:`<span class="p">$</span> laguna atlas
+{
+  <span class="k">"findings"</span>: [
+    { <span class="k">"at"</span>: <span class="s">"s28"</span>, <span class="k">"kind"</span>: <span class="s">"recovery"</span>,
+      <span class="k">"question"</span>: <span class="s">"At “Card declined”, “A declined card can
+        still be paid” holds through “Switch to wallet”.
+        Does that path keep people’s progress?"</span> },
+    { <span class="k">"at"</span>: <span class="s">"s25"</span>, <span class="k">"kind"</span>: <span class="s">"recovery"</span>,
+      <span class="k">"question"</span>: <span class="s">"“Place order” can end at “Invalid promo”
+        or “Order received”. From “Invalid promo”, can
+        people recover without losing progress?"</span> }
+  ],
+  <span class="k">"screens"</span>: 20, <span class="k">"checked"</span>: 18,
+  <span class="k">"journeys"</span>: 36, <span class="k">"checkpoints"</span>: 75, <span class="c">…</span>
+}`,
+propose:`<span class="p">$</span> laguna dev
+<span class="c"># the workspace is open in your browser</span>
+
+<span class="p">$</span> laguna agent propose.json
+<span class="c"># The agent sends new branches, or an edit to the model
+# and view, as a proposal. Nothing is saved yet.</span>
+
+<span class="c"># In the workspace you get three tabs:</span>
+  Saved      <span class="c">the prototype as it stands</span>
+  Compare    <span class="c">saved and proposed, side by side</span>
+  Proposed   <span class="c">an interactive draft you can click through</span>
+
+<span class="c"># Then one of two buttons:</span>
+  <span class="g">Approve proposal</span>     Request changes`}
+{
+  const out=$('out'),tabs=[...document.querySelectorAll('.verbs button')]
+  const pick=b=>{for(const t of tabs)t.setAttribute('aria-selected',t===b);out.innerHTML=T[b.dataset.t]
+    if(!calm)out.animate([{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'cubic-bezier(.16,1,.3,1)'})}
+  tabs.forEach((b,i)=>{b.addEventListener('click',()=>pick(b))
+    b.addEventListener('keydown',e=>{const d=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(d){e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();pick(n)}})})
+  out.innerHTML=T.inspect
+}
+
+// ----- live prototypes
+{
+  const tabs=[...document.querySelectorAll('.picks button')],live=$('live')
+  for(const b of tabs)b.addEventListener('click',()=>{
+    for(const t of tabs)t.setAttribute('aria-selected',t===b)
+    const name=b.querySelector('b').firstChild.textContent.trim()
+    live.src=b.dataset.src;live.title='Live Laguna prototype: '+name
+    $('fname').textContent=name;$('fopen').href=b.dataset.src
+  })
+}
 </script>
 </body>
 </html>

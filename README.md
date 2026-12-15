@@ -1,9 +1,11 @@
 # Laguna
 
-Laguna turns a product idea into a clickable prototype where every decision point stays
-open. You describe a flow to a coding agent. It writes a small state model and a view.
-Laguna then maps every journey through it, checks the ones you care about, and gives you
-one HTML file to send to the people whose opinion you need.
+Laguna is a runtime for prototypes, with first-class support for coding agents.
+
+You describe a flow. Your agent writes a small state model and a view. Laguna runs every
+path through it, keeps the state of every step, and shows the result three ways: a map you
+can click through, a list of journeys with the design questions they raise, and the same
+data as JSON so the agent can inspect, check and change the prototype without a browser.
 
 **[Try five live prototypes in your browser](https://laguna.mohsal.dev/#try)**, with nothing to install.
 

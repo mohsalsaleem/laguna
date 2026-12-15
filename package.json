@@ -1,7 +1,7 @@
 {
   "name": "@mohsalsaleem/laguna",
   "version": "0.7.0",
-  "description": "Branching, playable prototypes for coding agents: a state model, checked journeys, design review and one HTML file to share",
+  "description": "A prototype runtime with first-class agent support: a state model, every path run, every state kept, checked journeys and one HTML file to share",
   "keywords": [
     "prototype",
     "prototyping",

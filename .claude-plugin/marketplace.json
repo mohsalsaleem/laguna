@@ -1,6 +1,6 @@
 {
   "name": "laguna",
-  "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share.",
+  "description": "A prototype runtime with first-class agent support. Your agent writes a small state model and view; Laguna runs every path, keeps every state, and lets you both explore, check and share it.",
   "owner": {
     "name": "Mohamed Saleem",
     "url": "https://github.com/mohsalsaleem"
@@ -9,7 +9,7 @@
     {
       "name": "laguna",
       "source": "./",
-      "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share."
+      "description": "A prototype runtime with first-class agent support. Your agent writes a small state model and view; Laguna runs every path, keeps every state, and lets you both explore, check and share it."
     }
   ]
 }
