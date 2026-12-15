@@ -48,7 +48,9 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     socket?.close()
     chrome.kill()
     await new Promise(done=>chrome.exitCode===null&&chrome.signalCode===null?chrome.once('exit',done):done(null))
-    rmSync(dir,{recursive:true,force:true,maxRetries:5})
+    // Chrome's helper processes can outlive it briefly and still write to the profile.
+    // A leftover temporary profile must never fail a check.
+    try{rmSync(dir,{recursive:true,force:true,maxRetries:10,retryDelay:100})}catch{}
   }
   try{
     const address=await new Promise<string>((done,fail)=>{
