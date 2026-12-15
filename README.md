@@ -251,7 +251,7 @@ The process exits with status 1 at EOF if any request failed.
 | `feedback` | Read the latest decision, proposal ID and reviewer note for this model, and reviewer notes imported from exports. |
 | `apply` | Save the entire successful plan once and update connected dev canvases. |
 | `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
-| `check` | Run the project's named scenarios without saving a graph. |
+| `check` | Run the named scenarios, properties and the rendered-view check without saving a graph. `model:true` skips the browser. |
 | `atlas` | Map checked and additional journeys, save the review and report coverage. Optional `limit` defaults to 150. |
 
 For example, in the coffee starter send these requests individually.
@@ -367,7 +367,7 @@ Give a coding agent with filesystem and shell access this folder and Node.js 22.
 For example, from the destination project, if you have access to the private repository:
 
 ```sh
-git clone --single-branch --branch laguna https://github.com/mohsalsaleem/mockup-maps.git .agents/skills/laguna
+git clone --single-branch --branch laguna https://github.com/mohsalsaleem/laguna.git .agents/skills/laguna
 ```
 
 Alternatively, extract the ZIP and place its laguna folder in the chosen directory.
@@ -400,8 +400,9 @@ states the model can reach with its action inputs and examples, up to 5,000, and
 be pasted into scenarios.json. `complete:false` means the limit stopped the search.
 
 While `dev` is running for a project, these commands are answered by that server instead
-of loading the project again. On a TypeScript project `inspect` drops from about 250 ms
-to about 40 ms, and `check` reuses one browser.
+of loading the project again, and `check` reuses one open browser. Agent session requests
+are forwarded the same way. A compiled TypeScript project is also kept in
+.laguna/bundle.json, so a new process skips the compiler until a source file changes.
 
 The check command replays scenarios.json from a clean initial state for each case. It checks
 the seed, expected state fields and view exports without changing the saved graph. It then
@@ -410,7 +411,7 @@ scenario step, filling form fields where a step needs a different input. A step 
 control sends its action or the view sends a different input, and the command exits with
 status 1. Set CHROME_BIN to choose a browser. Without one the report says the view was
 skipped. Use `check --model` to skip the browser. The agent session's `check` operation
-replays the model only.
+does the same and accepts `"model":true` to skip the browser.
 
 ## Try it
 

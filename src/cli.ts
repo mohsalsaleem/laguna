@@ -6,7 +6,7 @@ import {createServer} from 'node:http'
 
 import {catalog,install,skill,version as packageVersion} from './templates.js'
 import {comparison,decide,latest} from './proposal.js'
-import {agent} from './session.js'
+import {agent,createSession} from './session.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
 import {createHash,randomUUID,type Hash} from 'node:crypto'
@@ -44,7 +44,16 @@ async function main(){
     const dir=install(template!,arg)
     return console.log('Created '+dir+'\nReview the source before running it. React templates require npm install in the new directory. Then run laguna atlas and laguna dev from that directory.')
   }
-  if(cmd==='agent')return agent(project,arg)
+  if(cmd==='agent')return agent(project,arg,async raw=>{
+    // A running dev server answers with its loaded project and its open browser.
+    if(process.env.LAGUNA_NO_SERVER==='1')return
+    try{
+      const {port,token}=JSON.parse(readFileSync(join(project,'.laguna','server.json'),'utf8'))
+      const response=await fetch('http://127.0.0.1:'+port+'/agent',{method:'POST',
+        headers:{'Content-Type':'application/json','X-Laguna-Token':token},body:raw})
+      if(response.status===200)return await response.json()
+    }catch{}
+  })
   const file=(name:string)=>join(project,name)
   let code=sources(project)
   let spec:Prototype=(await import(moduleURL(code.model))).default
@@ -113,7 +122,7 @@ async function main(){
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
   }
-  let viewCheck=(scenarios:Parameters<typeof driveView>[2])=>driveView(root,code,scenarios)
+  let viewCheck=(code:{model:string;view:string},scenarios:Parameters<typeof driveView>[2])=>driveView(root,code,scenarios)
   async function run(c:Call,print:(x:unknown)=>void){
   const {cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}=c
   let status=0
@@ -124,7 +133,7 @@ async function main(){
     // Scenarios pass only when the rendered controls can send every step.
     if(report.properties?.failed.length)status=1
     if(flags.model)return print(report)
-    const rendered=await viewCheck(cases())
+    const rendered=await viewCheck(code,cases())
     print({...report,view:rendered})
     if('failed' in rendered&&rendered.failed.length)status=1
     return
@@ -199,10 +208,11 @@ async function main(){
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const secret=randomUUID()
+  let session:ReturnType<typeof createSession>|undefined
   // One browser serves every view check and closes after five idle minutes.
   let browser:Promise<Browser|undefined>|undefined,idle:ReturnType<typeof setTimeout>|undefined
   const closeBrowser=()=>{const open=browser;browser=undefined;return open?.then(b=>b?.close()).catch(()=>{})}
-  viewCheck=async scenarios=>{
+  viewCheck=async(code,scenarios)=>{
     clearTimeout(idle)
     let open=await browser?.catch(()=>undefined)
     if(!open?.alive)open=await (browser=openBrowser(root))
@@ -301,6 +311,15 @@ async function main(){
         clients.add(res)
         res.once('close',()=>clients.delete(res))
         return
+      }
+      if(!hosted&&url==='/agent'){
+        if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers.origin||
+          req.headers['x-laguna-token']!==secret)return send('{}',undefined,403)
+        let body=''
+        req.setEncoding('utf8')
+        for await(const chunk of req){body+=chunk;if(body.length>4<<20)throw Error('Request too large')}
+        session??=createSession(project,(code,scenarios)=>viewCheck(code,scenarios))
+        return send(JSON.stringify(await session(body)))
       }
       if(!hosted&&url==='/command'){
         if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers.origin||

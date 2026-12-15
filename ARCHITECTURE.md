@@ -175,8 +175,12 @@ and prints the reply. The server already holds the sources, the graph and one he
 browser for view checks, which closes after five idle minutes. The client loads the full CLI
 and runs the command itself when no server answers, when the token is refused, or when the
 model on disk is newer than the one the server has loaded. Set LAGUNA_NO_SERVER=1 to always
-run in the calling process. The command endpoint accepts only requests that carry the token
-and no Origin header.
+run in the calling process. `laguna agent` forwards each request to the same server.
+Both endpoints accept only requests that carry the token and no Origin header.
+
+A compiled TypeScript project is kept in .laguna/bundle.json with the stamps of every file
+that contributed, so a new process skips the compiler until one of them changes. Exports
+encode each runtime module once and link them with an import map.
 
 ## Properties
 

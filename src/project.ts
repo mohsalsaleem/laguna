@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module'
-import {existsSync,readFileSync,statSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,renameSync,statSync,writeFileSync} from 'node:fs'
 import {join,dirname,resolve} from 'node:path'
 import {createHash} from 'node:crypto'
 export const moduleURL=(text:string)=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64')
@@ -95,6 +95,16 @@ export function sources(project:string):Sources{
   const entries=[entry('model'),entry('view')].join('|')
   const hit=loaded.get(project)
   if(hit&&hit.entries===entries&&hit.stamp===hit.result.files.map(stampOf).join('|'))return hit.result
+  // A compiled TypeScript project is also kept on disk, so a new process skips the compiler.
+  const compiled=!entries.split('|').every(file=>file.endsWith('.js'))
+  const store=join(project,'.laguna','bundle.json')
+  if(compiled)try{
+    const kept=JSON.parse(readFileSync(store,'utf8'))
+    if(kept.format===1&&kept.entries===entries&&kept.stamp===kept.result.files.map(stampOf).join('|')){
+      loaded.set(project,kept)
+      return kept.result
+    }
+  }catch{}
   const files=new Tracked()
   function source(name:string){
     const file=entry(name)
@@ -105,6 +115,12 @@ export function sources(project:string):Sources{
   }
   const model=source('model'),view=source('view')
   const result={model,view,files:[...files],version:createHash('sha256').update(model).digest('hex').slice(0,16)}
-  loaded.set(project,{entries,stamp:files.stamps.join('|'),result})
+  const record={entries,stamp:files.stamps.join('|'),result}
+  loaded.set(project,record)
+  if(compiled)try{
+    mkdirSync(join(project,'.laguna'),{recursive:true})
+    writeFileSync(store+'.'+process.pid,JSON.stringify({format:1,...record}))
+    renameSync(store+'.'+process.pid,store)
+  }catch{}
   return result
 }

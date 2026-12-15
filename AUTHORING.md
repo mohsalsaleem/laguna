@@ -1,6 +1,6 @@
 # Authoring cost for Pico and Relay
 
-Baseline [be4b63b](https://github.com/mohsalsaleem/mockup-maps/commit/be4b63b2c21693b7e379e6830712f2484285f804).
+Baseline [be4b63b](https://github.com/mohsalsaleem/laguna/commit/be4b63b2c21693b7e379e6830712f2484285f804).
 The comparison counts UTF-8 bytes and o200k_base tokens per source file. Scenarios are unchanged.
 These are source and JSON payload counts. Actual agent sessions also include instructions, tool
 responses, revisions and other conversation history.

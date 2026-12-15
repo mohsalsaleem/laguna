@@ -1,7 +1,7 @@
 import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
-import {receive,unpack,type Header,type Batch} from './storage.js'
+import {receive,unpack,encode,decode,type Header,type Batch} from './storage.js'
 import {contextFor,resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 import {connectFeedback} from './feedback.js'
@@ -116,7 +116,7 @@ if(session.chunks){
 }
 const shipped=graph.nodes.length
 if(hosted&&!window.lagunaSnapshot){
-  try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
+  try {const kept=localStorage.getItem(storage);graph=kept?decode(kept):initial}
   catch{error(Error('Browser storage unavailable'))}
 }
 const tree=new Layout(device)
@@ -139,7 +139,7 @@ async function run(command:Command,focus=false){
   try{
     if(hosted){
       graph=step(spec,graph,command)
-      try{if(!window.lagunaSnapshot)localStorage.setItem(storage,JSON.stringify(graph))}catch{error(Error('Changes saved in memory only'))}
+      try{if(!window.lagunaSnapshot)localStorage.setItem(storage,encode(graph))}catch{error(Error('Changes saved in memory only'))}
     }else{
       const data=await request(command,graph)
       if(data.version!==version)return location.reload()

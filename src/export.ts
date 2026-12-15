@@ -9,11 +9,13 @@ export function standalone(root:string,project:string,graph:import("./core.js").
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
   const data=(code:string)=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64')
-  const sdk=read(src,'sdk.js').replaceAll("'./kits.js'","'"+data(read(src,'kits.js'))+"'")
-  const inline=(text:string)=>text.replace(/from '\.\/(model|view|sdk|core|canvas|storage|feedback)\.js'/g,
-    (_,name):string=>"from '"+data(name==='model'?code.model:name==='view'?code.view:name==='sdk'?sdk:
-      name==='feedback'?inline(read(src,'feedback.js')):read(src,name+'.js'))+"'")
-  const app=inline(read(src,'app.js'))
+  // Each module is encoded once and shared through an import map, so modules that import
+  // each other are not nested inside one another's text.
+  const names=['core','sdk','kits','canvas','storage','feedback']
+  const link=(text:string)=>text.replace(/from '\.\/(\w+)\.js'/g,"from 'laguna:$1'")
+  const imports:Record<string,string>={'laguna:model':data(code.model),'laguna:view':data(code.view)}
+  for(const name of names)imports['laguna:'+name]=data(link(read(src,name+'.js')))
+  const app=link(read(src,'app.js'))
   const payload=graph.nodes.length>=256
     ?{graph:{...graph,nodes:[]},chunks:Array.from(batches(graph)),version,hosted:true}
     :{graph,version,hosted:true}
@@ -22,7 +24,8 @@ export function standalone(root:string,project:string,graph:import("./core.js").
     .replace(/<link rel="modulepreload"[^>]*>/g,'')
     .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read(src,'style.css')+'</style>')
     .replace('<script type="module" src="./app.js"></script>',()=>
-      '<script>window.lagunaSnapshot='+seed+'</script><script type="module" src="'+data(app)+'"></script>')
+      '<script>window.lagunaSnapshot='+seed+'</script><script type="importmap">'+JSON.stringify({imports})+
+      '</script><script type="module" src="'+data(app)+'"></script>')
 }
 
 // Optional isolation for the exported UI only. Node-side authoring requires trusted code.

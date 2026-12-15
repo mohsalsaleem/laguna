@@ -7,15 +7,21 @@ import type {Scenario} from './check.js'
 export interface Miss {name:string;step:number;action:string;reason:string}
 type Field=HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement
 const controls='button,[role=button],[data-laguna-action],a,input[type=button],input[type=submit]'
-const pause=(ms=0)=>new Promise(done=>setTimeout(done,ms))
+// Yields one task without the browser's minimum timer delay. Frameworks that schedule
+// rendering the same way have run by the time this resolves.
+const pause=()=>new Promise<void>(done=>{
+  const channel=new MessageChannel()
+  channel.port1.onmessage=()=>{channel.port1.close();done()}
+  channel.port2.postMessage(0)
+})
 const show=(value:unknown)=>JSON.stringify(value??null)
 // Frameworks render after mount. Wait until the DOM stops changing.
 function settle(root:Node){
   return new Promise<void>(done=>{
     const finish=()=>{watch.disconnect();clearTimeout(quiet);clearTimeout(cap);done()}
-    let quiet=setTimeout(finish,40)
+    let quiet=setTimeout(finish,20)
     const cap=setTimeout(finish,1500)
-    const watch=new MutationObserver(()=>{clearTimeout(quiet);quiet=setTimeout(finish,40)})
+    const watch=new MutationObserver(()=>{clearTimeout(quiet);quiet=setTimeout(finish,20)})
     watch.observe(root,{subtree:true,childList:true,attributes:true,characterData:true})
   })
 }
@@ -83,10 +89,11 @@ export async function drive(spec:Prototype,view:View,scenarios:Scenario[]){
       try{
         show_(from)
         root=host.shadowRoot??host
-        if(await attempt()!==true){
+        // Try at once, then after one task, then once the DOM is quiet.
+        for(const wait of [undefined,pause,()=>settle(root)]){
           miss=undefined
-          await settle(root)
-          await attempt()
+          await wait?.()
+          if(await attempt()===true)break
         }
         if(miss)break
         graph=step(spec,graph,{from,action:want.action,input:want.input})

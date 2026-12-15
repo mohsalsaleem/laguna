@@ -4,7 +4,9 @@ import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
 import {contextFor,resolveViewport,start,type Graph,type Prototype} from './core.js'
-import {check,replay} from './check.js'
+import {check,replay,type Scenario} from './check.js'
+import {driveView,type ViewReport} from './rendered.js'
+import {fileURLToPath} from 'node:url'
 import {sources,moduleURL} from './project.js'
 import {decode,encode} from './storage.js'
 import {expand} from './tasks.js'
@@ -12,10 +14,12 @@ import {listNotes} from './inbox.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:[],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
+  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:['model'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
-export function createSession(project:string){
+type ViewCheck=(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>
+const root=fileURLToPath(new URL('../',import.meta.url))
+export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios)=>driveView(root,code,scenarios)){
   const dir=join(project,'.laguna')
   const scenarios=join(project,'scenarios.json')
   const cases=()=>existsSync(scenarios)?readFileSync(scenarios,'utf8'):'[]'
@@ -64,7 +68,9 @@ export function createSession(project:string){
       }
       if(msg.op==='check'){
         const view=await import(moduleURL(code.view))
-        return {...info,...check(spec,view,JSON.parse(tests))}
+        const report=check(spec,view,JSON.parse(tests))
+        // Pass {"op":"check","model":true} to skip the browser.
+        return {...info,...report,...(msg.model===true?{}:{view:await viewCheck(code,JSON.parse(tests))})}
       }
       let next:Graph
       let result:object
@@ -108,8 +114,10 @@ export function createSession(project:string){
   }
 }
 
-export async function agent(project:string,file?:string){
-  const request=createSession(project)
+// forward hands a request to a running dev server and resolves to undefined when none took it.
+export async function agent(project:string,file?:string,forward?:(raw:string)=>Promise<any>){
+  const local=createSession(project)
+  const request=async(raw:string)=>await forward?.(raw)??local(raw)
   // Keep ordinary prototype logging separate from the JSON protocol.
   console.log=console.error
   async function reply(raw:string){
