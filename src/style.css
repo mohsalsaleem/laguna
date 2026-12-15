@@ -199,4 +199,4 @@ aside{z-index:2}
 #feedbackList li{position:relative;border-top:1px solid var(--line);padding:9px 26px 9px 0;font-size:13px}
 #feedbackList p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #feedbackList li button{position:absolute;top:6px;right:0;padding:1px 7px;font-size:16px}
-#feedbackShare{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#feedbackShare{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line);padding-top:12px}

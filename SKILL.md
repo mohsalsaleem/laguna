@@ -147,7 +147,10 @@ different outcome. Test recovery and retained inputs when applicable.
     node "$L/cli.js" export "$P/preview.html" --project "$P"
 
 Run atlas before handing over the canvas. It adds the checked scenarios and explores beyond them.
-Review pending counts and errors. Fix invalid action examples and add scenarios for overlooked
+Declare `properties` on the model for rules that must hold on every path: a function of
+state for an invariant, or `{when, reach}` for recovery (every declined payment can still
+reach a paid order). `check` reports the shortest steps to each violation. Fix the model or
+add the missing action. Review pending counts and errors. Fix invalid action examples and add scenarios for overlooked
 outcomes. Supply an action's examples array for representative inputs beyond its default input
 (e.g. a declined card). In render, nextStep?.input can prefill the outgoing action's draft in a
 selected journey. Keep original checkpoint state intact. For large or cyclic models define

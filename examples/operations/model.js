@@ -29,6 +29,10 @@ function resolve(s,_,services){
 export default {
   name:'Relay',viewport:'desktop',
   initial:{tickets,queue:'Inbox',selected:'4821',phase:'detail'},
+  properties:{
+    'A timed out request can be completed':{when:s=>s.phase==='timeout',reach:s=>s.phase==='done'},
+    'A ticket is selected outside an empty queue':s=>s.selected!==null||!s.tickets.some(t=>t.queue===s.queue)
+  },
   title:s=>s.queue+(s.selected?' / #'+s.selected+' · '+s.phase:''),
   // Cover each service behavior once across equivalent queues and ticket IDs.
   explorationKey:s=>{

@@ -114,6 +114,7 @@ if(session.chunks){
   }
   delete session.chunks
 }
+const shipped=graph.nodes.length
 if(hosted&&!window.lagunaSnapshot){
   try {graph=JSON.parse(localStorage.getItem(storage)??'null')??initial}
   catch{error(Error('Browser storage unavailable'))}
@@ -666,7 +667,7 @@ $('export').onclick=()=>{
   h('a',{href:url,download:'laguna-map.json'}).click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
-connectFeedback({name:spec.name,version,hosted,report:error,
+connectFeedback({name:spec.name,version,hosted,report:error,shipped:window.lagunaSnapshot?shipped:undefined,
   current:()=>({graph,id:graph.active,title:graph.active+' · '+observe(spec,graph).title})})
 let drag:number[]|null=null
 stage.onpointerdown=e=>{

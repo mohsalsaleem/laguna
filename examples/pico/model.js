@@ -22,6 +22,11 @@ function price(s){
 }
 export default {
   name:'Pico · Food delivery',initial,
+  properties:{
+    'Total is never negative':s=>s.total>=0,
+    'A declined card can still be paid':{when:s=>s.screen==='declined',reach:s=>s.screen==='placed'},
+    'Checkout always has something in the bag':s=>s.screen!=='checkout'||s.bag.some(Boolean)
+  },
   // Vary menus and substitutions by kitchen. Downstream flows share action
   // behavior across restaurants. The explorer also keys on action ID and input.
   explorationKey:s=>['menu','sold'].includes(s.screen)?[s.screen,s.shop.name]:s.screen,

@@ -1,9 +1,22 @@
 import type {Graph,Checkpoint,State} from './core.js'
 
-// Disk format v2. A checkpoint keeps only top-level fields changed from its parent.
-// Full v1 graphs are accepted so a project can upgrade without resetting its history.
-// Checkpoints are append-only and immutable. A graph that still starts and ends its
-// previous prefix on the same objects reuses that prefix's text and encodes only additions.
+// Disk format v3 is an append-only log. The first line names the format. Each later line is
+// one record: {"n":checkpoint}, {"r":review} or {"a":active ID}. Later records win.
+// A checkpoint keeps only top-level fields changed from its parent. A writer adds a
+// checkpoint by appending a line. Readers ignore an unfinished last line.
+// Formats 1 and 2 (one JSON document) are still read.
+const HEADER='{"format":3}\n'
+type Delta=Omit<Checkpoint,'state'>&{patch?:State;removed?:string[];state?:State}
+function row({state,...meta}:Checkpoint,before?:State){
+  if(!before)return JSON.stringify({n:{...meta,state}})+'\n'
+  const patch=Object.fromEntries(Object.entries(state).filter(([k,v])=>
+    v!==before[k]&&JSON.stringify(v)!==JSON.stringify(before[k])))
+  const removed=Object.keys(before).filter(k=>!Object.hasOwn(state,k))
+  return JSON.stringify({n:{...meta,patch,...(removed.length?{removed}:{})}})+'\n'
+}
+const footer=(graph:Graph)=>(graph.review?JSON.stringify({r:graph.review})+'\n':'')+JSON.stringify({a:graph.active})+'\n'
+// Checkpoints are immutable. A graph that still starts and ends its previous prefix on the
+// same objects reuses that prefix's text and encodes only additions.
 let encoded:{first:Checkpoint;last:Checkpoint;count:number;states:Map<string,State>;text:string}|undefined
 export function encode(graph:Graph){
   const all=graph.nodes
@@ -12,34 +25,60 @@ export function encode(graph:Graph){
     c={first:all[0],last:all[0],count:0,states:new Map(),text:''}
   let text=c.text
   for(let i=c.count;i<all.length;i++){
-    const {state,...meta}=all[i]
-    const before=meta.parent?c.states.get(meta.parent):undefined
-    c.states.set(meta.id,state)
-    let row:object={...meta,state}
-    if(before){
-      const patch=Object.fromEntries(Object.entries(state).filter(([k,v])=>
-        v!==before[k]&&JSON.stringify(v)!==JSON.stringify(before[k])))
-      const removed=Object.keys(before).filter(k=>!Object.hasOwn(state,k))
-      row={...meta,patch,...(removed.length?{removed}:{})}
-    }
-    text+=(i?',':'')+JSON.stringify(row)
+    text+=row(all[i],all[i].parent?c.states.get(all[i].parent!):undefined)
+    c.states.set(all[i].id,all[i].state)
   }
   if(all.length)encoded={first:all[0],last:all[all.length-1],count:all.length,states:c.states,text}
-  // Same bytes as JSON.stringify({...graph,nodes,format:2}).
-  const fields:Record<string,unknown>={...graph,format:2}
-  const parts:string[]=[]
-  for(const k of Object.keys(fields)){
-    const value=k==='nodes'?'['+text+']':JSON.stringify(fields[k])
-    if(value!==undefined)parts.push(JSON.stringify(k)+':'+value)
+  return HEADER+text+footer(graph)
+}
+// The lines that turn the saved previous graph into next, or undefined when next does not
+// extend it. stateOf finds a checkpoint's state in next.
+export function appendix(previous:Graph,next:Graph,stateOf:(id:string)=>State){
+  const a=previous.nodes,b=next.nodes
+  if(!a.length||b.length<a.length||a[0]!==b[0]||a[a.length-1]!==b[a.length-1])return
+  let text=''
+  for(let i=a.length;i<b.length;i++)text+=row(b[i],b[i].parent?stateOf(b[i].parent!):undefined)
+  if(next.review!==previous.review)text+=JSON.stringify({r:next.review??null})+'\n'
+  if(next.active!==previous.active)text+=JSON.stringify({a:next.active})+'\n'
+  return text
+}
+// Selection and review records that later ones replaced. A writer compacts a log with many.
+export const superseded=new WeakMap<Graph,number>()
+// Applies complete log lines to a graph. The result shares the checkpoints of the base.
+export function extend(base:Graph,lines:string,stateOf:(id:string)=>State|undefined):Graph{
+  const added:Checkpoint[]=[],fresh=new Map<string,State>()
+  let {active,review}=base,stale=superseded.get(base)??0
+  for(const line of lines.split('\n')){
+    if(!line)continue
+    const record=JSON.parse(line)
+    if(record.a!==undefined){active=record.a;stale++}
+    else if(record.r!==undefined){review=record.r??undefined;stale++}
+    else if(record.n){
+      let {patch,removed,state,...meta}=record.n as Delta
+      if(!state){
+        const parent=fresh.get(meta.parent!)??stateOf(meta.parent!)
+        if(!parent)throw Error('Missing parent '+meta.parent)
+        state={...parent,...patch}
+        for(const field of removed??[])delete state[field]
+      }
+      fresh.set(meta.id,state)
+      added.push({...meta,state})
+    }else throw Error('Unknown graph record')
   }
-  return '{'+parts.join(',')+'}'
+  const graph:Graph={active,nodes:added.length?base.nodes.concat(added):base.nodes,...(review?{review}:{})}
+  superseded.set(graph,stale)
+  return graph
 }
 export function decode(raw:string):Graph{
+  if(raw.startsWith(HEADER)){
+    const graph=extend({active:'',nodes:[]},raw.slice(HEADER.length,raw.lastIndexOf('\n')+1),()=>undefined)
+    if(!graph.nodes.length)throw Error('Empty graph')
+    return graph
+  }
   const {format,nodes,...graph}=JSON.parse(raw)
   if(format===undefined)return {...graph,nodes}
   if(format!==2)throw Error('Unknown graph format')
   const states=new Map<string,State>()
-  type Delta=Omit<Checkpoint,'state'>&{patch?:State;removed?:string[];state?:State}
   const expanded:Checkpoint[]=nodes.map(({patch,removed,state,...meta}:Delta)=>{
     if(!state){
       const parent=states.get(meta.parent!)

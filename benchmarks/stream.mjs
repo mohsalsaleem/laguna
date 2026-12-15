@@ -32,7 +32,7 @@ async function measure(size){
       id:'s'+(i+1),parent:i?'s'+(1+((i-1)>>2)):null,state:{...pico.initial,number:i}
     }))
     writeFileSync(join(dir,'.laguna',version+'.json'),encode({nodes,active:'s'+size}))
-    const args=['dist/cli.js','--project',dir]
+    const args=['dist/client.js','--project',dir]
     child=spawn(process.execPath,[...args,'dev','--port','0'],{env,stdio:['ignore','pipe','inherit']})
     const [line]=await once(child.stdout,'data',{signal:AbortSignal.timeout(15000)})
     const origin=String(line).trim().split(' ').at(-1)

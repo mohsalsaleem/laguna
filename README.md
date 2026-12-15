@@ -210,6 +210,9 @@ node cli.js feedback --project dinner
 node cli.js feedback clear --project dinner
 ```
 
+If the reviewer explored paths that were not on the shared map, the file also carries
+them as `branches`, and the import adds those checkpoints to the saved graph.
+
 The first two commands import notes and skip ones already saved. Each listed note is replayed
 against the current model and shows the screen and state it applies to today, or `stale`
 when its path no longer exists. An agent reads the same list as `notes` in the `feedback`
@@ -320,8 +323,8 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
   disposal hooks are remounted instead of cloning live framework roots. Graph structure and
   wire paths are retained across selection changes. Appended nodes update ancestor bands.
   The visibility pass and connector rebuild after topology changes still scan the layout.
-- Snapshot objects share unchanged subtrees. Distinct histories keep distinct IDs. Version 2
-  disk storage writes parent-relative state deltas and reads old full snapshots. The server
+- Snapshot objects share unchanged subtrees. Distinct histories keep distinct IDs. The saved
+  graph is an append-only log of parent-relative state deltas. Older single-document files are still read. The server
   still sends full graphs when they change. Model edits select a separate history. View edits
   reload the renderer in place and preserve committed checkpoints. Unsaved DOM drafts may reset.
 - `export output.html --sandbox` wraps the review in an opaque-origin iframe with network
@@ -380,6 +383,25 @@ Try the bundled library example from the skill directory:
 node cli.js check --project examples/library
 node cli.js export library-demo.html --project examples/library
 ```
+
+A model can declare properties that must hold on every path, not only the scripted ones.
+
+```js
+properties:{
+  'Total is never negative':s=>s.total>=0,
+  'A declined card can still be paid':{when:s=>s.screen==='declined',reach:s=>s.screen==='placed'}
+}
+```
+
+A function must be true in every reachable state. A `{when, reach}` pair requires a path
+from every state matching `when` to some state matching `reach`. `check` searches the
+states the model can reach with its action inputs and examples, up to 5,000, and reports
+`properties.failed` with the shortest sequence of steps to each violation. Those steps can
+be pasted into scenarios.json. `complete:false` means the limit stopped the search.
+
+While `dev` is running for a project, these commands are answered by that server instead
+of loading the project again. On a TypeScript project `inspect` drops from about 250 ms
+to about 40 ms, and `check` reuses one browser.
 
 The check command replays scenarios.json from a clean initial state for each case. It checks
 the seed, expected state fields and view exports without changing the saved graph. It then

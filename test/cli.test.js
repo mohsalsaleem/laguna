@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn,spawnSync} from 'node:child_process'
-import {mkdtempSync,rmSync,readFileSync} from 'node:fs'
+import {mkdtempSync,rmSync,readFileSync,readdirSync,existsSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {once} from 'node:events'
@@ -45,4 +45,20 @@ test('agent and canvas share checkpoints in a new project', {timeout:15000}, asy
   const out=join(dir,'demo.html')
   assert.equal(cli('export',out).status,0)
   assert.match(readFileSync(out,'utf8'),/lagunaSnapshot=.*Espresso/)
+  // The commands above ran inside the server. One run in its own process appends to the log,
+  // and the server reads only the new lines.
+  const record=join(p,'.laguna','server.json')
+  assert.equal(JSON.parse(readFileSync(record,'utf8')).pid,server.pid)
+  const own=spawnSync(process.execPath,['cli.js','--project',p,'act','back'],{encoding:'utf8',env:{...process.env,LAGUNA_NO_SERVER:'1'}})
+  assert.equal(JSON.parse(own.stdout).id,'s5')
+  const log=readFileSync(join(p,'.laguna',readdirSync(join(p,'.laguna')).find(f=>/^[0-9a-f]+\.json$/.test(f))),'utf8')
+  assert.match(log.trimEnd().split('\n').at(-2),/^\{"n":\{"id":"s5"/)
+  const tail=await stream(delta.header.token)
+  assert.deepEqual([tail.header.base,tail.count,tail.header.active],[4,1,'s5'])
+  // A record left by a stopped server is ignored.
+  server.kill()
+  await once(server,'exit')
+  assert.equal(existsSync(record),false)
+  writeFileSync(record,JSON.stringify({port:9,token:'x',pid:1}))
+  assert.equal(JSON.parse(cli('inspect').stdout).id,'s5')
 })

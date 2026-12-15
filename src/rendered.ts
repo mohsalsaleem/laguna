@@ -33,15 +33,23 @@ try{
 }catch(e){fail(e)}`
   return '<!doctype html><meta charset="utf-8"><title>Laguna check</title><body><script type="module">'+script+'</script>'
 }
-export async function driveView(root:string,code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
+export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;close:()=>Promise<void>}
+// One browser can check many times. A long-running server keeps it open between checks.
+export async function openBrowser(root:string):Promise<Browser|undefined>{
   const bin=browserPath()
-  if(!bin)return {skipped:'No Chrome, Chromium or Edge found. Set CHROME_BIN to check the rendered view.'}
+  if(!bin)return
   const dir=mkdtempSync(join(tmpdir(),'laguna-check-'))
-  writeFileSync(join(dir,'check.html'),page(root,code,scenarios))
   const chrome=spawn(bin,['--headless=new','--remote-debugging-port=0','--user-data-dir='+join(dir,'profile'),
     '--no-first-run','--no-default-browser-check','--disable-gpu','--disable-extensions',
     ...(process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]),'about:blank'],{stdio:['ignore','ignore','pipe']})
-  const expire=setTimeout(()=>chrome.kill(),60000)
+  const waiting=new Map<number,{done:(value:any)=>void;fail:(e:Error)=>void}>()
+  let socket:WebSocket|undefined,next=0,pages=0
+  async function close(){
+    socket?.close()
+    chrome.kill()
+    await new Promise(done=>chrome.exitCode===null&&chrome.signalCode===null?chrome.once('exit',done):done(null))
+    rmSync(dir,{recursive:true,force:true,maxRetries:5})
+  }
   try{
     const address=await new Promise<string>((done,fail)=>{
       let log=''
@@ -52,38 +60,49 @@ export async function driveView(root:string,code:{model:string;view:string},scen
       chrome.once('error',fail)
       chrome.once('exit',()=>fail(Error('The browser exited before the view check started')))
     })
-    const socket=new WebSocket(address)
-    await new Promise((done,fail)=>{socket.onopen=done;socket.onerror=()=>fail(Error('Could not connect to the browser'))})
-    let next=0
-    const waiting=new Map<number,{done:(value:any)=>void;fail:(e:Error)=>void}>()
-    socket.onmessage=event=>{
+    const ws=socket=new WebSocket(address)
+    await new Promise((done,fail)=>{ws.onopen=done;ws.onerror=()=>fail(Error('Could not connect to the browser'))})
+    ws.onmessage=event=>{
       const message=JSON.parse(String(event.data)),entry=waiting.get(message.id)
       if(!entry)return
       waiting.delete(message.id)
       message.error?entry.fail(Error(message.error.message)):entry.done(message.result)
     }
-    chrome.once('exit',()=>{for(const entry of waiting.values())entry.fail(Error('The view check timed out or the browser closed'))})
-    const send=(method:string,params:object={},sessionId?:string)=>new Promise<any>((done,fail)=>{
-      waiting.set(++next,{done,fail})
-      socket.send(JSON.stringify({id:next,method,params,sessionId}))
-    })
+  }catch(e){await close();throw e}
+  chrome.once('exit',()=>{for(const entry of waiting.values())entry.fail(Error('The view check timed out or the browser closed'))})
+  const send=(method:string,params:object={},sessionId?:string)=>new Promise<any>((done,fail)=>{
+    if(chrome.exitCode!==null||chrome.signalCode!==null)return fail(Error('The browser closed'))
+    waiting.set(++next,{done,fail})
+    socket!.send(JSON.stringify({id:next,method,params,sessionId}))
+  })
+  async function drive(code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
+    const file=join(dir,'check'+(++pages)+'.html')
+    writeFileSync(file,page(root,code,scenarios))
     const {targetId}=await send('Target.createTarget',{url:'about:blank'})
-    const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true})
-    await send('Page.navigate',{url:pathToFileURL(join(dir,'check.html')).href},sessionId)
-    const expression='new Promise(done=>{const t=setInterval(()=>{if(window.lagunaResult){clearInterval(t);done(window.lagunaResult)}},10)})'
-    let reply
-    for(let tries=0;;tries++){
-      try{reply=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);break}
-      catch(e){if(tries>=3||!/context|navigat/i.test((e as Error).message))throw e}
+    const expire=setTimeout(()=>void send('Target.closeTarget',{targetId}).catch(()=>{}),60000)
+    try{
+      const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true})
+      await send('Page.navigate',{url:pathToFileURL(file).href},sessionId)
+      const expression='new Promise(done=>{const t=setInterval(()=>{if(window.lagunaResult){clearInterval(t);done(window.lagunaResult)}},10)})'
+      let reply
+      for(let tries=0;;tries++){
+        try{reply=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);break}
+        catch(e){if(tries>=3||!/context|navigat/i.test((e as Error).message))throw e}
+      }
+      const result=reply.result?.value
+      if(!result||result.error)throw Error('View check failed to start: '+(result?.error??reply.exceptionDetails?.text??'no result'))
+      return {passed:result.passed.length,failed:result.failed}
+    }finally{
+      clearTimeout(expire)
+      await send('Target.closeTarget',{targetId}).catch(()=>{})
+      rmSync(file,{force:true})
     }
-    socket.close()
-    const result=reply.result?.value
-    if(!result||result.error)throw Error('View check failed to start: '+(result?.error??reply.exceptionDetails?.text??'no result'))
-    return {passed:result.passed.length,failed:result.failed}
-  }finally{
-    clearTimeout(expire)
-    chrome.kill()
-    await new Promise(done=>chrome.exitCode===null&&chrome.signalCode===null?chrome.once('exit',done):done(null))
-    rmSync(dir,{recursive:true,force:true,maxRetries:5})
   }
+  return {drive,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
+}
+export const skipped:ViewReport={skipped:'No Chrome, Chromium or Edge found. Set CHROME_BIN to check the rendered view.'}
+export async function driveView(root:string,code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
+  const browser=await openBrowser(root)
+  if(!browser)return skipped
+  try{return await browser.drive(code,scenarios)}finally{await browser.close()}
 }

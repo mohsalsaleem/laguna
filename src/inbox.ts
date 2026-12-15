@@ -1,7 +1,7 @@
 // Reviewer notes saved with a project. They arrive from an exported review or the local workspace.
 import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {key,start,step,observe,type Prototype} from './core.js'
+import {key,start,step,observe,type Graph,type Prototype} from './core.js'
 import type {Note} from './feedback.js'
 const file=(project:string)=>join(project,'.laguna','feedback.json')
 function saved(project:string):Note[]{
@@ -18,12 +18,13 @@ function valid(value:any):Note{
 }
 // Accepts one note, a list or the file a reviewer copied from an export.
 export function addNotes(project:string,data:any){
-  const incoming:Note[]=(Array.isArray(data)?data:Array.isArray(data?.notes)?data.notes:[data]).map(valid)
+  const incoming:Note[]=(Array.isArray(data)?data:Array.isArray(data?.notes)?data.notes:data?.branches?[]:[data]).map(valid)
   if(incoming.length>500)throw Error('Too many notes')
   const notes=saved(project),known=new Set(notes.map(note=>key(note)))
   let added=0
   for(const note of incoming)if(!known.has(key(note))){notes.push(note);known.add(key(note));added++}
   if(notes.length>2000)throw Error('Clear old feedback before adding more')
+  if(!added)return {added,total:notes.length}
   mkdirSync(join(project,'.laguna'),{recursive:true})
   writeFileSync(file(project)+'.tmp',JSON.stringify(notes,null,2)+'\n')
   renameSync(file(project)+'.tmp',file(project))
@@ -33,6 +34,27 @@ export function clearNotes(project:string){
   const cleared=saved(project).length
   rmSync(file(project),{force:true})
   return {cleared}
+}
+// Adds the paths a reviewer explored to the saved graph. Existing checkpoints are reused.
+export function mergeBranches(spec:Prototype,graph:Graph,data:any){
+  const paths:Note['path'][]=Array.isArray(data?.branches)?data.branches:[]
+  if(paths.length>500)throw Error('Too many branches')
+  const before=graph.nodes.length,active=graph.active,skipped:string[]=[]
+  let merged=0
+  for(const path of paths){
+    try{
+      if(!Array.isArray(path)||path.length>500)throw Error('Invalid path')
+      let next=step(spec,graph,{from:graph.nodes[0].id})
+      for(const {action,input} of path){
+        if(typeof action!=='string'||!action)throw Error('Invalid step')
+        next=step(spec,next,{action,input:input??null})
+      }
+      graph=next
+      merged++
+    }catch(e){skipped.push((e as Error).message)}
+  }
+  // Keep the author's selection.
+  return {graph:step(spec,graph,{from:active}),merged,checkpoints:graph.nodes.length-before,skipped}
 }
 // Replays each note against the current model so the author sees where it applies today.
 export function listNotes(project:string,spec:Prototype){

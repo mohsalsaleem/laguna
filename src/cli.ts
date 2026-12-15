@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {readFileSync,writeFileSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync,statSync} from 'node:fs'
+import {readFileSync,writeFileSync,appendFileSync,readSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync,statSync} from 'node:fs'
 import {resolve,join,extname,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
@@ -9,42 +9,19 @@ import {comparison,decide,latest} from './proposal.js'
 import {agent} from './session.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
-import {createHash,type Hash} from 'node:crypto'
+import {createHash,randomUUID,type Hash} from 'node:crypto'
 import {once} from 'node:events'
-import {encode,decode,batches,type Header} from './storage.js'
+import {encode,decode,extend,appendix,superseded,batches,type Header} from './storage.js'
 import {watch} from 'node:fs'
 import type {ServerResponse} from 'node:http'
 import type {Checkpoint,Graph,Prototype} from './core.js'
 import {check} from './check.js'
-import {driveView} from './rendered.js'
-import {addNotes,clearNotes,listNotes} from './inbox.js'
+import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
+import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
-import {start,step,observe,key} from './core.js'
-const root=fileURLToPath(new URL('../',import.meta.url))
-const args=process.argv.slice(2)
-function option(name:string,fallback?:string) {
-  const i=args.indexOf('--'+name)
-  if(i<0) return fallback
-  if(!args[i+1]) throw Error('Missing --'+name+' value')
-  return args.splice(i,2)[1]
-}
-const explicitProject=option('project')
-const project=resolve(explicitProject??((existsSync('model.js')||existsSync('model.ts'))?'.':join(root,'sample')))
-const template=option('template','starter')
-const itemName=option('name')
-const from=option('from')
-const budget=option('limit')
-const goalText=option('goal')
-const other=option('diff')
-function flag(name:string){
-  const i=args.indexOf('--'+name)
-  if(i>=0)args.splice(i,1)
-  return i>=0
-}
-const flags={fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox')}
-const port=Number(option('port',process.env.PORT??'3000'))
-const [cmd,arg,data]=args
-const print=(x:unknown)=>console.log(JSON.stringify(x,null,2))
+import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
+import {root,project,template,port,cmd,arg,call,type Call} from './args.js'
+const print=(x:unknown)=>console.log(typeof x==='string'?x:JSON.stringify(x,null,2))
 const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|react]
 laguna skill codex|claude
 laguna dev [--port 3000]
@@ -77,54 +54,93 @@ async function main(){
   const cases=()=>existsSync(file('scenarios.json'))?JSON.parse(readFileSync(file('scenarios.json'),'utf8')):[]
   const hosted=process.env.LAGUNA_HOSTED==='1'
   // A long-running dev server keeps the decoded graph while the saved file is untouched.
-  // Every writer replaces the file by rename, which changes its inode and timestamps.
-  let held:{path:string;stamp:string;raw:string;graph:Graph}|undefined
-  const stamp=()=>{
+  // The file is an append-only log. A file that only grew is read from where the last
+  // read ended. A writer that replaces the file by rename gives it a new identity.
+  interface Mark {id:string;size:number;stamp:string;end:Buffer}
+  let held:(Mark&{path:string;graph:Graph})|undefined
+  const slice=(from:number,to:number)=>{
+    const fd=openSync(path,'r')
+    try{
+      const buffer=Buffer.alloc(Math.max(0,to-from))
+      return buffer.subarray(0,readSync(fd,buffer,0,buffer.length,from))
+    }finally{closeSync(fd)}
+  }
+  function mark(size?:number):Mark|undefined{
     try{
       const s=statSync(path,{bigint:true})
-      return [s.ino,s.size,s.mtimeNs,s.ctimeNs].join(':')
-    }catch{return ''}
+      const length=size??Number(s.size)
+      // Inode numbers are reused, so the last bytes read also identify the content.
+      return {id:s.ino+':'+s.birthtimeNs,size:length,end:slice(Math.max(0,length-64),length),
+        stamp:length===Number(s.size)?[s.ino,s.size,s.mtimeNs,s.ctimeNs].join(':'):''}
+    }catch{return}
   }
+  const stateIn=(graph:Graph)=>(id:string)=>checkpoint(graph,id).state
   function read(){
-    const now=stamp()
+    const now=mark()
     if(!now)return start(spec)
-    if(held?.path===path&&held.stamp===now)return held.graph
-    const raw=readFileSync(path,'utf8')
-    const graph=held?.path===path&&held.raw===raw?held.graph:decode(raw)
-    held={path,stamp:now,raw,graph}
-    return graph
-  }
-  // Filesystems with coarse timestamps can repeat a stamp. Compare contents off the request path.
-  function verify(){
-    if(held?.path!==path||held.stamp!==stamp())return
-    try{if(readFileSync(path,'utf8')!==held.raw)held=undefined}catch{held=undefined}
+    if(held?.path===path){
+      if(held.stamp&&held.stamp===now.stamp)return held.graph
+      if(held.id===now.id&&now.size>held.size&&slice(Math.max(0,held.size-64),held.size).equals(held.end)){
+        const added=slice(held.size,now.size),complete=added.lastIndexOf(10)+1
+        if(!complete)return held.graph
+        const graph=extend(held.graph,added.subarray(0,complete).toString(),stateIn(held.graph))
+        extendIndex(held.graph,graph)
+        held={path,graph,...mark(held.size+complete)!}
+        return graph
+      }
+    }
+    const raw=readFileSync(path)
+    const text=raw.toString()
+    // Leave an unfinished last line of a log for the next read.
+    const size=text.startsWith('{"format":3}')?raw.lastIndexOf(10)+1:raw.length
+    held={path,graph:decode(text),...mark(size)!}
+    return held.graph
   }
   function update(fn:(graph:Graph)=>Graph) {
     mkdirSync(dir,{recursive:true})
     const fd=openSync(path+'.lock','wx')
     try {
-      const g=fn(read())
-      const raw=encode(g)
-      writeFileSync(path+'.tmp',raw)
-      renameSync(path+'.tmp',path)
-      held={path,stamp:stamp(),raw,graph:g}
+      const before=read()
+      const g=fn(before)
+      // Append when the saved log is intact and the new graph only adds to it.
+      const stale=(superseded.get(before)??0)+1
+      const added=held?.graph===before&&held.stamp&&held.end.at(-1)===10&&stale<1000+g.nodes.length?appendix(before,g,stateIn(g)):undefined
+      if(added===undefined){
+        writeFileSync(path+'.tmp',encode(g))
+        renameSync(path+'.tmp',path)
+      }else if(added){appendFileSync(path,added);superseded.set(g,stale)}
+      held={path,graph:g,...mark()!}
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
   }
+  let viewCheck=(scenarios:Parameters<typeof driveView>[2])=>driveView(root,code,scenarios)
+  async function run(c:Call,print:(x:unknown)=>void){
+  const {cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}=c
+  let status=0
+  await (async()=>{
   if(cmd==='check'){
     const view=await import(moduleURL(code.view))
     const report={name:spec.name,version,files:code.files.length,...check(spec,view,cases())}
     // Scenarios pass only when the rendered controls can send every step.
+    if(report.properties?.failed.length)status=1
     if(flags.model)return print(report)
-    const rendered=await driveView(root,code,cases())
+    const rendered=await viewCheck(cases())
     print({...report,view:rendered})
-    if('failed' in rendered&&rendered.failed.length)process.exitCode=1
+    if('failed' in rendered&&rendered.failed.length)status=1
     return
   }
   if(cmd==='feedback'){
     if(arg==='clear')return print(clearNotes(project))
-    const added=arg?addNotes(project,JSON.parse(readFileSync(arg==='-'?0:arg,'utf8'))):{}
-    return print({...added,notes:listNotes(project,spec)})
+    if(!arg)return print({notes:listNotes(project,spec)})
+    const incoming=JSON.parse(c.input!)
+    const added=addNotes(project,incoming)
+    let branches:object|undefined
+    if(incoming?.branches)update(current=>{
+      const {graph,...report}=mergeBranches(spec,current,incoming)
+      branches=report
+      return graph
+    })
+    return print({...added,...(branches?{branches}:{}),notes:listNotes(project,spec)})
   }
   if(cmd==='atlas'){
     const goal=goalText?{name:itemName??'Explore outcome',expect:JSON.parse(goalText),
@@ -153,7 +169,7 @@ async function main(){
     if(output.review) print({journeys:output.review.routes.length,pending:output.review.pending,errors:output.review.errors})
     const html=standalone(root,project,output,version)
     writeFileSync(arg,flags.sandbox?sandboxDocument(html):html,{flag:'wx'})
-    return console.log('Wrote '+arg)
+    return print('Wrote '+arg)
   }
   if(cmd==='inspect'){
     const g=read()
@@ -173,17 +189,32 @@ async function main(){
       step(spec,g,cmd==='restore'?{from:arg}:{action:arg,input:data?JSON.parse(data):null,from,fork:flags.fork}))
     return print(observe(spec,g))
   }
-  if(cmd!=='dev') throw Error(help)
+  throw Error(help)
+  })()
+  return status
+  }
+  if(cmd!=='dev'){process.exitCode=await run(call,print);return}
   const host=process.env.HOST??'127.0.0.1'
   const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/kits.js':'dist/kits.js','/storage.js':'dist/storage.js','/feedback.js':'dist/feedback.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
+  const secret=randomUUID()
+  // One browser serves every view check and closes after five idle minutes.
+  let browser:Promise<Browser|undefined>|undefined,idle:ReturnType<typeof setTimeout>|undefined
+  const closeBrowser=()=>{const open=browser;browser=undefined;return open?.then(b=>b?.close()).catch(()=>{})}
+  viewCheck=async scenarios=>{
+    clearTimeout(idle)
+    let open=await browser?.catch(()=>undefined)
+    if(!open?.alive)open=await (browser=openBrowser(root))
+    idle=setTimeout(closeBrowser,300000).unref()
+    return open?open.drive(code,scenarios):skipped
+  }
   const clients=new Set<ServerResponse>()
   const notify=(event:string)=>{for(const res of clients)res.write('event: '+event+'\ndata: changed\n\n')}
   if(!hosted){
     mkdirSync(dir,{recursive:true})
     watch(dir,(_,name)=>{
-      if(name===version+'.json'){verify();notify('message')}
+      if(name===version+'.json')notify('message')
       if(name===version+'.proposal.json')notify('proposal')
     })
     let reload:ReturnType<typeof setTimeout>
@@ -270,6 +301,20 @@ async function main(){
         clients.add(res)
         res.once('close',()=>clients.delete(res))
         return
+      }
+      if(!hosted&&url==='/command'){
+        if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers.origin||
+          req.headers['x-laguna-token']!==secret)return send('{}',undefined,403)
+        // A model edited a moment ago may not be loaded yet. The caller then runs the command itself.
+        if(sources(project).version!==version)return send('{}',undefined,409)
+        let body=''
+        req.setEncoding('utf8')
+        for await(const chunk of req){body+=chunk;if(body.length>4<<20)throw Error('Request too large')}
+        const lines:string[]=[]
+        try{
+          const status=await run(JSON.parse(body),x=>lines.push(typeof x==='string'?x:JSON.stringify(x,null,2)))
+          return send(JSON.stringify({lines,status}))
+        }catch(e){return send(JSON.stringify({lines,status:1,error:(e as Error).message}))}
       }
       if(!hosted&&url==='/feedback'){
         if(req.method==='POST'){
@@ -360,6 +405,18 @@ async function main(){
       if(res.headersSent)return res.destroy()
       send(JSON.stringify({error:e.message}),undefined,400)
     }
-  }).listen(port,host,()=>console.log('Laguna • '+spec.name+' http://'+host+':'+(server.address() as import('node:net').AddressInfo).port))
+  }).listen(port,host,()=>{
+    const bound=(server.address() as import('node:net').AddressInfo).port
+    console.log('Laguna • '+spec.name+' http://'+host+':'+bound)
+    if(hosted)return
+    // Lets CLI commands for this project find the server. Removed when it stops.
+    const record=join(dir,'server.json')
+    writeFileSync(record,JSON.stringify({port:bound,token:secret,pid:process.pid}),{mode:0o600})
+    const stop=()=>{
+      try{if(JSON.parse(readFileSync(record,'utf8')).pid===process.pid)unlinkSync(record)}catch{}
+    }
+    process.once('exit',stop)
+    for(const signal of ['SIGINT','SIGTERM'] as const)process.once(signal,()=>{void Promise.resolve(closeBrowser()).finally(()=>process.exit(0))})
+  })
 }
 main().catch(e=>{console.error(cmd==='agent'?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})

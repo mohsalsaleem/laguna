@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { install } from '../dist/templates.js'
-import { addNotes, listNotes, clearNotes } from '../dist/inbox.js'
+import { addNotes, listNotes, clearNotes, mergeBranches } from '../dist/inbox.js'
 import { standalone } from '../dist/export.js'
 import { driveView, browserPath } from '../dist/rendered.js'
 import { sources, moduleURL } from '../dist/project.js'
@@ -34,6 +34,20 @@ test('reviewer notes are imported once and replayed against the current model',a
   assert.throws(()=>addNotes(dir,{text:'No path'}),/path/)
   assert.deepEqual(clearNotes(dir),{cleared:2})
   assert.deepEqual(listNotes(dir,spec),[])
+})
+
+test('paths a reviewer explored are merged once and bad ones are skipped',async t=>{
+  const dir=project(t)
+  const spec=(await import(moduleURL(sources(dir).model))).default
+  const saved=start(spec)
+  const order=drink=>({action:'order',input:{drink}})
+  const file={branches:[[order('Latte'),{action:'back'},order('Espresso')],[{action:'missing'}],[order('Latte')]]}
+  const first=mergeBranches(spec,saved,file)
+  assert.deepEqual([first.merged,first.checkpoints,first.skipped.length],[2,2,1])
+  assert.equal(first.graph.active,saved.active)
+  assert.equal(first.graph.nodes.at(-1).state.drink,'Espresso')
+  assert.equal(mergeBranches(spec,first.graph,file).checkpoints,0)
+  assert.deepEqual(addNotes(dir,file),{added:0,total:0})
 })
 
 test('exports carry the feedback panel without unresolved imports',async t=>{

@@ -23,6 +23,9 @@ export interface Prototype<S extends State=State> {
   actions:(state:S)=>Record<string,Action<S>>
   journey?:Command[]
   explorationKey?:(state:S)=>Json
+  // A function must hold in every reachable state. {when, reach} requires a path from each
+  // state matching when to some state matching reach.
+  properties?:Record<string,((state:S)=>boolean)|{when:(state:S)=>boolean;reach:(state:S)=>boolean}>
 }
 export interface Checkpoint<S extends State=State> {
   id:string

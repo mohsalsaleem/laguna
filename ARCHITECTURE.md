@@ -154,12 +154,38 @@ alone can reuse the same array. A reset, rewrite or mismatch triggers a full tra
 The client checks the expected count before committing updates. Existing JSON clients
 can keep using the original endpoint without the streaming Accept header.
 
-A running dev server keeps the decoded graph, its encoded text and recent prefix digests
-while the saved file keeps the same inode, size and timestamps. A click in the browser
-then encodes and hashes only the new checkpoints, although the whole file is still
-rewritten. A write by another process, such as the CLI or an agent session, is detected
-by the file stamp and causes one full read, decode and hash. One-shot CLI commands and
-the first request after such a write are unchanged. Disk formats remain unchanged.
+The saved graph is an append-only log in disk format 3. The first line names the format.
+Each later line is one record: a checkpoint with the fields that differ from its parent, the
+active selection or the review. A new checkpoint or selection is one appended line. Atlas
+results, resets and agent plans replace the file by rename, as does a log holding many
+superseded selection records. Readers ignore an unfinished last line. Formats 1 and 2 are
+still read and are rewritten as a log by the next full write.
+
+A running dev server keeps the decoded graph and recent prefix digests. When another
+process appends, the server reads and decodes only the new lines. It identifies a file that
+merely grew by its inode, creation time and the last bytes it read. A replaced file causes
+one full read.
+
+## One owner per project
+
+A dev server writes its port and a random token to .laguna/server.json and removes the
+record when it stops. [client.ts](src/client.ts) is the entry point. For check, atlas,
+export, feedback, inspect, act, restore and reset it sends the parsed command to that server
+and prints the reply. The server already holds the sources, the graph and one headless
+browser for view checks, which closes after five idle minutes. The client loads the full CLI
+and runs the command itself when no server answers, when the token is refused, or when the
+model on disk is newer than the one the server has loaded. Set LAGUNA_NO_SERVER=1 to always
+run in the calling process. The command endpoint accepts only requests that carry the token
+and no Origin header.
+
+## Properties
+
+[verify.ts](src/verify.ts) searches breadth first over distinct states from the initial
+state, trying each action's input and examples, up to 5,000 states. A function property
+must hold in every state found. A `{when, reach}` property requires some `reach` state to be
+reachable from every `when` state. Because the search is breadth first, each reported
+counterexample is a shortest path. When the limit stops the search, unexpanded states count
+as able to reach anything, so a reported dead end is always real and `complete` is false.
 
 New checkpoints keep their parent's field order followed by any new fields, the order a
 save and reload produces, so in-memory and reloaded checkpoints hash to the same token.

@@ -2,7 +2,7 @@
 import {checkpoint,type Graph,type Json} from './core.js'
 import {h} from './sdk.js'
 export interface Note {title:string;path:{action:string;input:Json}[];text:string;at:string}
-export interface FeedbackFile {laguna:'feedback';name:string;version:string;notes:Note[]}
+export interface FeedbackFile {laguna:'feedback';name:string;version:string;notes:Note[];branches?:Note['path'][]}
 // Actions from the start to a checkpoint. Checkpoint IDs differ between graphs, paths do not.
 export function trail(graph:Graph,id:string){
   const path:Note['path']=[]
@@ -10,12 +10,19 @@ export function trail(graph:Graph,id:string){
     path.unshift({action:node.action!,input:node.input??null})
   return path
 }
+// Paths to the ends of the branches added after the first size checkpoints.
+export function branches(graph:Graph,size:number){
+  const added=graph.nodes.slice(size),parents=new Set(added.map(node=>node.parent))
+  return added.filter(node=>!parents.has(node.id)).map(node=>trail(graph,node.id))
+}
 interface Options {
   name:string;version:string;hosted:boolean
+  // Number of checkpoints the export shipped with. Later ones are the reviewer's own.
+  shipped?:number
   current:()=>{graph:Graph;id:string;title:string}
   report:(e:unknown)=>void
 }
-export function connectFeedback({name,version,hosted,current,report}:Options){
+export function connectFeedback({name,version,hosted,shipped,current,report}:Options){
   const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
   const open=$('feedback'),box=$<HTMLDialogElement>('feedbackPanel'),text=$<HTMLTextAreaElement>('feedbackText')
   const list=$('feedbackList'),where=$('feedbackWhere'),share=$('feedbackShare'),status=$('feedbackStatus')
@@ -23,7 +30,11 @@ export function connectFeedback({name,version,hosted,current,report}:Options){
   let notes:Note[]=[]
   if(hosted)try{notes=JSON.parse(localStorage.getItem(store)??'[]')}catch{}
   const save=()=>{try{localStorage.setItem(store,JSON.stringify(notes))}catch{}}
-  const file=()=>JSON.stringify({laguna:'feedback',name,version,notes} satisfies FeedbackFile,null,2)
+  const explored=()=>shipped?branches(current().graph,shipped):[]
+  const file=()=>{
+    const paths=explored()
+    return JSON.stringify({laguna:'feedback',name,version,notes,...(paths.length?{branches:paths}:{})} satisfies FeedbackFile,null,2)
+  }
   const say=(message:string)=>{status.textContent=message}
   function draw(){
     open.dataset.count=notes.length?String(notes.length):''
@@ -31,7 +42,9 @@ export function connectFeedback({name,version,hosted,current,report}:Options){
     where.textContent='On: '+current().title
     list.replaceChildren(...notes.map((note,i)=>h('li',{},h('b',{},note.title),h('p',{},note.text),
       hosted&&h('button',{'aria-label':'Remove note',onclick:()=>{notes.splice(i,1);save();draw()}},'×'))))
-    share.hidden=!hosted||!notes.length
+    const paths=explored().length
+    share.hidden=!hosted||!(notes.length||paths)
+    $('feedbackBranches').textContent=paths?'Includes '+paths+(paths===1?' path':' paths')+' you explored beyond the shared map.':''
   }
   async function send(body?:object){
     const response=await fetch('./feedback',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})

@@ -2,6 +2,7 @@ import {themeCSS} from './kits.js'
 import {start,step,observe,key,json,checkpoint} from './core.js'
 import type {Command,State,Prototype,Graph} from './core.js'
 import type {View} from './sdk.js'
+import {verify} from './verify.js'
 export interface Scenario {name:string;steps:Command[];expect:State}
 export function validate(spec:Prototype,view:View,scenarios:Scenario[]){
   if(typeof view.render!=='function'||(view.css!==undefined&&typeof view.css!=='string'))
@@ -39,5 +40,6 @@ export function replay(spec:Prototype,g:Graph,c:Scenario){
 export function check(spec:Prototype,view:View,scenarios:Scenario[]){
   const seed=validate(spec,view,scenarios)
   const passed=scenarios.map(c=>{replay(spec,start(spec,false),c);return c.name})
-  return {passed,checkpoints:seed.nodes.length,selected:seed.active}
+  const properties=verify(spec)
+  return {passed,checkpoints:seed.nodes.length,selected:seed.active,...(properties?{properties}:{})}
 }

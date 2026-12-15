@@ -4,7 +4,7 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {definePrototype,start,step,stateKey,key} from '../dist/core.js'
-import {encode,decode} from '../dist/storage.js'
+import {encode,decode,appendix,extend,superseded} from '../dist/storage.js'
 import {sources} from '../dist/project.js'
 
 // Returns fields in a different order from its parent, drops one and adds one.
@@ -56,4 +56,31 @@ test('sources are reused until a contributing file changes',()=>{
     rmSync(join(dir,'view.js'))
     assert.throws(()=>sources(dir),/Missing view/)
   }finally{rmSync(dir,{recursive:true,force:true})}
+})
+
+test('the saved log grows by appended lines and tolerates an unfinished write',()=>{
+  const count={name:'Count',initial:{n:0,tag:'a'},title:s=>'n'+s.n,
+    actions:s=>({up:{label:'Up',run:s=>({...s,n:s.n+1})},drop:{label:'Drop',run:({tag,...rest})=>rest}})}
+  let saved=start(count)
+  let text=encode(saved)
+  assert.ok(text.startsWith('{"format":3}\n'))
+  let live=saved
+  for(const command of [{action:'up'},{action:'drop'},{from:'s1'},{action:'up',fork:true}]){
+    const next=step(count,live,command)
+    const lines=appendix(live,next,id=>next.nodes.find(n=>n.id===id).state)
+    assert.equal(lines.split('\n').length-1,command.action?(command.fork?2:2):1)
+    text+=lines
+    live=next
+  }
+  assert.equal(appendix(live,live,()=>({})),'')
+  assert.equal(appendix(live,start(count),()=>({})),undefined)
+  const loaded=decode(text)
+  assert.deepEqual(loaded,{active:live.active,nodes:live.nodes})
+  assert.deepEqual(decode(text+'{"n":{"id":"s9","par'),loaded)
+  const half=decode(encode(saved))
+  const grown=extend(half,text.slice(encode(saved).length),id=>half.nodes.find(n=>n.id===id)?.state)
+  assert.equal(grown.nodes[0],half.nodes[0])
+  assert.deepEqual(grown,loaded)
+  assert.equal(superseded.get(grown),5)
+  assert.deepEqual(decode(JSON.stringify({active:'s1',nodes:saved.nodes,format:2})).nodes,saved.nodes)
 })
