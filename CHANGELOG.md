@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - Zoomed out below 16%, the map switches to a compact layout of small label cards, one line
   per checkpoint. A map of hundreds of checkpoints now fits the window as a readable tree.
