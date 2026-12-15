@@ -14,7 +14,7 @@ button(id,text?,input?,props?) dispatches a model action. Use act(id,input) in c
 Cards are 352px wide. Use local element references. Every screen is mounted independently.
 Draft form values are transient until submitted. Put anything that must survive navigation in the model.
 
-Use laguna (or node /path/to/laguna/cli.js) from this directory. Run inspect ID and act ACTION
+Use laguna from this directory. When the laguna command is not installed, use node /path/to/laguna/cli.js. Run inspect ID and act ACTION
 '{"key":"value"}' --from ID to verify at least two paths, then inspect --all for the graph. Test with a
 temporary copy if the user already has a graph. Start dev and give the user a short walkthrough.
 The dev server reloads after model edits. Preserve existing journeys unless the user requests a reset.

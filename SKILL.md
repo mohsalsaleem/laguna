@@ -6,7 +6,14 @@ description: Turn a product idea, feature request, or user journey into an inter
 # Laguna
 
 Give the person a working experience they can explore before deciding what to build.
-Use the bundled runtime. No global CLI, build tool, dependency download, AI key or server account is needed.
+No build tool, dependency download, AI key or server account is needed.
+
+## Choose the command
+
+Run `command -v laguna` once. If it prints a path, use the global `laguna` command as written below.
+If it prints nothing, use the bundled runtime: substitute `laguna` for `laguna` in every command,
+where L is the absolute directory containing this SKILL.md and cli.js. Do not install anything to get the global command.
+Use the same choice for the whole session.
 
 ## Keep edits small
 
@@ -44,7 +51,7 @@ Adapt paths and syntax to the host. Check Node.js 22.18+ first.
     node --version
     L="/absolute/path/to/laguna"
     P="$PWD/prototypes/short-name"
-    node "$L/cli.js" init "$P"
+    laguna init "$P"
 
 For React or multi-file TypeScript requests, use init with --template react instead.
 Install project dependencies and run npm run typecheck in that directory. Use model.ts, view.tsx
@@ -95,8 +102,8 @@ process. Send one JSON object per line to the agent process and read one respons
 a time. For agents without a persistent shell, save one request as JSON and supply
 its path immediately after `agent`.
 
-    node "$L/cli.js" dev --project "$P"
-    node "$L/cli.js" agent --project "$P"
+    laguna dev --project "$P"
+    laguna agent --project "$P"
 
 Start with `{"op":"inspect"}` to see the current state, action IDs, inputs, examples
 and revision. Use `from` to inspect a different checkpoint without moving the reviewer.
@@ -104,7 +111,7 @@ Build a preview from actions the model actually exposes. Give shared checkpoints
 short local names with `as`, branch using `from:"$name"`, and assert consequential
 fields with `expect`. See [the Pico payment plan](examples/pico/author.json).
 
-    node "$L/cli.js" agent "$L/examples/pico/author.json" --project "$L/examples/pico"
+    laguna agent "$L/examples/pico/author.json" --project "$L/examples/pico"
 
 Read the trace and repair the indicated step if it fails. Preview IDs are provisional.
 To save a reviewed plan, resend its steps with `op` set to `apply` and include the
@@ -140,11 +147,11 @@ the initial state. Supply a name, steps with action and optional input, and expe
 top-level state fields to check at the end. Include the main journey and at least one materially
 different outcome. Test recovery and retained inputs when applicable.
 
-    node "$L/cli.js" check --project "$P"
-    node "$L/cli.js" atlas --project "$P"
-    node "$L/cli.js" inspect --all --project "$P"
-    node "$L/cli.js" inspect s1 --project "$P"
-    node "$L/cli.js" export "$P/preview.html" --project "$P"
+    laguna check --project "$P"
+    laguna atlas --project "$P"
+    laguna inspect --all --project "$P"
+    laguna inspect s1 --project "$P"
+    laguna export "$P/preview.html" --project "$P"
 
 Run atlas before handing over the canvas. It adds the checked scenarios and explores beyond them.
 Declare `properties` on the model for rules that must hold on every path: a function of
@@ -163,10 +170,10 @@ Fix failures and repeat. Choose a fresh export filename for revisions. The check
 behavior in memory, then clicks the rendered controls for every scenario step when Chrome,
 Chromium or Edge is installed. Treat a `view.failed` entry as a failure and fix the view or the
 scenario. It cannot confirm the layout. When the user returns feedback copied or downloaded from
-an export, import it with `node "$L/cli.js" feedback FILE.json --project "$P"` and address each note.
+an export, import it with `laguna feedback FILE.json --project "$P"` and address each note.
 When browser testing is available, open the exported file or serve it locally, exercise both paths,
 check Map and Play, and fix runtime errors, overflow or unusable controls. For live local review run
-`node "$L/cli.js" dev --project "$P" --port 3000` on an available port. The dev server reloads when the model changes.
+`laguna dev --project "$P" --port 3000` on an available port. The dev server reloads when the model changes.
 A local URL on a remote machine may be inaccessible to the user. Prefer a downloadable HTML artifact.
 Do not publish externally unless requested.
 
