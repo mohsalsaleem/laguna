@@ -67,8 +67,9 @@ export function pursue(spec:Prototype,source:Graph,request:Goal){
   return finish('unseen')
 }
 
-// Questions for the designer. A terminal screen or an idempotent action
-// may be intentional. Keep one example per pattern rather than every fork.
+// Questions for the designer, drawn from the shape of the explored graph and the model's
+// declared properties. No wording in titles or labels is interpreted. A terminal screen or
+// an idempotent action may be intentional. Keep one example per pattern rather than every fork.
 export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[],goal?:GoalResult){
   const issues=new Map<string,Finding>()
   const add=(at:string,kind:Finding['kind'],question:string)=>{
@@ -76,16 +77,61 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
     if(issues.size<24&&!issues.has(signature))issues.set(signature,{at,kind,question})
   }
   for(const e of errors)add(e.from,'blocked','“'+e.action+'” rejected a sample. How should someone recover?')
+  // Checkpoints with equal states are one place. Exploration expands only one of them.
+  const place=new Map<string,{ids:string[];next:Set<string>;open:boolean;ends:boolean}>()
+  const placeOf=new Map<string,string>()
+  const offers=(state:State)=>Object.values(spec.actions(structuredClone(state)))
+  for(const n of g.nodes){
+    const hash=stateKey(n.state)
+    placeOf.set(n.id,hash)
+    if(!place.has(hash))place.set(hash,{ids:[],next:new Set(),open:true,ends:!offers(n.state).length})
+    place.get(hash)!.ids.push(n.id)
+  }
+  for(const n of g.nodes)if(n.parent){
+    const from=place.get(placeOf.get(n.parent)!)!
+    from.next.add(placeOf.get(n.id)!)
+    from.open=false
+  }
+  // Places reachable from a checkpoint, and whether every one of them was explored.
+  const reaches=new Map<string,{seen:Set<string>;explored:boolean}>()
+  function reach(id:string){
+    const start=placeOf.get(id)!
+    let found=reaches.get(start)
+    if(found)return found
+    const seen=new Set([start]),queue=[start]
+    let explored=true
+    for(const hash of queue){
+      const at=place.get(hash)!
+      if(at.open&&!at.ends)explored=false
+      for(const to of at.next)if(!seen.has(to)){seen.add(to);queue.push(to)}
+    }
+    reaches.set(start,found={seen,explored})
+    return found
+  }
+  const titleOf=(id:string)=>spec.title(checkpoint(g,id).state)
+  // A declared {when, reach} property marks the states people must be able to recover from.
+  for(const [name,p] of Object.entries(spec.properties??{})){
+    if(typeof p==='function')continue
+    const asked=new Set<string>()
+    for(const n of g.nodes){
+      if(issues.size>=24)break
+      const title=spec.title(n.state)
+      if(asked.has(title)||!p.when(structuredClone(n.state)))continue
+      asked.add(title)
+      const {seen,explored}=reach(n.id)
+      const target=[...seen].find(hash=>p.reach(structuredClone(checkpoint(g,place.get(hash)!.ids[0]).state)))
+      if(target){
+        // Name the first step of a shortest path so the reviewer can follow it.
+        const first=g.nodes.find(c=>c.parent&&placeOf.get(c.parent)===placeOf.get(n.id)&&reach(c.id).seen.has(target))
+        add(n.id,'recovery','At “'+title+'”, “'+name+'” holds'+(first?' through “'+first.label+'”':'')+'. Does that path keep people’s progress?')
+      }else if(explored)add(n.id,'recovery','At “'+title+'”, no explored path satisfies “'+name+'”. What should people do here?')
+    }
+  }
+  const root=placeOf.get(g.nodes[0].id)!
   for(const n of g.nodes){
     if(issues.size>=24)break
     const title=spec.title(n.state)
-    const actions=Object.values(spec.actions(structuredClone(n.state)))
-    const failure=/\b(declined|timeout|timed out|denied|failed|invalid|unavailable|sold out|delayed|rejected|outside)\b/i
-    const recovery=failure.test([title,n.state.phase,n.state.screen].join(' '))
-    if(recovery&&actions.length){
-      const options=actions.map(a=>a.label).filter(label=>/retry|switch|change|review|remove|approval|refund|use |try |escalate /i.test(label))
-      if(options.length)add(n.id,'recovery','At “'+title+'”, can people recover without losing progress? Try '+options.slice(0,2).join(' or ')+'.')
-    }
+    const actions=offers(n.state)
     if(!actions.length&&!(goal?.status==='found'&&goal.at===n.id))
       add(n.id,'ending',title+' has no next action. Should there be a way back?')
     const labels=new Set<string>()
@@ -96,12 +142,23 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
     }
     if(!n.parent)continue
     const p=checkpoint(g,n.parent)
+    // The same action from the same place ended somewhere else for another input. An outcome
+    // that leads straight back to where it was taken, when another does not, is a setback.
+    const back=(id:string)=>place.get(placeOf.get(id)!)!.next.has(placeOf.get(n.parent!)!)
+    const sibling=g.nodes.find(o=>o.parent===n.parent&&o.action===n.action&&o.id!==n.id&&
+      placeOf.get(o.id)!==placeOf.get(n.id)&&!back(o.id)&&!place.get(placeOf.get(o.id)!)!.open)
+    if(sibling&&back(n.id)&&placeOf.get(n.id)!==placeOf.get(n.parent))
+      add(n.id,'recovery','“'+n.label+'” can end at “'+title+'” or “'+titleOf(sibling.id)+'”. From “'+title+'”, can people recover without losing progress?')
     if(stateKey(p.state)===stateKey(n.state)){
       if(Object.values(n.state).includes(n.label??null))continue
       add(n.id,'unchanged','“'+n.label+'” leaves the state unchanged. Should it be disabled or give feedback?')
-    }else if(p.parent&&(recovery||actions.length===1)&&stateKey(checkpoint(g,p.parent).state)===stateKey(n.state)){
+    }else if(p.parent&&actions.length===1&&stateKey(checkpoint(g,p.parent).state)===stateKey(n.state)){
       add(n.id,'return','“'+p.label+'” then “'+n.label+'” returns to the same state. Can someone get out of this loop?')
     }
+    // Entering a region with no ending and no way back to the start.
+    const {seen,explored}=reach(n.id)
+    if(explored&&!seen.has(root)&&![...seen].some(hash=>place.get(hash)!.ends)&&reach(n.parent).seen.has(root))
+      add(n.id,'return','After “'+n.label+'” there is no ending and no way back to the start. Is “'+title+'” meant to be final?')
   }
   return [...issues.values()]
 }

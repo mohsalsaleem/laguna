@@ -1,6 +1,6 @@
 import {audit,pursue} from './discovery.js'
 import {key,stateKey,checkpoint,observe,step,start} from './core.js'
-import type {Goal,Prototype,Graph,Route,Review,State,Json} from './core.js'
+import type {Goal,Prototype,Graph,Journey,Review,State,Json} from './core.js'
 import type {View} from './sdk.js'
 import {validate,replay,type Scenario} from './check.js'
 
@@ -11,7 +11,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
   if(!Array.isArray(cases)) throw Error('Expected an array of scenarios')
   if(cases.length) validate(spec,view,cases)
   let g=source
-  const routes:Route[]=[],visited=new Set<string>(),errors:Review['errors']=[],pending=new Set<string>()
+  const journeys:Journey[]=[],visited=new Set<string>(),errors:Review['errors']=[],pending=new Set<string>()
   // Same string as key([group,action,input]). The group is derived once per recorded state.
   const groups=new WeakMap<State,string>()
   const group=(state:State)=>{
@@ -35,7 +35,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     g=replay(spec,g,c)
     const ids=path(g.active)
     c.steps.forEach(({action,input},i)=>visited.add(signature(lookup(ids[i]).state,action!,input)))
-    routes.push({name:c.name,ids,kind:'checked'})
+    journeys.push({name:c.name,ids,kind:'checked'})
   }
   const queue=[root],queued=new Set(queue)
   let attempts=0
@@ -67,17 +67,17 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
   if(search)g=search.g
   const findings=audit(spec,g,[...errors,...(search?.blocked??[])],search?.goal)
   // Uncovered leaves include manually authored branches and discovered recoveries.
-  const covered=new Set(routes.flatMap(r=>r.ids))
+  const covered=new Set(journeys.flatMap(r=>r.ids))
   const parents=new Set(g.nodes.map(n=>n.parent))
   for(const n of g.nodes){
     if(covered.has(n.id)||parents.has(n.id)) continue
     const ids=path(n.id)
     const parent=n.parent?lookup(n.parent):null
     const name=parent?spec.title(parent.state)+' → '+n.label+' · '+spec.title(n.state):spec.title(n.state)
-    routes.push({name,ids,kind:'additional'})
+    journeys.push({name,ids,kind:'additional'})
   }
   const screens=new Set(g.nodes.map(n=>spec.title(n.state))).size
-  const review={findings,...(search?{goal:search.goal}:{}),routes,screens,attempts,limit,errors,pending:pending.size,
+  const review={findings,...(search?{goal:search.goal}:{}),journeys,screens,attempts,limit,errors,pending:pending.size,
     grouped:!!spec.explorationKey,checked:cases.length,transitions:visited.size-errors.length}
   return {...g,active:source.active,review}
 }

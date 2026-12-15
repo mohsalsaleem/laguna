@@ -12,11 +12,11 @@ test('every Pico scenario and checkpoint can be reviewed without replay',()=>{
   assert.equal(g.review.pending,0)
   assert.deepEqual(g.review.errors,[])
   assert.equal(new Set(g.nodes.map(n=>n.state.screen)).size,19)
-  assert.equal(new Set(g.review.routes.flatMap(r=>r.ids)).size,g.nodes.length)
-  for(const route of g.review.routes){
-    assert.equal(route.ids[0],'s1')
-    for(let i=1;i<route.ids.length;i++){
-      assert.equal(g.nodes.find(n=>n.id===route.ids[i]).parent,route.ids[i-1])
+  assert.equal(new Set(g.review.journeys.flatMap(r=>r.ids)).size,g.nodes.length)
+  for(const journey of g.review.journeys){
+    assert.equal(journey.ids[0],'s1')
+    for(let i=1;i<journey.ids.length;i++){
+      assert.equal(g.nodes.find(n=>n.id===journey.ids[i]).parent,journey.ids[i-1])
     }
   }
   assert.deepEqual(atlas(pico,view,scenarios,g),g)

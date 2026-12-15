@@ -106,7 +106,7 @@ export function propose(project:string,version:string,base:string,spec:Prototype
       return {kind:'additional' as const,name:title.trim()+' · '+c.title,ids:ids.reverse()}
     })
     const screens=new Set(after.nodes.map(n=>spec.title(structuredClone(n.state)))).size
-    after={...after,review:{...after.review,screens,routes:[...after.review.routes,...extra]}}
+    after={...after,review:{...after.review,screens,journeys:[...after.review.journeys,...extra]}}
   }
   const p:Proposal={id:randomUUID(),draft,files:draft?.files,counterparts:draft?counterparts:undefined,title:title.trim(),base,status:'pending',replaces,
     before:encode(before),after:encode(after),focus:after.active,added:changes.map(c=>c.id),changes}

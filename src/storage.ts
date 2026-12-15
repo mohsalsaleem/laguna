@@ -52,7 +52,12 @@ export function extend(base:Graph,lines:string,stateOf:(id:string)=>State|undefi
     if(!line)continue
     const record=JSON.parse(line)
     if(record.a!==undefined){active=record.a;stale++}
-    else if(record.r!==undefined){review=record.r??undefined;stale++}
+    else if(record.r!==undefined){
+      review=record.r??undefined
+      // Reviews saved before journeys were renamed.
+      if(review&&!review.journeys)review={...review,journeys:(review as any).routes??[]}
+      stale++
+    }
     else if(record.n){
       let {patch,removed,state,...meta}=record.n as Delta
       if(!state){

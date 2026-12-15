@@ -25,13 +25,13 @@ for(const [name,spec,view,phase,expect,steps] of [
     assert.ok(finding)
     const from=finding.at
     const g=atlas(...args,before,150,{name:'Recover',from,expect})
-    const {goal,findings,routes}=g.review
+    const {goal,findings,journeys}=g.review
     assert.equal(goal.status,'found')
     assert.equal(goal.steps,steps)
     assert.equal(goal.path[0],from)
     assert.equal(goal.path.at(-1),goal.at)
-    assert.ok(routes.some(r=>r.ids.includes(goal.at)))
-    for(const f of findings)assert.ok(routes.some(r=>r.ids.includes(f.at)))
+    assert.ok(journeys.some(r=>r.ids.includes(goal.at)))
+    for(const f of findings)assert.ok(journeys.some(r=>r.ids.includes(f.at)))
     assert.deepEqual(decode(encode(g)).review,g.review)
     assert.equal(g.active,before.active)
     const branch=step(spec,g,{from,action:checkpoint(g,goal.path[1]).action,fork:true})
@@ -67,4 +67,27 @@ test('limited exploration, zero-step success, dead ends, duplicate labels and re
   for(const kind of ['ending','labels','unchanged','blocked'])assert.ok(g.review.findings.some(f=>f.kind===kind))
   assert.throws(()=>run({}),/expect/)
   assert.throws(()=>run({page:1},501),/limit/)
+})
+
+test('the audit reads graph shape and declared properties, not wording',()=>{
+  // Titles and labels are deliberately not English.
+  const go=(label,écran)=>({label,run:s=>({...s,écran})})
+  const boutique={name:'Boutique',initial:{écran:'panier'},title:s=>'écran '+s.écran,
+    actions:s=>({
+      panier:{payer:{label:'Payer',input:'carte',examples:['refus','piège'],run:(s,how)=>({...s,écran:how==='carte'?'reçu':how==='refus'?'refusé':'salle'})}},
+      refusé:{retour:go('Retour','panier')},
+      reçu:{suite:go('Suite','merci')},merci:{},
+      salle:{tourner:go('Tourner','couloir')},couloir:{revenir:go('Revenir','salle')}
+    })[s.écran],
+    properties:{'Un refus peut être payé':{when:s=>s.écran==='refusé',reach:s=>s.écran==='reçu'},
+      'On sort de la salle':{when:s=>s.écran==='salle',reach:s=>s.écran==='merci'}}}
+  const g=atlas(boutique,shop,[],start(boutique),100)
+  const found=g.review.findings.map(f=>[f.kind,checkpoint(g,f.at).state.écran,f.question])
+  const has=(kind,écran,text)=>assert.ok(found.some(f=>f[0]===kind&&f[1]===écran&&f[2].includes(text)),kind+' '+écran+'\n'+JSON.stringify(found,null,1))
+  has('recovery','refusé','holds through “Retour”')
+  has('recovery','salle','no explored path satisfies “On sort de la salle”')
+  has('recovery','refusé','“Payer” can end at')
+  has('return','salle','no ending and no way back')
+  has('ending','merci','no next action')
+  assert.equal(found.filter(f=>f[1]==='reçu').length,0)
 })

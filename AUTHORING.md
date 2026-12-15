@@ -20,7 +20,8 @@ need 62% fewer tokens. The Relay model grew by seven tokens because it now uses
 an explicit retry fixture. Model and view line counts fell from 443 to 275, excluding blank trailing lines.
 
 The shared kit adds 13,396 bytes and 4,545 tokens to Laguna. It contains the reusable
-styles and food illustrations extracted from these examples. Counting that file once
+styles extracted from these examples. At the time of this measurement it also held the food
+illustrations, which have since moved into Pico's own view. Counting that file once
 alongside both projects gives 11,500 tokens, 486 above baseline, before other runtime
 changes. These savings apply to authors using installed library features. Unique art,
 new components and bespoke layouts still cost tokens. Avoid loading the kit source into

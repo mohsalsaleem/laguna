@@ -160,7 +160,7 @@ async function main(){
       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('Graph changed during exploration. Retry atlas.')
       return g
     })
-    const {routes,...report}=g.review
+    const {journeys,...report}=g.review
     const titles=new Map<string,number>()
     const terminal:string[]=[]
     for(const n of g.nodes){
@@ -168,14 +168,14 @@ async function main(){
       titles.set(name,(titles.get(name)??0)+1)
       if(!Object.keys(spec.actions(structuredClone(n.state))).length)terminal.push(n.id)
     }
-    return print({...report,journeys:routes.length,checkpoints:g.nodes.length,
+    return print({...report,journeys:journeys.length,checkpoints:g.nodes.length,
       ...(flags.dry?{byTitle:Object.fromEntries(titles),terminal}:{} )})
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
     const g=read()
     const output=flags.raw?g:await expand(code,cases(),g,g.review?.limit)
-    if(output.review) print({journeys:output.review.routes.length,pending:output.review.pending,errors:output.review.errors})
+    if(output.review) print({journeys:output.review.journeys.length,pending:output.review.pending,errors:output.review.errors})
     const html=standalone(root,project,output,version)
     writeFileSync(arg,flags.sandbox?sandboxDocument(html):html,{flag:'wx'})
     return print('Wrote '+arg)

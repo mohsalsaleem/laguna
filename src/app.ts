@@ -2,7 +2,7 @@ import {Layout,Frames,Selection,Profile} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
 import {receive,unpack,encode,decode,type Header,type Batch} from './storage.js'
-import {contextFor,resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
+import {contextFor,resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Journey} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
 import {connectFeedback} from './feedback.js'
 let view:View=initialView
@@ -184,7 +184,7 @@ if(!hosted){
 let reviewing=!!graph.review&&!desktop, selected=0, query='', filter='all', fitAll=false, single=false
 const desk=$('review')
 const listBox=$('journeyList')
-const routeFor=(id:string)=>graph.review?.routes.findIndex(r=>r.ids.includes(id))??-1
+const journeyFor=(id:string)=>graph.review?.journeys.findIndex(r=>r.ids.includes(id))??-1
 const lookup=(id:string)=>checkpoint(graph,id)
 function jump(id:string){
   if(innerWidth<900)panel.hidden=true
@@ -210,7 +210,7 @@ function indexPrompts(){
 $('questions').onclick=()=>{questions=!questions;directory()}
 const routeSelection=new Selection<number>()
 const stepSelection=new Selection<string>()
-let stepRoute:Route|undefined
+let stepRoute:Journey|undefined
 let previousReview:Graph['review'], previousFilter=''
 function directory(){
   const state=JSON.stringify([filter,query,questions])
@@ -221,7 +221,7 @@ function directory(){
   if(previousReview!==graph.review)indexPrompts()
   previousReview=graph.review
 
-  const {routes}=graph.review!
+  const {journeys}=graph.review!
   listBox.replaceChildren()
   const toggle=$('questions')
   toggle.hidden=!markers.size
@@ -231,7 +231,7 @@ function directory(){
   $('filter').hidden=$('search').hidden=questions
   if(questions){
     for(const [id,messages] of markers){
-      const i=routeFor(id)
+      const i=journeyFor(id)
       if(i<0)continue
       const row=h('button',{class:'journeyRow prompt',onclick:()=>{selected=i;jump(id)}},
         h('span',{},h('b',{},(id===graph.review?.goal?.at?'Goal':'Review')+' · '+id),
@@ -243,16 +243,16 @@ function directory(){
     return
   }
   const lower=query.trim().toLowerCase()
-  routes.forEach((r,i)=>{
+  journeys.forEach((r,i)=>{
     if(filter!=='all'&&filter!==r.kind)return
     if(lower&&![r.name,...r.ids.map(lookup).flatMap(n=>[n.label,spec.title(n.state),JSON.stringify(n.input)])]
       .join(' ').toLowerCase().includes(lower))return
     const row=h('button',{class:'journeyRow'+(selected===i?' current':''),onclick:()=>{
       selected=i
       jump(r.ids.at(-1)!)
-    }},h('span',{class:'badge '+r.kind,title:r.kind==='checked'?'Scenario passed':'Additional path'},r.kind==='checked'?'✓':'↗'),
+    }},h('span',{class:'badge '+r.kind,title:r.kind==='checked'?'Scenario passed':'Additional journey'},r.kind==='checked'?'✓':'↗'),
     h('span',{},r.name),h('small',{},String(r.ids.length)))
-    row.dataset.route=String(i)
+    row.dataset.journey=String(i)
     routeSelection.subscribe(i,on=>row.classList.toggle('current',on))
     listBox.append(row)
   })
@@ -260,21 +260,21 @@ function directory(){
 }
 $('search').oninput=e=>{query=(e.target as HTMLInputElement).value;directory()}
 $('filter').onchange=e=>{filter=(e.target as HTMLInputElement).value;directory()}
-function withNext(node:Snapshot,route:Route){
-  const idx=route?.ids.indexOf(node.id)??-1
-  const next=idx<0||idx+1>=route.ids.length?null:lookup(route.ids[idx+1])
+function withNext(node:Snapshot,journey:Journey){
+  const idx=journey?.ids.indexOf(node.id)??-1
+  const next=idx<0||idx+1>=journey.ids.length?null:lookup(journey.ids[idx+1])
   if(next)node.nextStep={action:next.action,input:structuredClone(next.input)}
   return node
 }
-let rendered:{route:Route;view:View;nodes:Graph['nodes'];id:string}|undefined
+let rendered:{journey:Journey;view:View;nodes:Graph['nodes'];id:string}|undefined
 function review():void{
-  const {routes,checked,errors,pending,grouped,transitions,screens}=graph.review!
-  if(!routes[selected]?.ids.includes(graph.active))selected=routeFor(graph.active)
+  const {journeys,checked,errors,pending,grouped,transitions,screens}=graph.review!
+  if(!journeys[selected]?.ids.includes(graph.active))selected=journeyFor(graph.active)
   if(selected<0){reviewing=false;play=true;return draw()}
-  const route=routes[selected], idx=route.ids.indexOf(graph.active)
-  $('stats').textContent=routes.length+' journeys · '+graph.nodes.length+' checkpoints'
+  const journey=journeys[selected], idx=journey.ids.indexOf(graph.active)
+  $('stats').textContent=journeys.length+' journeys · '+graph.nodes.length+' checkpoints'
   $('checks').textContent=checked+' passed'
-  $('extras').textContent=(routes.length-checked)+' additional'
+  $('extras').textContent=(journeys.length-checked)+' additional'
   $('coverage').textContent=transitions+' transitions · '+screens+' screen titles'
   $('limits').textContent=(pending?'Limit reached · '+pending+' pending': 'Queue drained')+
     ' · '+errors.length+' errors. '+(grouped?'Equivalent states grouped by the model. ':'Exact state matching. ')+
@@ -286,17 +286,17 @@ function review():void{
   const context=markers.get(graph.active)
   $('context').hidden=!context
   $('context').textContent=context?.join(' ')??''
-  $('journeyName').textContent=route.name
-  $('counter').textContent='Journey '+(selected+1)+' of '+routes.length
-  $('type').textContent=route.kind==='checked'?'✓ Scenario passed':'Additional path'
-  $('type').className=route.kind
+  $('journeyName').textContent=journey.name
+  $('counter').textContent='Journey '+(selected+1)+' of '+journeys.length
+  $('type').textContent=journey.kind==='checked'?'✓ Scenario passed':'Additional journey'
+  $('type').className=journey.kind
   const steps=$('steps')
   stepSelection.select(graph.active)
-  if(stepRoute!==route){
-    stepRoute=route
+  if(stepRoute!==journey){
+    stepRoute=journey
     stepSelection.clear()
     steps.replaceChildren()
-    for(const [i,id] of route.ids.entries()){
+    for(const [i,id] of journey.ids.entries()){
       const n=lookup(id)
       const input=n.input==null?'':typeof n.input==='object'?Object.entries(n.input).map(([k,v])=>k+' · '+(typeof v==='object'?JSON.stringify(v):v||'—')).join(' / '):String(n.input)
       const row=h('button',{class:'step'+(idx===i?' current':''),onclick:()=>jump(id)},
@@ -313,15 +313,15 @@ function review():void{
   }
   const node=observe(spec,graph)
   $('checkpoint').textContent=node.title
-  $('progress').textContent=(idx+1)+' / '+route.ids.length
+  $('progress').textContent=(idx+1)+' / '+journey.ids.length
   for(const [id,offset] of [['prev',-1],['next',1]] as const){
-    const target=route.ids[idx+offset]
+    const target=journey.ids[idx+offset]
     $(id).disabled=!target
     $(id).onclick=()=>jump(target)
   }
-  if(rendered?.route!==route||rendered.view!==view||rendered.nodes!==graph.nodes||rendered.id!==node.id){
-    profile.measure('screen',()=>mount($('screen'),view,withNext(node,route),run))
-    rendered={route,view,nodes:graph.nodes,id:node.id}
+  if(rendered?.journey!==journey||rendered.view!==view||rendered.nodes!==graph.nodes||rendered.id!==node.id){
+    profile.measure('screen',()=>mount($('screen'),view,withNext(node,journey),run))
+    rendered={journey,view,nodes:graph.nodes,id:node.id}
     $('screen').scrollTop=0
   }
   if(!panel.hidden)inspect()
@@ -334,7 +334,7 @@ function review():void{
 $('journeys').onclick=()=>{
   if(!graph.review)return
   reviewing=true
-  if(routeFor(graph.active)<0){selected=0;jump(graph.review.routes[0].ids[0])}
+  if(journeyFor(graph.active)<0){selected=0;jump(graph.review.journeys[0].ids[0])}
   else draw()
 }
 function openMap(pathOnly:boolean){
@@ -392,8 +392,8 @@ function arrange(){
     layout.reconcile(graph.nodes)
   }else{
     clearTiles()
-    const list=play?[{id:graph.active,parent:null}]:single?graph.review!.routes[selected].ids.map(lookup):graph.nodes
-    // Keep one tree across Play and route visits. Never reuse coordinates
+    const list=play?[{id:graph.active,parent:null}]:single?graph.review!.journeys[selected].ids.map(lookup):graph.nodes
+    // Keep one tree across Play and journey visits. Never reuse coordinates
     // after replacing history, even if checkpoint IDs and counts match.
     if(mode==='tree'){
       layout=tree
@@ -446,7 +446,7 @@ function place(id:string,tile:Tile){
 function createTile(id:string,mode:string){
   const raw=lookup(id)
   const select=()=>{
-    if(graph.review&&!single)selected=routeFor(id)
+    if(graph.review&&!single)selected=journeyFor(id)
     return run({from:id},true)
   }
   const title=h('button',{class:'heading',onclick:select},h('span',{},id.toUpperCase()),spec.title(raw.state))
@@ -473,7 +473,7 @@ function createTile(id:string,mode:string){
     if(cached)surface.attachShadow({mode:'open'}).append(cached.cloneNode(true))
     else{
       const n=observe(spec,graph,id)
-      mount(surface,view,single&&!play?withNext(n,graph.review!.routes[selected]):n,run)
+      mount(surface,view,single&&!play?withNext(n,graph.review!.journeys[selected]):n,run)
       if(mode==='preview'&&!view.dispose){
         const fragment=document.createDocumentFragment()
         for(const child of Array.from(surface.shadowRoot!.childNodes))fragment.append(child.cloneNode(true))
@@ -520,16 +520,16 @@ function zoom(value:number,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
   x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next;transform()
 }
 function draw(focus=false):void{
-  if(graph.review&&!graph.review.routes[selected]?.ids.includes(graph.active)){
-    const i=routeFor(graph.active)
+  if(graph.review&&!graph.review.journeys[selected]?.ids.includes(graph.active)){
+    const i=journeyFor(graph.active)
     if(i>=0){selected=i;single=false}
   }
   $('journeys').hidden=!graph.review
   if(!graph.review) reviewing=false
-  const route=graph.review?.routes[selected]
-  if(!route?.ids.includes(graph.active)) single=false
+  const journey=graph.review?.journeys[selected]
+  if(!journey?.ids.includes(graph.active)) single=false
   $('scope').hidden=reviewing||play||!graph.review
-  $('one').disabled=!route?.ids.includes(graph.active)
+  $('one').disabled=!journey?.ids.includes(graph.active)
   $('one').classList.toggle('current',single)
   $('all').classList.toggle('current',!single)
   desk.hidden=!reviewing
@@ -549,7 +549,7 @@ function draw(focus=false):void{
 
   $('map').classList.toggle('on',!play)
   $('play').classList.toggle('on',play)
-  $('status').textContent=(single&&!play?route!.ids.length+' steps':graph.nodes.length+' checkpoints')+'  ·  '+(hosted?'Browser session':'Local project')
+  $('status').textContent=(single&&!play?journey!.ids.length+' steps':graph.nodes.length+' checkpoints')+'  ·  '+(hosted?'Browser session':'Local project')
   $('tools').style.display=play?'none':'flex'
   stage.style.right=panel.hidden||innerWidth<700?'0':'350px'
   activeCard.select(graph.active)

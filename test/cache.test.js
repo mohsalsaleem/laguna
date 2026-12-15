@@ -26,7 +26,7 @@ test('incremental encoding matches a fresh encoding and survives forks from olde
   }
   // Interleave encodings of unrelated prefixes and a divergent branch.
   const branch=step(spec,older[10],{from:'s2',action:'bump',fork:true})
-  for(const h of [older[30],branch,older[5],g,{...g,review:{routes:[]}},older[0]])assert.equal(encode(h),reference(h))
+  for(const h of [older[30],branch,older[5],g,{...g,review:{journeys:[]}},older[0]])assert.equal(encode(h),reference(h))
 })
 
 test('checkpoints created in memory serialize like reloaded ones',()=>{

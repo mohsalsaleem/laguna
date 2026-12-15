@@ -78,10 +78,10 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
         const goal=msg.op==='goal'?{name:msg.name,expect:msg.expect,
           ...(msg.from?{from:msg.from}:{}),...(msg.limit!==undefined?{limit:msg.limit}:{})}:undefined
         const mapped=await expand(code,JSON.parse(tests),graph,msg.op==='goal'?150:msg.limit??150,goal)
-        const {routes,...coverage}=mapped.review
+        const {journeys,...coverage}=mapped.review
         next=mapped
         result=msg.op!=='atlas'?{goal:coverage.goal,findings:coverage.findings,
-          pending:coverage.pending,grouped:coverage.grouped}: {coverage,journeys:routes.map(r=>({name:r.name,kind:r.kind,end:r.ids.at(-1)})),
+          pending:coverage.pending,grouped:coverage.grouped}: {coverage,journeys:journeys.map(r=>({name:r.name,kind:r.kind,end:r.ids.at(-1)})),
           checkpoints:next.nodes.length,current:inspectForAgent(spec,next)}
       }else{
         const batch=author(spec,graph,msg)

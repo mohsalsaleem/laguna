@@ -1,5 +1,5 @@
 {
-  "name": "laguna-prototype",
+  "name": "laguna",
   "version": "0.3.1",
   "description": "Author and explore branching prototypes with a headless model, agent skill and interactive canvas",
   "private": true,

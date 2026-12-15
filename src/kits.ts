@@ -1,6 +1,5 @@
 import type {h as factory,RenderContext} from './sdk.js'
 type Factory=typeof factory
-type Food='pizza'|'burger'|'ramen'
 export const themes={
   shop:{accent:'#df391a',ink:'#282520',muted:'#6c665e',paper:'#fffdf8',font:'Arial,sans-serif',radius:'14px',gap:'10px',rail:'#322d24'},
   desk:{accent:'#116855',ink:'#192d35',muted:'#617373',paper:'white',font:'system-ui,sans-serif',radius:'7px',gap:'12px',rail:'#102d31'}
@@ -131,50 +130,6 @@ export function themeCSS(theme?:Theme){
   return ':host{'+Object.entries(tokens).map(([k,v])=>'--'+k+':'+v).join(';')+'}'+sheets[theme.base]
 }
 
-// Static illustrations. Only predefined drawings and numeric transforms enter SVG.
-function pizza(leaf:boolean){
-  return `<circle cy="4" r="53" fill="#c05923"/><circle r="53" fill="#ee9433"/><circle r="49" fill="#ffbf54"/>
-  <circle r="44" fill="#c53d18"/><circle r="41" fill="#ffda66"/>
-  ${Array.from({length:18},(_,i)=>'<ellipse transform="rotate('+i*137+') translate(0 '+(i%3===0?46:11+i*1.6)+')" rx="4" ry="2" fill="#dc681e"/>').join('')}
-  ${[[0,0],[0,-29],[26,-14],[26,16],[0,30],[-26,15],[-25,-14]].map(([x,y],i)=>`<g transform="translate(${x} ${y}) rotate(${i*43})"><circle r="11" fill="${leaf?'#fff7cb':'#b12e16'}"/><circle r="9.5" fill="${leaf?'#fff6df':'#e24a20'}"/><path d="M-5 -3l3 1m4 6 2 -2M2 -5h1" stroke="#ffc089" stroke-width="2"/></g>`).join('')}
-  ${[10,130,230,285].map(r=>`<path transform="rotate(${r}) translate(10 7)" d="M0 0Q-3 16 14 10Q11 -2 0 0" fill="#397849"/>`).join('')}`
-}
-const burger=`<path d="M-46 25H46Q45 45 28 45H-28Q-44 45 -46 25" fill="#ed8c32"/>
-<rect x="-49" y="9" width="98" height="21" rx="10" fill="#6b321d"/><path d="M-49 6L-6 4 19 25 47 6" fill="#ffb91e"/>
-<rect x="-47" y="-6" width="94" height="17" rx="8" fill="#442319"/>
-<path d="M-48 -9H48" stroke="#d53517" stroke-width="9" stroke-linecap="round"/>
-<path d="M-50 -14q6 -8 13 0t14 0t14 0t14 0t14 0t14 0t14 0" stroke="#579733" stroke-width="9" fill="none"/>
-<path d="M-49 -19Q-45 -49 0 -49T49 -19Z" fill="#fbac3b"/>
-<path d="M-31 -30l4 -2m8 -7 5 1m5 10 4 -2m10 -11 4 2m10 7 4 -2m7 7 4 2" stroke="#fff2c6" stroke-width="3"/>`
-const ramen=`<circle r="52" fill="#fff9e3"/><circle r="45" fill="#99451d"/><circle r="39" fill="#e78931"/>
-${Array.from({length:8},(_,i)=>`<path transform="translate(0 ${i*5-17})" d="M-33 0q9 -9 17 0t17 0t17 0t17 0" stroke="#ffd569" fill="none" stroke-width="3"/>`).join('')}
-<circle cx="15" cy="12" r="16" fill="#fff8df"/><circle cx="17" cy="11" r="9" fill="#ffad11"/>
-<path d="M-36 -19l16 -17 18 21 -17 17Z" fill="#28553b"/><path d="M-7 28L55 -47M-3 32L63 -38" stroke="#48251c" stroke-width="4"/>`
-function art(h:Factory,kind:Food,wide=false,alt=false){
-  const box=h('div',{class:'art'+(wide?' banner':''),'aria-hidden':'true'})
-  const color={pizza:'#ffcf73',burger:'#b2d6bd',ramen:'#fac0aa'}[kind]
-  const drawing=kind==='pizza'?pizza(alt):kind==='burger'?burger:ramen
-  const scene=wide?`<path fill="#fff5cd" opacity=".7" d="M0 0h75L0 93ZM310 36v90h-70Z"/>
-    <g transform="translate(36 80) rotate(-18) scale(.78)">${drawing}</g>
-    <g transform="translate(274 35) rotate(18) scale(.78)">${drawing}</g>
-    <g transform="translate(156 63) rotate(-12) scale(1.42)">${drawing}</g>`:
-    `<g transform="translate(60 60) rotate(-9)">${drawing}</g>`
-  box.style.background=color
-  box.innerHTML=`<svg viewBox="0 0 ${wide?'310 126':'120 120'}">${scene}</svg>`
-  return box
-}
-function map(h:Factory){
-  const box=h('div',{class:'art banner','aria-label':'Simulated route from restaurant to delivery address'})
-  box.innerHTML=`<svg viewBox="0 0 310 126"><rect width="310" height="126" fill="#e7e4d6"/>
-    <path d="M0 0H81V47H0M229 80h81v46h-81" fill="#bbd8ad"/>
-    <path d="M110 -10L181 140" stroke="#aad9e8" stroke-width="27"/>
-    <path d="M0 50H310M0 104H310M39 0V126M87 0V126M191 0V126M241 0V126M0 90L310 7" stroke="white" stroke-width="8"/>
-    <path d="M39 85V50H191V26H241" stroke="#e13d1b" stroke-width="5" fill="none"/>
-    <circle cx="39" cy="85" r="8" fill="#292621"/><circle cx="241" cy="26" r="9" fill="#dd3819" stroke="white" stroke-width="3"/>
-    <circle cx="155" cy="50" r="12" stroke="white" stroke-width="3" fill="#e13d1b"/><path d="M151 44L161 50 151 56Z" fill="white"/></svg>`
-  return box
-}
-
 export function components(h:Factory,button:RenderContext['button'],actions:{id:string}[]){
   const el=(tag:keyof HTMLElementTagNameMap,...kids:unknown[])=>h(tag,{},...kids)
   const box=(cls:string,...kids:unknown[])=>h('div',{class:cls},...kids.map(k=>cls==='row'&&typeof k==='string'?el('span',k):k))
@@ -191,8 +146,6 @@ export function components(h:Factory,button:RenderContext['button'],actions:{id:
     copy:(...kids:unknown[])=>box('copy',...kids),
     progress:(n:number,total=4)=>box('steps',Array.from({length:total},(_,i)=>h('i',{class:i<n?'on':''}))),
     select:(options:Record<string,string>,value:string)=>h('select',{},Object.entries(options).map(([k,label])=>h('option',{value:k,selected:k===value},label))),
-    art:(kind:Food,wide=false,alt=false)=>art(h,kind,wide,alt),
-    routeMap:()=>map(h),
     notice:(kind:string,content?:[string,string])=>content&&box('notice '+kind,h('strong',{},content[0]),el('div',content[1])),
     timeline:(events:string[])=>el('ol',events.slice().reverse().map(event=>el('li',event))),
     toolbar:(include:(id:string)=>boolean)=>box('actions',actions.filter(a=>include(a.id)).map(a=>button(a.id)))

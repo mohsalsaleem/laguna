@@ -35,7 +35,7 @@ export interface Checkpoint<S extends State=State> {
   label?:string
   input?:Json
 }
-export interface Route { name:string; ids:string[]; kind:'checked'|'additional' }
+export interface Journey { name:string; ids:string[]; kind:'checked'|'additional' }
 export interface Goal {name:string;expect:State;from?:string;limit?:number}
 export interface GoalResult {
   request:Goal; status:'found'|'limited'|'unseen'
@@ -48,7 +48,7 @@ export interface Finding {
 export interface Review {
   goal?:GoalResult
   findings?:Finding[]
-  routes:Route[]; checked:number; screens:number; grouped:boolean
+  journeys:Journey[]; checked:number; screens:number; grouped:boolean
   limit:number; pending:number; attempts:number; transitions:number
   errors:{from:string;action:string;input:Json;message:string}[]
 }

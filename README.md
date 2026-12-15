@@ -1,15 +1,58 @@
 # Laguna
 
-Build an interactive prototype with an agent, then explore its branches yourself.
-Node.js 22.18+ and a modern browser are sufficient. There are no packages to install.
+Laguna turns a product idea into a clickable prototype where every decision point stays
+open. You describe a flow to a coding agent. It writes a small state model and a view.
+Laguna then maps every journey through it, checks the ones you care about, and gives you
+one HTML file to send to the people whose opinion you need.
 
-[Walk through the core logic](ARCHITECTURE.md) using Pico’s declined payment flow.
-[Compare v0.2 and v0.3 canvas performance](BENCHMARKS.md) from 100 to 100,000 checkpoints.
-Run `npm run bench:scale` to reproduce the algorithm comparison. With Chrome installed,
-use [the browser benchmark](BENCHMARKS.md#running-the-browser-comparison) to compare this checkout
-with `ea4d6eb` on frame timing, selection latency, retained heap and GC. Run `npm run bench:soak`
-for 300 Play and Map cycles on the same page. Run `npm run bench:stream` to measure a
-local dev server as a separate CLI process edits the prototype.
+![The Journeys view lists every checked journey beside the live screen](docs/journeys.png)
+
+## Who it is for
+
+- **A designer or product manager** who wants to try a flow, including what happens when a
+  card is declined or a request times out, before anyone builds it.
+- **A developer working with a coding agent** who wants the agent's prototype to be
+  checkable: named scenarios that must pass, rules that must hold on every path, and a
+  review step before changes are saved.
+- **A reviewer** who receives one file, opens it in a browser with nothing to install,
+  clicks through any branch and sends notes back.
+
+## Why not a design tool or a generated app
+
+A design-tool prototype has screens and links but no state, so it cannot show what a
+discount does to a total or what a retry does after a timeout. A generated app has state
+but only one path is visible at a time, and nothing tells you which paths were never tried.
+Laguna keeps the state and shows all the paths.
+
+![One journey on the map: a declined card recovered with a wallet payment](docs/map.png)
+
+## Five minutes
+
+Node.js 22.18 or later and a modern browser are enough. There is nothing to install.
+
+```sh
+node cli.js init dinner --template pico   # copy an example you can edit
+node cli.js check --project dinner        # scenarios, rules and the rendered controls
+node cli.js atlas --project dinner        # map every journey and raise design questions
+node cli.js dev --project dinner          # open the workspace
+node cli.js export dinner.html --project dinner   # one file to share
+```
+
+To start from your own idea, give this folder to a coding agent and describe the flow.
+[SKILL.md](SKILL.md) is the agent's guide.
+
+## Words used here
+
+| Word | Meaning |
+| --- | --- |
+| Checkpoint | One saved state of the prototype, such as `s4`. Every action creates one. |
+| Journey | The steps from the start to a checkpoint. Scenarios are journeys that must pass. |
+| Map | All checkpoints and how they branch. |
+| Atlas | The command that explores the model, lists journeys and raises design questions. |
+| Property | A rule the model must satisfy on every path, checked by `check`. |
+
+[ARCHITECTURE.md](ARCHITECTURE.md) walks through the core logic using Pico's declined
+payment. [BENCHMARKS.md](BENCHMARKS.md) has the performance measurements and how to rerun them.
 
 ## Reuse a kit and edit a selection
 
@@ -26,7 +69,8 @@ export function render({ui}){
 ```
 
 The model must provide the actions used by the view. The shop kit includes tags,
-product art, a route illustration, progress and form controls. The desk kit styles
+an image box, progress and form controls. Illustrations belong to each prototype; Pico's
+view draws its own food and route art. The desk kit styles
 responsive workspace panes, choices, notices, action bars and timelines. All helpers
 are available under both themes. Use `ui.choice(id, children, pressed, input, className)`
 for rows, `ui.notice(kind, [heading, body])`, `ui.toolbar(id => ...)` and
@@ -100,9 +144,11 @@ recorded there. The extra search budget defaults to 150 actions (1–500 via
 transitions. Neither proves an outcome impossible.
 
 The audit surfaces up to 24 distinct questions about endings, repeated labels,
-unchanged state, short loops, rejected samples and recovery choices. Recovery
-hints use English screen and action wording. These are heuristics over model
-states. They cannot assess visual clarity, accessibility, real user behaviour or
+unchanged state, short loops, regions with no ending and no way back, rejected samples
+and recovery. Recovery questions come from the model's `{when, reach}` properties and from
+actions whose outcome depends on the input, where one outcome leads straight back and
+another does not. Nothing in titles or labels is interpreted, so the audit works in any
+language. These are questions drawn from the shape of the explored graph. They cannot assess visual clarity, accessibility, real user behaviour or
 production correctness. Refresh after adding branches with `atlas`.
 
 ## Explore a desktop workspace
@@ -276,7 +322,7 @@ Graph writes are atomic. Keep model actions pure because preview executes them.
 
 Merge captured scenarios into scenarios.json after reviewing their inputs and expected
 fields. Run `check` and `atlas` to update the journey list after adding new branches.
-The TypeScript entry point `laguna-prototype/agent` also exports `author`,
+The TypeScript entry point `laguna/agent` also exports `author`,
 `inspectForAgent` and `captureScenario` for in-memory integrations.
 
 ## TypeScript runtime and project formats
@@ -337,9 +383,9 @@ Version 0.3.1 is distributed as a private tarball. Use the actual path to the ar
 No registry login, global install or package download is required with the local file.
 
 ```sh
-npx --offline --yes ./laguna-prototype-0.3.1.tgz help
-npx --offline --yes ./laguna-prototype-0.3.1.tgz init dinner --template pico
-npx --offline --yes ./laguna-prototype-0.3.1.tgz export dinner.html --project dinner
+npx --offline --yes ./laguna-0.3.1.tgz help
+npx --offline --yes ./laguna-0.3.1.tgz init dinner --template pico
+npx --offline --yes ./laguna-0.3.1.tgz export dinner.html --project dinner
 ```
 
 Open dinner.html. The export includes the explored graph. For a live session, run
