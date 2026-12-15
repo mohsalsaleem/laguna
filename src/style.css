@@ -17,6 +17,7 @@ nav .on{background:white;box-shadow:0 1px 4px #15275622;color:var(--blue)}
 #stage{position:absolute;inset:68px 0 0;overflow:hidden;background-image:radial-gradient(#d6d9e4 1px,transparent 1px);background-size:20px 20px;touch-action:none;cursor:grab}
 #world{position:absolute;transform-origin:0 0}
 .card{position:absolute;width:var(--device-width);cursor:default}
+#stage.panning,#stage.panning *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 .heading{background:transparent;gap:10px;padding:0 0 12px;font-size:16px;letter-spacing:-.25px}
 .heading:hover{background:transparent;color:var(--blue)}
 .heading span{font:600 12px monospace;border-radius:6px;background:#e5e8f0;color:#5c667c;padding:4px 7px}

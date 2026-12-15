@@ -669,13 +669,44 @@ $('export').onclick=()=>{
 }
 connectFeedback({name:spec.name,version,hosted,report:error,shipped:window.lagunaSnapshot?shipped:undefined,
   current:()=>({graph,id:graph.active,title:graph.active+' · '+observe(spec,graph).title})})
-let drag:number[]|null=null
+// Drag the map from empty canvas or from any part of a card that is not a control. Large
+// desktop cards leave little empty canvas, so a card has to be a handle too. A press on a card
+// only becomes a pan after a few pixels, so clicks and taps still reach it.
+let drag:number[]|null=null,armed:{id:number;x:number;y:number}|null=null
+const controls='button,a,input,select,textarea,label,summary,[contenteditable],[data-laguna-action]'
 stage.onpointerdown=e=>{
-  if(play||(e.target as Element).closest('.card'))return
+  if(play||e.button!==0)return
+  const path=e.composedPath()
+  const card=path.find(el=>el instanceof HTMLElement&&el.classList.contains('card'))
+  if(card){
+    const inside=path.slice(0,path.indexOf(card))
+    if(inside.some(el=>el instanceof Element&&el.matches(controls)))return
+    armed={id:e.pointerId,x:e.clientX,y:e.clientY}
+    return
+  }
+  // Without this the browser starts selecting text across cards instead of panning.
+  e.preventDefault()
+  getSelection()?.removeAllRanges()
   stage.setPointerCapture(e.pointerId);drag=[e.clientX-x,e.clientY-y]
 }
-stage.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}}
-stage.onlostpointercapture=()=>drag=null
+stage.onpointermove=e=>{
+  if(armed&&e.pointerId===armed.id&&Math.hypot(e.clientX-armed.x,e.clientY-armed.y)>5){
+    drag=[armed.x-x,armed.y-y];armed=null
+    stage.setPointerCapture(e.pointerId)
+    getSelection()?.removeAllRanges()
+    stage.classList.add('panning')
+    panned=true
+  }
+  if(drag){e.preventDefault();x=e.clientX-drag[0];y=e.clientY-drag[1];transform()}
+}
+// The release that ends a pan from a card must not also click that card.
+let panned=false
+stage.onpointerup=stage.onpointercancel=()=>{armed=null;if(panned)setTimeout(()=>panned=false,0)}
+addEventListener('click',e=>{if(panned){e.stopPropagation();e.preventDefault()}},true)
+// With text already selected, a press inside the selection starts the browser's own drag of
+// that text, which cancels the pointer and so the pan.
+stage.ondragstart=e=>{if(!play)e.preventDefault()}
+stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('panning')}
 stage.onwheel=e=>{
   const surface=(e.target as Element).closest('.surface')
   if(play||surface&&(desktop||surface.scrollHeight>device.height))return
