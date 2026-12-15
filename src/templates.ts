@@ -49,16 +49,17 @@ export function skill(agent:string){
   if(!base)throw Error('Choose codex or claude')
   const dir=resolve(base,'skills','laguna')
   newDirectory(dir)
-  const files=['package.json','cli.js','SKILL.md','LICENSE','AGENTS.md',
-    ...['kit','explore','agent','review','formats'].map(name=>'guide/'+name+'.md'),
+  const pages=['SKILL.md',...['kit','explore','agent','review','formats'].map(name=>'guide/'+name+'.md')]
+  const files=['package.json','cli.js','LICENSE','AGENTS.md',
     'dist/agent.js','dist/session.js','dist/proposal.js','dist/review.js','dist/project.js','dist/worker.js','dist/tasks.js','dist/storage.js','dist/cli.js','dist/client.js','dist/args.js','dist/app.js','dist/canvas.js','dist/discovery.js','dist/atlas.js','dist/core.js','dist/check.js','dist/verify.js','dist/drive.js','dist/rendered.js','dist/feedback.js','dist/inbox.js','dist/sdk.js','dist/kits.js','dist/export.js',
     'examples/pico/author.json','examples/pico/propose.json','dist/templates.js','dist/index.html','dist/style.css','starter/AGENTS.md','starter/package.json',
     ...reactFiles.map(file=>join('templates/react',file)),
     ...catalog.flatMap(({folder})=>sources.map(file=>join(folder,file)))]
-  for(const file of files){
+  // The skill's pages sit at the top of the installed folder, next to the runtime they call.
+  for(const [from,file] of [...pages.map(page=>['skills/laguna/'+page,page]),...files.map(file=>[file,file])]){
     const output=join(dir,file)
     mkdirSync(dirname(output),{recursive:true})
-    copyFileSync(join(root,file),output,constants.COPYFILE_EXCL)
+    copyFileSync(join(root,from),output,constants.COPYFILE_EXCL)
   }
   return dir
 }

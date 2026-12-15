@@ -35,9 +35,9 @@ Custom buttons need `data-laguna-action="id"`; repeated rows need `data-laguna-k
 
 `run(state, input, services)` receives deterministic fixtures.
 - `services.payment(input, rules)`: rules list addresses and cards, with an optional declined
-  card, excluded address and promo. Returns normalized values and an outcome. See examples/pico/model.js.
+  card, excluded address and promo. Returns normalized values and an outcome. The pico template's model.js uses it.
 - `services.request(response, retrying)`: response is ok, denied or timeout. An explicit retry
-  clears a timeout. See examples/operations/model.js.
+  clears a timeout. The operations template's model.js uses it.
 
 ## Editing one element
 

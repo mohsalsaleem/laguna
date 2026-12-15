@@ -12,8 +12,9 @@ Open a guide page from the index only when its topic comes up. Do not read READM
 
 ## Command
 
-Run `command -v laguna` once. If it prints a path, use `laguna`. Otherwise use
-`node "$L/cli.js"` in its place, where L is the folder containing this file. Install nothing.
+Run `command -v laguna` once. If it prints a path, use `laguna`. Otherwise, if cli.js sits
+next to this file, use `node "$L/cli.js"`, where L is this file's folder. Otherwise use
+`npx --yes @mohsalsaleem/laguna`. Use the same choice all session and install nothing globally.
 Node.js 22.18+ is required. Output is compact JSON.
 
 ## Plan

@@ -1,0 +1,15 @@
+{
+  "name": "laguna",
+  "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share.",
+  "owner": {
+    "name": "Mohamed Saleem",
+    "url": "https://github.com/mohsalsaleem"
+  },
+  "plugins": [
+    {
+      "name": "laguna",
+      "source": "./",
+      "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share."
+    }
+  ]
+}

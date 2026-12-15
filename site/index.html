@@ -133,8 +133,17 @@ npx @mohsalsaleem/laguna check    <span class="c"># scenarios, rules and the ren
 npx @mohsalsaleem/laguna atlas    <span class="c"># map every journey</span>
 npx @mohsalsaleem/laguna dev      <span class="c"># open the workspace</span>
 npx @mohsalsaleem/laguna export dinner.html</code></pre>
-  <p class="sub" style="margin:26px 0 14px">To build from your own idea, add the skill to your project and describe the flow to Claude Code or Codex.</p>
-<pre><code>npx @mohsalsaleem/laguna skill claude   <span class="c"># or: skill codex</span></code></pre>
+  <p class="sub" style="margin:26px 0 14px">To build from your own idea, add the skill to your coding agent and describe the flow.</p>
+<pre><code><span class="c"># Any agent: Cursor, Codex, Copilot, Gemini CLI, opencode</span>
+npx skills add https://github.com/mohsalsaleem/laguna --skill laguna
+
+<span class="c"># Claude Code</span>
+/plugin marketplace add mohsalsaleem/laguna
+/plugin install laguna@laguna
+
+<span class="c"># Codex</span>
+codex plugin marketplace add mohsalsaleem/laguna
+codex plugin add laguna@laguna</code></pre>
 </div></section>
 
 <div class="wrap">

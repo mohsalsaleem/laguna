@@ -41,9 +41,9 @@ npx @mohsalsaleem/laguna dev       # open the workspace
 npx @mohsalsaleem/laguna export dinner.html   # one file to share
 ```
 
-To start from your own idea, run `npx @mohsalsaleem/laguna skill claude` (or `skill codex`)
-in your project and describe the flow to your coding agent. [SKILL.md](SKILL.md) is the
-agent's guide: one short page that indexes the [guide](guide/) pages an agent opens only when needed.
+To start from your own idea, [add the skill](#use-the-laguna-skill) to your coding agent
+and describe the flow. [SKILL.md](skills/laguna/SKILL.md) is the
+agent's guide: one short page that indexes the [guide](skills/laguna/guide/) pages an agent opens only when needed.
 
 The rest of this document writes the command as `laguna`. Install it once with
 `npm install -g @mohsalsaleem/laguna`, or put `npx @mohsalsaleem/laguna` in its place.
@@ -404,32 +404,43 @@ laguna help
 
 In a clone of the repository, `node cli.js` is the same command.
 
-Run `skill codex` or `skill claude` from a destination project to copy a self-contained
-skill into .agents/skills/laguna or .claude/skills/laguna. Existing directories are preserved.
-For other agents, point to SKILL.md in the checkout.
-
 Model execution and checks run trusted code under your account.
 
 ## Use the Laguna skill
 
-Keep this entire folder together. The skill bundles the CLI, runtime, templates and examples. Tests live in the repository.
-Give a coding agent with filesystem and shell access this folder and Node.js 22.18 or newer.
+The skill is one short page plus five guide pages an agent opens on demand. It calls the
+`laguna` command when installed and `npx @mohsalsaleem/laguna` otherwise. Install it any of these ways.
 
-| Agent | Project setup |
-| --- | --- |
-| Codex | Put the folder at `.agents/skills/laguna/` and invoke `$laguna`. |
-| Claude Code | Put the folder at `.claude/skills/laguna/` and invoke `/laguna`. |
-| Other coding agents | Point the agent to `laguna/SKILL.md` and ask it to follow the instructions. |
-
-The quickest setup is `npx @mohsalsaleem/laguna skill codex` or `skill claude` from the
-destination project. To use a checkout instead:
+**Any agent** (Cursor, Codex, Copilot, Gemini CLI, opencode and others) through the
+[`skills`](https://github.com/vercel-labs/skills) CLI. Add `-g` to install for every project.
 
 ```sh
-git clone https://github.com/mohsalsaleem/laguna.git .agents/skills/laguna
+npx skills add https://github.com/mohsalsaleem/laguna --skill laguna
 ```
 
-Check that SKILL.md and cli.js sit directly inside that folder. Start a fresh agent session
-if the skill list does not refresh. No global installation is required.
+**Claude Code**
+
+```
+/plugin marketplace add mohsalsaleem/laguna
+/plugin install laguna@laguna
+```
+
+**Codex**
+
+```sh
+codex plugin marketplace add mohsalsaleem/laguna
+codex plugin add laguna@laguna
+```
+
+**Self-contained copy**, with the runtime bundled so nothing is fetched later:
+
+```sh
+npx @mohsalsaleem/laguna skill claude   # or: skill codex
+```
+
+A clone of this repository also exposes the skill at `.claude/skills/laguna`,
+`.agents/skills/laguna` and `.opencode/skills/laguna`. Start a fresh agent session if the
+skill list does not refresh, then ask for a prototype.
 
 > Use Laguna to prototype a neighborhood tool library. Let me reserve a drill, see what happens
 > when it is checked out, and try a different pickup date. Give me a playable HTML file.

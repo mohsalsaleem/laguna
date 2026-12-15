@@ -12,11 +12,11 @@ const cli=(dir,...args)=>execFileSync(process.execPath,[join(root,'cli.js'),...a
   {encoding:'utf8',env:{...process.env,LAGUNA_NO_SERVER:'1'}})
 
 test('what an agent must read for a first build stays small',()=>{
-  assert.ok(size('SKILL.md')<=4000,'SKILL.md is '+size('SKILL.md'))
+  assert.ok(size('skills/laguna/SKILL.md')<=4000,'SKILL.md is '+size('skills/laguna/SKILL.md'))
   assert.ok(size('starter/AGENTS.md')<=2000,'starter/AGENTS.md is '+size('starter/AGENTS.md'))
-  for(const page of readdirSync(join(root,'guide')))
-    assert.ok(size('guide/'+page)<=2600,page+' is '+size('guide/'+page))
-  assert.doesNotMatch(readFileSync(join(root,'SKILL.md'),'utf8'),/\]\(README\.md\)/)
+  for(const page of readdirSync(join(root,'skills/laguna/guide')))
+    assert.ok(size('skills/laguna/guide/'+page)<=2600,page+' is '+size('skills/laguna/guide/'+page))
+  assert.doesNotMatch(readFileSync(join(root,'skills/laguna/SKILL.md'),'utf8'),/\]\(README\.md\)/)
 })
 
 test('the starter and the output of the verify loop stay small',t=>{
@@ -33,4 +33,12 @@ test('the starter and the output of the verify loop stay small',t=>{
   assert.equal(JSON.parse(all).nodes[0].state,undefined)
   assert.ok(cli(dir,'inspect','--all','--raw').length>all.length)
   assert.ok(!check.includes('\n  '),'piped output is one line')
+})
+
+test('plugin manifests carry the package version and the skill is reachable from agent folders',()=>{
+  const version=JSON.parse(readFileSync(join(root,'package.json'),'utf8')).version
+  for(const file of ['plugin.json','.claude-plugin/plugin.json','.codex-plugin/plugin.json'])
+    assert.equal(JSON.parse(readFileSync(join(root,file),'utf8')).version,version,file)
+  for(const folder of ['.agents','.claude','.opencode'])
+    assert.ok(size(folder+'/skills/laguna/SKILL.md')>0,folder)
 })

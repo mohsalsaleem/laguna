@@ -52,8 +52,7 @@
   },
   "files": [
     "cli.js",
-    "SKILL.md",
-    "guide/*.md",
+    "skills/",
     "AGENTS.md",
     "starter/*.js",
     "starter/package.json",

@@ -18,4 +18,4 @@ enums, namespaces and parameter properties. Keep the runtime free of dependencie
 [ARCHITECTURE.md](ARCHITECTURE.md) explains how the pieces fit.
 
 Run `npm test` and `npm run typecheck` before opening a pull request. Add a test for a
-behaviour change and update README.md or SKILL.md when a command or its output changes.
+behaviour change and update README.md or skills/laguna/SKILL.md when a command or its output changes.

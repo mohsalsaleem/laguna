@@ -1,0 +1,19 @@
+{
+  "name": "laguna",
+  "version": "0.5.1",
+  "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share.",
+  "author": {
+    "name": "Mohamed Saleem",
+    "url": "https://github.com/mohsalsaleem"
+  },
+  "homepage": "https://laguna.mohsal.dev",
+  "repository": "https://github.com/mohsalsaleem/laguna",
+  "license": "MIT",
+  "keywords": [
+    "prototype",
+    "prototyping",
+    "design",
+    "state-machine",
+    "skill"
+  ]
+}
