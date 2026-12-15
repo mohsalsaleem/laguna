@@ -56,12 +56,13 @@ export function render({state:s,h,button,act}){
     const select=(list,v,fmt)=>el('select',list.map(n=>h('option',{value:n,selected:n===v},fmt(n))))
     const range=select([2,3,4],s.nights,n=>dates(n)+'   ·   '+n+' nights')
     const count=select([1,2,3,4],s.guests,guests)
+    range.name='nights';count.name='guests'
     const total=el('strong','$'+245*s.nights)
     range.onchange=()=>total.textContent='$'+245*range.value
     return el('main',el('small','Reservation'),el('h2','Your stay'),
       h('div',{class:'summary'},el('aside',landscape(h)),el('div',el('b','Rifugio Verde'),el('p','Dolomites, Italy'))),
       el('label','Dates',range),el('label','Guests',count),row('price',el('b','Total'),total),
-      h('button',{onclick:()=>act('confirm',{guests:+count.value,nights:+range.value})},'Confirm booking'))
+      h('button',{'data-laguna-action':'confirm',onclick:()=>act('confirm',{guests:+count.value,nights:+range.value})},'Confirm booking'))
   }
   const ok=s.screen==='confirmed'
   return h('main',{class:'result'},h('div',{class:'mark'+(ok?'':' warn')},ok?'✓':'!'),

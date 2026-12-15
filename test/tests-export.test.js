@@ -1,0 +1,67 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync,rmSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import {browserPath} from '../dist/rendered.js'
+
+const root=new URL('../',import.meta.url).pathname
+const out=mkdtempSync(join(tmpdir(),'laguna-tests-'))
+test.after(()=>rmSync(out,{recursive:true,force:true}))
+const exportTests=(dir,...more)=>JSON.parse(execFileSync(process.execPath,[join(root,'cli.js'),'export',dir,'--tests',...more,'--project',join(root,'starter')],
+  {encoding:'utf8',env:{...process.env,LAGUNA_NO_SERVER:'1'}}))
+
+test('export --tests writes journeys with the model\'s expected state after every step',()=>{
+  const dir=join(out,'coffee')
+  const report=exportTests(dir)
+  assert.deepEqual([report.journeys,report.checked,report.additional,report.bindings],[2,2,0,'created'])
+  const file=JSON.parse(readFileSync(join(dir,'laguna.journeys.json'),'utf8'))
+  assert.deepEqual(file.start,{title:'Choose a drink',state:{screen:'menu',drink:null}})
+  assert.deepEqual(file.journeys[1].steps.map(s=>[s.action,s.label,s.title,s.state.drink]),
+    [['order','Order','Order received','Espresso'],['back','New order','Choose a drink',null]])
+  for(const name of ['laguna.run.mjs','laguna.spec.mjs','laguna.bindings.mjs','prototype.html'])assert.ok(existsSync(join(dir,name)),name)
+  // The bindings are the user's. A second export keeps them and can add explored journeys.
+  writeFileSync(join(dir,'laguna.bindings.mjs'),'export default {marker:1}\n')
+  const again=exportTests(dir,'--all')
+  assert.equal(again.bindings,'kept')
+  assert.ok(again.additional>=1)
+  assert.match(readFileSync(join(dir,'laguna.bindings.mjs'),'utf8'),/marker/)
+})
+
+test('generated journeys run in a browser against the prototype and against another page',async t=>{
+  let chromium
+  try{({chromium}=await import('playwright-core'))}catch{return t.skip('playwright-core is not installed')}
+  const executablePath=browserPath()
+  if(!executablePath)return t.skip('No Chrome, Chromium or Edge found')
+  const dir=join(out,'run')
+  exportTests(dir)
+  const {journeys,runJourney}=await import(pathToFileURL(join(dir,'laguna.run.mjs')).href)
+  const bindings=(await import(pathToFileURL(join(dir,'laguna.bindings.mjs')).href)).default
+  const browser=await chromium.launch({executablePath,args:process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]})
+  t.after(()=>browser.close())
+  const open=async()=>{const page=await browser.newPage();page.setDefaultTimeout(3000);return page}
+
+  // The prototype's own page: marked controls, and its state compared with the model.
+  for(const journey of journeys)assert.ok((await runJourney(await open(),journey,bindings)).checked>0)
+
+  // A step performed wrongly is caught by comparing state with the model.
+  const wrong={...bindings,actions:{order:page=>page.locator('[data-laguna-action=order]').first().click()}}
+  await assert.rejects(runJourney(await open(),journeys[1],wrong),/drink is "Latte" but the model expects "Espresso"/)
+
+  // A product page knows nothing about Laguna. Bindings say how to act and what to look for.
+  const product='data:text/html,'+encodeURIComponent(`<h1 id=t>Menu</h1><select id=d><option>Latte<option>Espresso</select>
+    <button id=go onclick="t.textContent='Thanks';r.textContent=d.value">Buy</button><button onclick="t.textContent='Menu';r.textContent=''">Again</button><p id=r></p>`)
+  const text=async(page,id)=>(await page.locator(id).textContent()).trim()
+  const bound={url:product,
+    actions:{order:async(page,input)=>{await page.locator('#d').selectOption(input.drink);await page.locator('#go').click()},
+      back:page=>page.getByRole('button',{name:'Again'}).click()},
+    expect:{drink:async(page,value)=>assert.equal(await text(page,'#r'),value??'')}}
+  const result=await runJourney(await open(),journeys[1],bound)
+  assert.deepEqual(result.unverified,['screen'])
+  await assert.rejects(runJourney(await open(),journeys[1],{...bound,expect:{drink:async page=>assert.equal(await text(page,'#r'),'Mocha')}}),/Mocha/)
+  // Without anything to check, a passing run would mean nothing.
+  await assert.rejects(runJourney(await open(),journeys[0],{url:product,actions:bound.actions}),/nothing was verified/)
+  await assert.rejects(runJourney(await open(),journeys[0],{url:product,expect:bound.expect}),/no enabled control is marked/)
+})

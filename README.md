@@ -88,6 +88,7 @@ Laguna keeps the state and shows all the paths.
 | **Live review** | An agent proposes a change; you compare it with the saved version and approve or send it back. |
 | **Feedback** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
 | **One file** | `export` writes a single HTML file that runs offline. |
+| **Product tests** | `export DIR --tests` turns the journeys into Playwright tests, so the real product can be checked against the prototype. |
 
 ## Words used here
 
@@ -101,7 +102,7 @@ Laguna keeps the state and shows all the paths.
 
 ## Learn more
 
-- [Reference](docs/reference.md): the view kit, exploration, live review, the agent protocol, TypeScript and React projects.
+- [Reference](docs/reference.md): the view kit, exploration, live review, product tests, the agent protocol, TypeScript and React projects.
 - [How Laguna works](ARCHITECTURE.md): the core logic, followed through a declined payment.
 - [Benchmarks](BENCHMARKS.md) and [authoring cost](AUTHORING.md).
 - [Changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).

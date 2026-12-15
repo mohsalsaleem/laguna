@@ -38,7 +38,9 @@ export function mount<S extends State>(host:HTMLElement,view:View<S>,node:Snapsh
   const button:RenderContext<S>['button']=(id,text,input,props={})=>{
     const a=node.actions.find(x=>x.id===id)
     if(!a)throw Error('Unavailable button '+id)
-    return h('button',{type:'button',...props,'data-laguna-action':id,onclick:()=>act(id,input===undefined?a.input:input)},text??a.label)
+    const sends=input===undefined?a.input:input
+    // Tests and the element picker read what a control does from these markers.
+    return h('button',{type:'button',...props,'data-laguna-action':id,'data-laguna-input':JSON.stringify(sends??null),onclick:()=>act(id,sends)},text??a.label)
   }
   host.dataset.checkpoint=node.id
   const child=view.render({...node,act,button,h,get ui(){return components(h,button,node.actions)}})

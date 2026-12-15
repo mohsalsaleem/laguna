@@ -64,4 +64,5 @@ Do not publish anything externally unless asked.
 | [guide/explore.md](guide/explore.md) | Properties, findings, goals, large models, seeding the map |
 | [guide/agent.md](guide/agent.md) | Scripted branches through `laguna agent`: inspect, preview, apply, capture |
 | [guide/review.md](guide/review.md) | Live approval with `dev`, drafts, proposals, reviewer feedback |
+| [guide/tests.md](guide/tests.md) | Turning journeys into Playwright tests for the real product |
 | [guide/formats.md](guide/formats.md) | Desktop workspaces, React and TypeScript projects |

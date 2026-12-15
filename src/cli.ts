@@ -19,6 +19,7 @@ import {check} from './check.js'
 import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
 import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
+import {writeTests} from './tests.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
 import {root,project,template,port,cmd,arg,call,type Call} from './args.js'
 const text=(x:unknown,pretty?:boolean)=>typeof x==='string'?x:JSON.stringify(x,null,pretty?2:undefined)
@@ -30,6 +31,7 @@ laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna check [--model]
 laguna atlas [MAX_ACTIONS] [--dry] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
 laguna export FILE.html [--raw] [--sandbox]
+laguna export DIR --tests [--all]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
 laguna inspect [ID] [--diff ID] [--all [--raw]]
 laguna act ACTION [JSON] [--from ID] [--fork]
@@ -171,6 +173,12 @@ async function main(){
     }
     return print({...report,journeys:journeys.length,checkpoints:g.nodes.length,
       ...(flags.dry?{byTitle:Object.fromEntries(titles),terminal}:{} )})
+  }
+  if(cmd==='export'&&flags.tests){
+    if(!arg||arg.endsWith('.html'))throw Error('Provide a folder for the tests: laguna export DIR --tests')
+    // --all adds the journeys exploration found beyond the scenarios.
+    const explored=flags.all?await expand(code,cases(),read(),read().review?.limit):undefined
+    return print({wrote:arg,...writeTests(root,arg,code,spec,cases(),explored)})
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')

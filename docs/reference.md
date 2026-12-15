@@ -9,6 +9,7 @@ Everything the [README](../README.md) leaves out. Commands are written as `lagun
 - [Map journeys with atlas](#map-journeys-with-atlas)
 - [Explore a desktop workspace](#explore-a-desktop-workspace)
 - [Review an agent proposal live](#review-an-agent-proposal-live)
+- [Test the product against the prototype](#test-the-product-against-the-prototype)
 - [Author branches with a coding agent](#author-branches-with-a-coding-agent)
 - [TypeScript runtime and project formats](#typescript-runtime-and-project-formats)
 - [SDK and runtime](#sdk-and-runtime)
@@ -261,6 +262,56 @@ The first two commands import notes and skip ones already saved. Each listed not
 against the current model and shows the screen and state it applies to today, or `stale`
 when its path no longer exists. An agent reads the same list as `notes` in the `feedback`
 operation. Notes added in the local dev workspace are saved to the project directly.
+
+## Test the product against the prototype
+
+The scenarios describe what the product should do. `export --tests` turns them into
+Playwright tests, with the model as the source of the expected result after every step.
+
+```sh
+laguna export tests --tests --project dinner          # the scenarios
+laguna export tests --tests --all --project dinner    # plus the journeys atlas found
+cd tests && npx playwright test                       # needs @playwright/test
+```
+
+| File | Purpose |
+| --- | --- |
+| `laguna.journeys.json` | Every journey, with the action, input, expected title and expected state of each step. Plain data for any test tool. |
+| `laguna.spec.mjs` | One Playwright test per journey. |
+| `laguna.run.mjs` | The runner. It needs only a Playwright `page`. |
+| `prototype.html` | The prototype as a plain page, one screen at a time. |
+| `laguna.bindings.mjs` | How steps are performed and checked in the page under test. Yours to edit; never overwritten. |
+
+As generated the tests run against `prototype.html`, which proves the journeys and the
+runner before a product is involved. To test a product, set `LAGUNA_URL` and fill in the bindings:
+
+```js
+export default {
+  url: 'https://staging.example.com/checkout',
+  async start(page) { await page.goto(this.url) },
+  actions: {
+    async pay(page, input) {
+      await page.getByLabel('Payment').selectOption(input.card)
+      await page.getByRole('button', {name: 'Place order'}).click()
+    },
+  },
+  async screen(page, title) { await expect(page.getByRole('heading', {name: title})).toBeVisible() },
+  expect: {
+    async total(page, cents) { await expect(page.getByTestId('total')).toHaveText('$' + (cents / 100).toFixed(2)) },
+  },
+}
+```
+
+An action without a binding is performed through Laguna's markers: a control with
+`data-laguna-action`, an optional `data-laguna-input` holding the JSON it sends, and form
+fields named after the keys of the action's input. `button()` and the `ui` helpers add the
+markers. A product built from the same components keeps them.
+
+A state field without an `expect` entry is reported as not verified, and a journey that
+verifies nothing fails. Three things remain yours: mapping actions to the product's UI,
+mapping state to what the product shows, and making the product's services behave like the
+model's simulated ones, for example with a test card that declines. The tests are a
+baseline only while the prototype is kept current.
 
 ## Author branches with a coding agent
 

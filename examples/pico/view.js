@@ -86,7 +86,8 @@ export function render({state:s,h,act,ui,nextStep}){
       const draft=nextStep?.action==='pay'?nextStep.input:s
       const address=select({Home:'Home · 18 Willow St',Work:'Work · 9 Market Sq',Beach:'Beach · 48 Coast Rd'},draft.address)
       const card=select(cards,draft.card)
-      const code=h('input',{value:draft.code,placeholder:'Try PICO5',maxlength:16,autocomplete:'off'})
+      const code=h('input',{name:'code',value:draft.code,placeholder:'Try PICO5',maxlength:16,autocomplete:'off'})
+      address.name='address';card.name='card'
       const cost=div('',bill(draft.code.trim().toUpperCase()==='PICO5'))
       const pay=h('button',{'data-laguna-action':'pay',onclick:()=>act('pay',{address:address.value,card:card.value,code:code.value})},'Place order')
       code.oninput=()=>cost.replaceChildren(bill(code.value.trim().toUpperCase()==='PICO5'))

@@ -30,6 +30,7 @@ font, radius, gap, rail. All helpers work under both themes.
 
 The kit has an image box style (`.art`) but no illustrations. Draw your own inline SVG if needed.
 Custom buttons need `data-laguna-action="id"`; repeated rows need `data-laguna-key`.
+Name form fields after the keys of the action's input (`name="card"`) so generated tests can fill them.
 
 ## Service fixtures
 

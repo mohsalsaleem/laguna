@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `laguna export DIR --tests [--all]` writes the journeys as Playwright tests with an
+  editable bindings file, so a real product can be tested against the prototype.
+- Controls made with `button()` carry `data-laguna-input`. Pico and Alpine name their form fields.
+- The skill installs through the `skills` CLI and the Claude Code and Codex plugin marketplaces,
+  and lives in `skills/laguna/`.
+- The README is shorter; detail moved to docs/reference.md. BENCHMARKS.md reports current numbers only.
+
 ## 0.5.1
 
 - The Map can be dragged from any part of a card that is not a control. Dragging no longer
