@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Laguna logo in the workspace links to the Laguna website. It opens in a new tab, so the prototype you are looking at stays open.
+- On the Laguna website's own demos, the logo in the workspace goes back to the landing page. Everywhere else it is not a link.
 - The website lists the five live prototypes as links in place of an embedded preview.
 
 ## 0.8.0

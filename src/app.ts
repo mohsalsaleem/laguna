@@ -817,8 +817,8 @@ $('minus').onclick=()=>zoom(z/1.2)
 $('percent').onclick=()=>{setCompact(false);zoom(1)}
 $('fit').onclick=()=>fit(true)
 $('help').onclick=()=>document.querySelector('dialog')!.showModal()
-// On Laguna's own site the logo goes back to it in the same tab; anywhere else it opens the site in a new one.
-if(location.hostname==='laguna.mohsal.dev'){const home=$('home') as unknown as HTMLAnchorElement;home.href='/';home.removeAttribute('target')}
+// The logo is a link only on Laguna's own site, where it goes back to the landing page.
+if(location.hostname==='laguna.mohsal.dev')($('home') as unknown as HTMLAnchorElement).href='/'
 $('hint').textContent=spec.name==='Alpine stays'?'Try Oct 12 – 16 for an unavailable cabin, or change the guest count to create a new confirmation.':'Use Export to download the journey as JSON.'
 $('export').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify({name:spec.name,version,...graph},null,2)],{type:'application/json'}))

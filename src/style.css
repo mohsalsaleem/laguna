@@ -355,4 +355,4 @@ summary:hover{color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 @media(max-width:850px){.brand{font-size:0;gap:0}}
 @media(max-width:900px){.intro{grid-template-columns:1fr 136px}.intro input,.intro select{margin-top:0}#questions{margin-top:0}}
-a.brand{text-decoration:none;border-radius:8px}a.brand:hover{color:var(--blue)}
+a.brand{text-decoration:none;border-radius:8px}a.brand[href]:hover{color:var(--blue)}
