@@ -22,7 +22,7 @@ Map with the inspector open. Report which histories exploration groups together.
 
 ## Review a product decision
 
-Run `audit` for compact checkpoint questions. Send `{"op":"goal","name":"Pay by Wallet","expect":{"screen":"placed","card":"Wallet"}}` via the agent protocol. Add `from` to start at a finding. Reuse the existing model and inputs. Skip extra files and full map dumps. Point the reviewer to Journeys → Design review. Treat findings as prototype questions and an unseen outcome as inconclusive.
+Run `atlas` and read `findings` for compact checkpoint questions. Send `{"op":"goal","name":"Pay by Wallet","expect":{"screen":"placed","card":"Wallet"}}` via the agent protocol. Add `from` to start at a finding. Reuse the existing model and inputs. Skip extra files and full map dumps. Point the reviewer to Journeys → Design review. Treat findings as prototype questions and an unseen outcome as inconclusive.
 
 ## Start from the idea
 
@@ -50,8 +50,8 @@ For React or multi-file TypeScript requests, use init with --template react inst
 Install project dependencies and run npm run typecheck in that directory. Use model.ts, view.tsx
 and relative imports. Keep the React root disposal hook, isolate per-card state and lazy-load
 infrequent screens. For default JS projects, keep using the self-contained template below.
-Use doctor for machine-readable validation, coverage for a non-mutating report and diff ID ID
-to compare state and action changes. A browser-isolated review can use export --sandbox.
+Use check for machine-readable validation, atlas --dry for a non-mutating report and
+inspect ID --diff ID to compare state and action changes. A browser-isolated review can use export --sandbox.
 Run only trusted project code in Node.
 
 Pick a descriptive short name. For a revision, locate the existing model.js and view.js, inspect
@@ -74,7 +74,7 @@ A proposal stages a review. The saved graph remains unchanged.
 
 For new screens, model changes or new interactions in a default JavaScript project,
 send `{"op":"draft"}`. Inspect the returned folder because it may contain earlier
-draft work. Modify only its model.js, view.js and scenarios.json. Use doctor and
+draft work. Modify only its model.js, view.js and scenarios.json. Use
 check against the draft directory, then submit a proposal to the **original**
 project with `{"op":"propose","title":"Describe the change","draft":true}`.
 TypeScript and React support branch proposals only. Explain that limit before
@@ -142,7 +142,7 @@ different outcome. Test recovery and retained inputs when applicable.
 
     node "$L/cli.js" check --project "$P"
     node "$L/cli.js" atlas --project "$P"
-    node "$L/cli.js" map --project "$P"
+    node "$L/cli.js" inspect --all --project "$P"
     node "$L/cli.js" inspect s1 --project "$P"
     node "$L/cli.js" export "$P/preview.html" --project "$P"
 

@@ -13,7 +13,7 @@ try{
     {env,cwd,encoding:'utf8',stdio:'pipe'})
   const json=(...args)=>JSON.parse(cli(...args))
   assert.equal(cli('--version').trim(),pack.version)
-  assert.ok(json('list').some(item=>item.name==='operations'))
+  assert.match(cli('help'),/--template [a-z|]*operations/)
   cli('init','fresh project','--template','pico')
   const flags=['--project','fresh project']
   assert.equal(json('check',...flags).passed.length,18)

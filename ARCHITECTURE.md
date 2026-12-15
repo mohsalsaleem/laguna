@@ -50,16 +50,15 @@ flowchart LR
 ## Trace this path locally
 
 From the repository root, with a fresh destination folder, run these commands. The final inspect
-shows the successful branch. Inspect the map to see the declined sibling.
+shows the successful branch. The full graph shows the declined sibling.
 
 ```sh
-node cli.js add pico trace
+node cli.js init trace --template pico
 node cli.js act checkout --from s3 --project trace
 node cli.js act pay '{"address":"Home","card":"Debit","code":"PICO5"}' --project trace
-node cli.js expect screen '"declined"' --project trace
 node cli.js act pay '{"address":"Home","card":"Wallet","code":"PICO5"}' --from s5 --project trace
 node cli.js inspect --project trace
-node cli.js map --project trace
+node cli.js inspect --all --project trace
 ```
 
 ## Distribution

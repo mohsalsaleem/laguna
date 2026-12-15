@@ -93,7 +93,7 @@ async function measure(size){
       assert.equal(delta.count,expected)
       return {ms:elapsed,bytes:delta.bytes,count:delta.count}
     }
-    const append=await update(size+1,1,'fork','pizza','--from','s'+size)
+    const append=await update(size+1,1,'act','pizza','--fork','--from','s'+size)
     const restore=await update(size,0,'restore','s'+size)
     assert.deepEqual(errors,[])
     return {size,readyMs,fullBytes:full.bytes,append,restore}

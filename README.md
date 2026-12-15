@@ -47,8 +47,8 @@ SDK buttons carry action IDs. Add `data-laguna-action` to custom buttons and
 `data-laguna-key` to identify repeated rows. Selected text is capped at 100 characters.
 Review the copied text before sharing it.
 
-Use `node cli.js context` for the active checkpoint, or request one action and
-specific top-level fields via the agent protocol. Here is a fresh Relay timeout.
+Send `{"op":"context"}` through `node cli.js agent` for the active checkpoint, or request
+one action and specific top-level fields. Here is a fresh Relay timeout.
 
 ```json
 {"op":"context","from":"s4","action":"retry","fields":["selected","phase"]}
@@ -64,8 +64,8 @@ The agent translates the outcome into a few state fields. No new files or script
 
 ```sh
 npm run build
-node cli.js audit --project examples/pico
-node cli.js goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project examples/pico
+node cli.js atlas --project examples/pico
+node cli.js atlas --goal '{"screen":"placed","card":"Wallet","code":"PICO5"}' --name "Pay by Wallet" --project examples/pico
 node cli.js dev --project examples/pico
 ```
 
@@ -74,12 +74,12 @@ click through a different choice, or open Inspect to fork. The map labels the sa
 checkpoints. The last goal and the questions travel with HTML exports. Each new
 goal replaces the previous target while retaining branches and the active selection.
 
-For a desktop example, run `node cli.js audit --project examples/operations`.
+For a desktop example, run `node cli.js atlas --project examples/operations`.
 Copy the timeout finding’s checkpoint into `--from` to focus the search on retrying
 that request. On a fresh Relay project the timeout is at `s4`.
 
 ```sh
-node cli.js goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project examples/operations
+node cli.js atlas --goal '{"phase":"done","selected":"4821"}' --from s4 --name "Recover payment" --project examples/operations
 node cli.js export relay-review.html --project examples/operations
 ```
 
@@ -103,7 +103,7 @@ The audit surfaces up to 24 distinct questions about endings, repeated labels,
 unchanged state, short loops, rejected samples and recovery choices. Recovery
 hints use English screen and action wording. These are heuristics over model
 states. They cannot assess visual clarity, accessibility, real user behaviour or
-production correctness. Refresh after adding branches with `audit`.
+production correctness. Refresh after adding branches with `atlas`.
 
 ## Explore a desktop workspace
 
@@ -129,7 +129,7 @@ Set `viewport: 'desktop'` in a model for 1280 × 800 map cards, or provide
 `viewport: {width: 1440, height: 900}` with integer dimensions from 240 to 4096.
 Omitting the field preserves the 352 × 720 mobile default. At widths of 768
 and above, Play fills the available stage. Design for narrower containers in
-Journeys and when the inspector is open. CLI describe and agent inspect report
+Journeys and when the inspector is open. The agent inspect operation reports
 the map dimensions.
 
 ## Review an agent proposal live
@@ -290,7 +290,7 @@ For a multi-file React project:
 node cli.js init cinema --template react
 npm install --prefix cinema
 npm run typecheck --prefix cinema
-node cli.js doctor --project cinema
+node cli.js check --project cinema
 node cli.js atlas --project cinema
 node cli.js export cinema.html --project cinema --sandbox
 node cli.js dev --project cinema
@@ -311,10 +311,10 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
 
 ### Agent feedback and runtime behavior
 
-- `describe` lists initial and current actions plus scenario names. `actions ID` lists one
-  checkpoint's controls. `doctor` runs the checks with JSON diagnostics. `coverage` computes
-  an exploration report in a worker without saving it. `diff s1 s2` compares state fields
-  and available action IDs. These commands take the usual --project option.
+- `inspect ID` shows one checkpoint's state and controls. `inspect s1 --diff s2` compares
+  state fields and available action IDs. `inspect --all` prints the saved graph.
+  `atlas --dry` computes an exploration report in a worker without saving it and adds
+  counts by title and terminal checkpoints. These commands take the usual --project option.
 - The map culls offscreen cards, displays compact labels below 16% zoom and previews below
   55%. Click a preview or heading to focus. DOM previews use a bounded cache. Renderers with
   disposal hooks are remounted instead of cloning live framework roots. Graph structure and
@@ -334,7 +334,7 @@ Version 0.3.1 is distributed as a private tarball. Use the actual path to the ar
 No registry login, global install or package download is required with the local file.
 
 ```sh
-npx --offline --yes ./laguna-prototype-0.3.1.tgz list
+npx --offline --yes ./laguna-prototype-0.3.1.tgz help
 npx --offline --yes ./laguna-prototype-0.3.1.tgz init dinner --template pico
 npx --offline --yes ./laguna-prototype-0.3.1.tgz export dinner.html --project dinner
 ```
@@ -420,11 +420,10 @@ In a second terminal, before replacing the starter coffee example:
 ```sh
 node cli.js inspect s1 --project delivery
 node cli.js act order '{"drink":"Latte"}' --from s1 --project delivery
-node cli.js expect drink '"Latte"' --project delivery
-node cli.js fork order '{"drink":"Espresso"}' --from s1 --project delivery
+node cli.js act order '{"drink":"Espresso"}' --from s1 --fork --project delivery
 node cli.js restore s1 --project delivery
-node cli.js explore 10 --project delivery
-node cli.js map --project delivery
+node cli.js atlas 10 --project delivery
+node cli.js inspect --all --project delivery
 node cli.js export delivery.html --project delivery
 ```
 

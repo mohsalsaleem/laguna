@@ -19,7 +19,7 @@ import {check} from './check.js'
 import {driveView} from './rendered.js'
 import {addNotes,clearNotes,listNotes} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
-import {contextFor,resolveViewport,start,step,observe,explore,key} from './core.js'
+import {start,step,observe,key} from './core.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const args=process.argv.slice(2)
 function option(name:string,fallback?:string) {
@@ -34,27 +34,33 @@ const template=option('template','starter')
 const itemName=option('name')
 const from=option('from')
 const budget=option('limit')
-const stateFields=option('fields')
+const goalText=option('goal')
+const other=option('diff')
+function flag(name:string){
+  const i=args.indexOf('--'+name)
+  if(i>=0)args.splice(i,1)
+  return i>=0
+}
+const flags={fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox')}
 const port=Number(option('port',process.env.PORT??'3000'))
 const [cmd,arg,data]=args
 const print=(x:unknown)=>console.log(JSON.stringify(x,null,2))
-const help=`laguna list
-laguna init DIR [--template NAME|react]
+const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|react]
 laguna skill codex|claude
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
-laguna goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N] | audit
-laguna doctor | describe | actions [ID] | coverage | check [--model] | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
+laguna check [--model]
+laguna atlas [MAX_ACTIONS] [--dry] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
+laguna export FILE.html [--raw] [--sandbox]
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
-laguna context [ACTION] [--from ID] [--fields a,b]
-laguna inspect [ID] | diff BEFORE AFTER | map | restore ID | reset
-laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
-laguna explore [MAX_ACTIONS] | expect FIELD JSON [--from ID]
-Use --project DIR for any project. Reset replaces the saved graph with the initial journey.`
+laguna inspect [ID] [--diff ID] [--all]
+laguna act ACTION [JSON] [--from ID] [--fork]
+laguna restore ID | reset
+Use --project DIR for any project. Reset replaces the saved graph with the initial journey.
+Scripts and agents can use laguna agent for context, previews, scenarios and proposals.`
 async function main(){
   if(!cmd||['help','--help'].includes(cmd)) return console.log(help)
   if(cmd==='--version'||cmd==='-v')return console.log(packageVersion)
-  if(cmd==='list')return print(catalog.map(({name,title})=>({name,title})))
   if(cmd==='skill')return console.log('Installed Laguna in '+skill(arg))
   if(cmd==='init'){
     if(!arg) throw Error(help)
@@ -105,12 +111,11 @@ async function main(){
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
   }
-  if(cmd==='check'||cmd==='doctor'){
+  if(cmd==='check'){
     const view=await import(moduleURL(code.view))
-    const report=check(spec,view,cases())
-    if(cmd==='doctor')return print({ok:true,name:spec.name,version,files:code.files.length,...report})
+    const report={name:spec.name,version,files:code.files.length,...check(spec,view,cases())}
     // Scenarios pass only when the rendered controls can send every step.
-    if(args.includes('--model'))return print(report)
+    if(flags.model)return print(report)
     const rendered=await driveView(root,code,cases())
     print({...report,view:rendered})
     if('failed' in rendered&&rendered.failed.length)process.exitCode=1
@@ -121,25 +126,15 @@ async function main(){
     const added=arg?addNotes(project,JSON.parse(readFileSync(arg==='-'?0:arg,'utf8'))):{}
     return print({...added,notes:listNotes(project,spec)})
   }
-  if(cmd==='context')return print(contextFor(spec,read(),{from,action:arg,fields:stateFields?.split(',')}))
-  if(cmd==='actions')return print(observe(spec,read(),arg??from).actions)
-  if(cmd==='describe'){
-    const g=read()
-    return print({name:spec.name,viewport:resolveViewport(spec.viewport),version,initial:observe(spec,g,'s1'),current:observe(spec,g),scenarios:cases().map((c:{name:string})=>c.name)})
-  }
-  if(cmd==='atlas'||cmd==='coverage'||cmd==='goal'||cmd==='audit'){
-    const goal=cmd==='goal'?{name:itemName??'Explore outcome',expect:JSON.parse(arg??'{}'),
+  if(cmd==='atlas'){
+    const goal=goalText?{name:itemName??'Explore outcome',expect:JSON.parse(goalText),
       ...(from?{from}:{}),...(budget?{limit:Number(budget)}:{})}:undefined
     const before=read()
     const g=await expand(code,cases(),before,goal?150:Number(arg??150),goal)
-    if(cmd!=='coverage')update(current=>{
+    if(!flags.dry)update(current=>{
       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('Graph changed during exploration. Retry atlas.')
       return g
     })
-    if(cmd==='goal'||cmd==='audit'){
-      const {goal,findings,pending,grouped}=g.review
-      return print({goal,findings,pending,grouped})
-    }
     const {routes,...report}=g.review
     const titles=new Map<string,number>()
     const terminal:string[]=[]
@@ -149,39 +144,33 @@ async function main(){
       if(!Object.keys(spec.actions(structuredClone(n.state))).length)terminal.push(n.id)
     }
     return print({...report,journeys:routes.length,checkpoints:g.nodes.length,
-      ...(cmd==='coverage'?{byTitle:Object.fromEntries(titles),terminal}:{} )})
+      ...(flags.dry?{byTitle:Object.fromEntries(titles),terminal}:{} )})
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
     const g=read()
-    const output=args.includes('--raw')?g:await expand(code,cases(),g,g.review?.limit)
+    const output=flags.raw?g:await expand(code,cases(),g,g.review?.limit)
     if(output.review) print({journeys:output.review.routes.length,pending:output.review.pending,errors:output.review.errors})
     const html=standalone(root,project,output,version)
-    writeFileSync(arg,args.includes('--sandbox')?sandboxDocument(html):html,{flag:'wx'})
+    writeFileSync(arg,flags.sandbox?sandboxDocument(html):html,{flag:'wx'})
     return console.log('Wrote '+arg)
   }
-  if(cmd==='diff'){
-    if(!arg||!data)throw Error('Provide two checkpoint IDs')
+  if(cmd==='inspect'){
     const g=read()
-    const a=observe(spec,g,arg),b=observe(spec,g,data)
+    if(flags.all)return print(g)
+    const a=observe(spec,g,arg??from)
+    if(!other)return print(a)
+    const b=observe(spec,g,other)
     const fields=new Set([...Object.keys(a.state),...Object.keys(b.state)])
     const changed=[...fields].filter(k=>!Object.hasOwn(a.state,k)||!Object.hasOwn(b.state,k)||key(a.state[k])!==key(b.state[k]))
-    return print({from:arg,to:data,changed:changed.map(field=>({field,before:a.state[field],after:b.state[field]})),
+    return print({from:a.id,to:b.id,changed:changed.map(field=>({field,before:a.state[field],after:b.state[field]})),
       added:b.actions.filter(x=>!a.actions.some(y=>x.id===y.id)).map(x=>x.id),
       removed:a.actions.filter(x=>!b.actions.some(y=>x.id===y.id)).map(x=>x.id)})
   }
-  if(cmd==='map') return print(read())
-  if(cmd==='inspect') return print(observe(spec,read(),arg??from))
-  if(cmd==='expect'){
-    const state=observe(spec,read(),from).state
-    const value=arg.split('.').reduce<any>((obj,k)=>obj?.[k],state)
-    if(key(value)!==key(JSON.parse(data))) throw Error('Expected '+arg+' = '+data+', got '+JSON.stringify(value))
-    return print({passed:true,value})
-  }
-  if(['act','fork','restore','explore','reset'].includes(cmd)){
-    if(!arg && !['explore','reset'].includes(cmd)) throw Error(help)
-    const g=update(g=>cmd==='reset'?start(spec):cmd==='explore'?explore(spec,g,Number(arg??30)):
-      step(spec,g,cmd==='restore'?{from:arg}:{action:arg,input:data?JSON.parse(data):null,from,fork:cmd==='fork'}))
+  if(['act','restore','reset'].includes(cmd)){
+    if(!arg&&cmd!=='reset') throw Error(help)
+    const g=update(g=>cmd==='reset'?start(spec):
+      step(spec,g,cmd==='restore'?{from:arg}:{action:arg,input:data?JSON.parse(data):null,from,fork:flags.fork}))
     return print(observe(spec,g))
   }
   if(cmd!=='dev') throw Error(help)
@@ -373,4 +362,4 @@ async function main(){
     }
   }).listen(port,host,()=>console.log('Laguna • '+spec.name+' http://'+host+':'+(server.address() as import('node:net').AddressInfo).port))
 }
-main().catch(e=>{console.error(['doctor','coverage','agent'].includes(cmd)?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})
+main().catch(e=>{console.error(cmd==='agent'?JSON.stringify({ok:false,command:cmd,error:e.message}):e.message);process.exitCode=1})

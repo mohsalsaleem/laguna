@@ -11,11 +11,11 @@ test('Relay review survives CLI to agent to offline export',t=>{
   const project=join(dir,'desk')
   const run=(args,input)=>execFileSync(process.execPath,['cli.js',...args,'--project',project],{encoding:'utf8',input})
   run(['init',project,'--template','operations'])
-  const audit=JSON.parse(run(['audit']))
+  const audit=JSON.parse(run(['atlas']))
   const timeout=audit.findings.find(f=>f.question.includes('timeout'))
   assert.ok(timeout)
   const expect={phase:'done',selected:'4821'}
-  const cli=JSON.parse(run(['goal',JSON.stringify(expect),'--from',timeout.at,'--name','Recover payment']))
+  const cli=JSON.parse(run(['atlas','--goal',JSON.stringify(expect),'--from',timeout.at,'--name','Recover payment']))
   assert.equal(cli.goal.steps,1)
   const result=JSON.parse(run(['agent'],JSON.stringify({op:'goal',name:'Retry',from:timeout.at,expect})+'\n'))
   assert.equal(result.saved,true)
