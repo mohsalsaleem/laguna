@@ -21,7 +21,8 @@ import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
 import {root,project,template,port,cmd,arg,call,type Call} from './args.js'
-const print=(x:unknown)=>console.log(typeof x==='string'?x:JSON.stringify(x,null,2))
+const text=(x:unknown,pretty?:boolean)=>typeof x==='string'?x:JSON.stringify(x,null,pretty?2:undefined)
+const print=(x:unknown)=>console.log(text(x,call.pretty))
 const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|react]
 laguna skill codex|claude
 laguna dev [--port 3000]
@@ -30,7 +31,7 @@ laguna check [--model]
 laguna atlas [MAX_ACTIONS] [--dry] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
 laguna export FILE.html [--raw] [--sandbox]
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
-laguna inspect [ID] [--diff ID] [--all]
+laguna inspect [ID] [--diff ID] [--all [--raw]]
 laguna act ACTION [JSON] [--from ID] [--fork]
 laguna restore ID | reset
 Use --project DIR for any project. Reset replaces the saved graph with the initial journey.
@@ -182,7 +183,11 @@ async function main(){
   }
   if(cmd==='inspect'){
     const g=read()
-    if(flags.all)return print(g)
+    // The whole graph with every state is large. The summary is enough to find a checkpoint;
+    // inspect ID then shows one state, and --raw prints everything.
+    if(flags.all)return print(flags.raw?g:{active:g.active,checkpoints:g.nodes.length,
+      nodes:g.nodes.map(n=>({id:n.id,parent:n.parent,...(n.action?{action:n.action}:{}),
+        ...(n.input==null?{}:{input:n.input}),title:spec.title(n.state)}))})
     const a=observe(spec,g,arg??from)
     if(!other)return print(a)
     const b=observe(spec,g,other)
@@ -331,7 +336,8 @@ async function main(){
         for await(const chunk of req){body+=chunk;if(body.length>4<<20)throw Error('Request too large')}
         const lines:string[]=[]
         try{
-          const status=await run(JSON.parse(body),x=>lines.push(typeof x==='string'?x:JSON.stringify(x,null,2)))
+          const request=JSON.parse(body) as Call
+          const status=await run(request,x=>lines.push(text(x,request.pretty)))
           return send(JSON.stringify({lines,status}))
         }catch(e){return send(JSON.stringify({lines,status:1,error:(e as Error).message}))}
       }

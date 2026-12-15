@@ -45,3 +45,17 @@ installed, run `python3 scripts/measure-authoring.py` from the repository root.
 The tokenizer may download its public vocabulary on first use. No Python dependency
 is needed for Laguna itself. The script rebuilds the current runtime and compares
 against the baseline without touching saved projects.
+
+## What an agent reads
+
+Sizes in UTF-8 bytes, about four per token. `test/budget.test.js` fails if these grow past their limits.
+
+| Read | 0.4.0 | Now |
+| --- | ---: | ---: |
+| Instructions for a first build | SKILL.md 11,933 + README.md 29,782 + AGENTS.md 3,209 | SKILL.md 3,465 + AGENTS.md 1,754 |
+| `inspect --all` on mapped Pico | 67,813 | 5,874 |
+| `check` on Pico | 1,075 | 881 |
+| `atlas` on Pico | 645 | 529 |
+
+Five guide pages of 900 to 2,200 bytes each cover the kit, exploration, the agent protocol,
+live review and other project formats. An agent opens one only when its topic comes up.

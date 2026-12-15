@@ -30,5 +30,7 @@ export const [cmd,arg,data]=args
 export interface Call {
   cmd:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string
   flags:typeof flags;input?:string
+  // Indented JSON for a person at a terminal, one line for a program reading a pipe.
+  pretty?:boolean
 }
-export const call:Call={cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}
+export const call:Call={cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags,pretty:process.stdout.isTTY===true}

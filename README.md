@@ -41,7 +41,7 @@ npx @mohsalsaleem/laguna export dinner.html   # one file to share
 
 To start from your own idea, run `npx @mohsalsaleem/laguna skill claude` (or `skill codex`)
 in your project and describe the flow to your coding agent. [SKILL.md](SKILL.md) is the
-agent's guide.
+agent's guide: one short page that indexes the [guide](guide/) pages an agent opens only when needed.
 
 The rest of this document writes the command as `laguna`. Install it once with
 `npm install -g @mohsalsaleem/laguna`, or put `npx @mohsalsaleem/laguna` in its place.
@@ -364,7 +364,7 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
 ### Agent feedback and runtime behavior
 
 - `inspect ID` shows one checkpoint's state and controls. `inspect s1 --diff s2` compares
-  state fields and available action IDs. `inspect --all` prints the saved graph.
+  state fields and available action IDs. `inspect --all` lists every checkpoint with its parent, action and title; add `--raw` for the full saved graph. Output is indented in a terminal and one line when piped.
   `atlas --dry` computes an exploration report in a worker without saving it and adds
   counts by title and terminal checkpoints. These commands take the usual --project option.
 - The map culls offscreen cards, displays compact labels below 16% zoom and previews below
