@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "laguna",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Turn a product idea into a branching, clickable prototype: a small state model, checked journeys, a design review and one HTML file to share.",
   "author": {
     "name": "Mohamed Saleem",

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - `laguna export DIR --tests [--all]` writes the journeys as Playwright tests with an
   editable bindings file, so a real product can be tested against the prototype.
