@@ -251,22 +251,36 @@ function select<S extends State>(graph:Graph<S>,active:string):Graph<S>{
   prefixes.set(result,prefix)
   return result
 }
-export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:Command):Graph<S>{
-  const {from=graph.active,action,input=null,fork=false}=command
-  const src=checkpoint(graph,from)
-  if(!action)return select(graph,from)
-  const set=actions(spec,src.state)
-  if(!Object.hasOwn(set,action))throw Error('Unavailable action '+action+' at '+from)
+function evaluate<S extends State>(spec:Prototype<S>,state:S,action:string,input:Json,from?:string){
+  const set=actions(spec,state)
+  if(!Object.hasOwn(set,action))throw Error('Unavailable action '+action+(from?' at '+from:''))
   const a=set[action]
   const payload=JSON.parse(json(input))
-  const result=a.run(copy(src.state),structuredClone(payload),fixtures)
+  const result=a.run(copy(state),structuredClone(payload),fixtures)
   if(!result||Array.isArray(result)||typeof result!=='object'||Object.getPrototypeOf(result)!==Object.prototype)
     throw Error('Return a complete state object')
   // Follow the parent's field order, then new fields, exactly as a save and reload would.
   // In-memory and reloaded checkpoints then serialize to the same bytes.
   const parsed:State=JSON.parse(json(result)),clean:State={}
-  for(const k of Object.keys(src.state))if(Object.hasOwn(parsed,k))clean[k]=parsed[k]
+  for(const k of Object.keys(state))if(Object.hasOwn(parsed,k))clean[k]=parsed[k]
   for(const k of Object.keys(parsed))if(!Object.hasOwn(clean,k))clean[k]=parsed[k]
+  return {clean,label:a.label,payload}
+}
+
+// Evaluate an independent branch in a worker without transferring the graph.
+// The caller retains ownership of the parent and decides how to persist the result.
+export function transition<S extends State>(spec:Prototype<S>,state:S,action:string,input:Json=null):S{
+  const {clean}=evaluate(spec,state,action,input)
+  const next=share(clean) as S
+  actions(spec,next)
+  return next
+}
+
+export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:Command):Graph<S>{
+  const {from=graph.active,action,input=null,fork=false}=command
+  const src=checkpoint(graph,from)
+  if(!action)return select(graph,from)
+  const {clean,label,payload}=evaluate(spec,src.state,action,input,from)
   const idx=index(graph),hash=key(clean)
   matchChildren(idx,from)
   const signature=edge(from,action,payload,hash)
@@ -276,7 +290,7 @@ export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:C
   const state=(known&&Object.keys(known).every((k,i)=>k===order[i])?known:share(clean,src.state)) as S
   stateKeys.set(state,hash)
   const id='s'+(idx.byId.size+1)
-  const n={id,parent:from,action,label:a.label,input:payload,state}
+  const n={id,parent:from,action,label,input:payload,state}
   actions(spec,state)
   insert(idx,n)
   idx.states.set(hash,state)

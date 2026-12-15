@@ -1,4 +1,4 @@
-import {Layout,Frames,Selection,Profile,cellSize,regions,overview} from './canvas.js'
+import {Layout,Frames,Selection,Profile,cellSize,regions,visibleRegions,overview} from './canvas.js'
 import type {Region} from './canvas.js'
 import spec from './model.js'
 import * as initialView from './view.js'
@@ -502,7 +502,7 @@ mini.onpointermove=e=>{if(mini.hasPointerCapture(e.pointerId))miniMove(e)}
 mini.onwheel=e=>e.stopPropagation()
 
 // Labels of a constant size over groups of cards that are too small to read.
-let zoneList:Region[]=[],zoneKey='',zoneAt=new Set<string>()
+let zoneKey='',zoneAt=new Map<string,Region>()
 const zoneTags=new Map<string,HTMLElement>()
 function drawZones(mode:string){
   // Label cards are readable down to about this scale. Below it, groups get one label.
@@ -512,15 +512,15 @@ function drawZones(mode:string){
   }
   const layout=shown(),cw=cellSize(176,z),ch=cellSize(64,z),key=layoutVersion()+':'+cw+':'+ch
   if(key!==zoneKey){
-    zoneList=regions(layout.positions.values(),titleOf,cw,ch,chip.width)
+    const zoneList=regions(layout.positions.values(),titleOf,cw,ch,chip.width)
     zoneKey=key
-    zoneAt=new Set(zoneList.map(zone=>zone.key))
+    zoneAt=new Map(zoneList.map(zone=>[zone.key,zone]))
     zones.replaceChildren();zoneTags.clear()
   }
   const w=stage.clientWidth,hh=stage.clientHeight,seen=new Set<string>()
   const at=layout.positions.get(graph.active)
   const here=at?Math.floor((at.x+chip.width/2)/cw)+','+Math.floor(at.y/ch):''
-  for(const zone of zoneList){
+  for(const zone of visibleRegions(zoneAt,x,y,w,hh,cw*z,ch*z)){
     // Over its own cards when nothing sits beside it, else centered in its cell so labels cannot collide.
     const alone=!zoneAt.has((zone.col-1)+','+zone.row)&&!zoneAt.has((zone.col+1)+','+zone.row)
     const sx=x+(alone?zone.x:(zone.col+.5)*cw)*z,sy=y+Math.min(Math.max(zone.y,zone.row*ch+20/z),(zone.row+1)*ch-20/z)*z
@@ -540,7 +540,7 @@ function drawZones(mode:string){
   for(const [key,tag] of zoneTags)if(!seen.has(key)){tag.remove();zoneTags.delete(key)}
 }
 function zoomToZone(key:string){
-  const zone=zoneList.find(zone=>zone.key===key)
+  const zone=zoneAt.get(key)
   if(!zone)return
   const w=stage.clientWidth,hh=stage.clientHeight
   const bw=zone.right-zone.left+chip.width,bh=zone.bottom-zone.top+chip.height
@@ -556,6 +556,13 @@ function paint(){
   const mode=tileMode()
   profile.measure('overview',()=>{drawZones(mode);drawMini()})
   const layout=shown()
+  // Region buttons replace tiny cards and wires. Avoid enumerating even the
+  // visible checkpoints when a single viewport can contain the entire graph.
+  if(mode==='summary'&&z<.45){
+    for(const id of mounted.keys())release(id)
+    if(previousPath){line.setAttribute('d','');previousPath=''}
+    return
+  }
   const keep=new Set(profile.measure('query',()=>layout.visible(x,y,z,viewport)))
   const path=profile.measure('edges',()=>layout.paths(x,y,z,viewport))
   if(path!==previousPath){
@@ -640,7 +647,7 @@ function transform(){
 function fit(force=false){
   const top=$('scope').hidden?0:58
   const w=stage.clientWidth,hh=stage.clientHeight-68-top
-  const scale=(most:number)=>Math.max(.002,Math.min(most,(w-36)/shown().width,(hh-28)/shown().height))
+  const scale=(most:number)=>Math.max(.000001,Math.min(most,(w-36)/shown().width,(hh-28)/shown().height))
   compact=false
   z=scale(play?1.14:1.05)
   if(z<.52&&!play&&!force)return focusNode()
@@ -658,7 +665,8 @@ function focusNode(){
   transform()
 }
 function zoom(value:number,cx=stage.clientWidth/2,cy=stage.clientHeight/2){
-  const next=Math.max(.002,Math.min(2,value))
+  const floor=compact?Math.min(.002,stage.clientWidth/shown().width,stage.clientHeight/shown().height)*.75:.002
+  const next=Math.max(floor,Math.min(2,value))
   x=cx-(cx-x)*next/z;y=cy-(cy-y)*next/z;z=next
   if(!play&&(compact?z>1.12:z<.16))setCompact(!compact,cx,cy)
   transform()

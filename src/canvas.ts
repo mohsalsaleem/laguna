@@ -307,3 +307,15 @@ export class Profile {
     }))
   }
 }
+
+// At overview scale each cell spans at least 176 × 64 screen pixels.
+// Probe the visible cells directly, allowing for labels straddling an edge.
+export function* visibleRegions(index:ReadonlyMap<string,Region>,x:number,y:number,
+  width:number,height:number,cellWidthPx:number,cellHeightPx:number){
+  for(let col=Math.floor((-90-x)/cellWidthPx);col<=Math.floor((width+90-x)/cellWidthPx);col++){
+    for(let row=Math.floor((-30-y)/cellHeightPx);row<=Math.floor((height+30-y)/cellHeightPx);row++){
+      const zone=index.get(col+','+row)
+      if(zone)yield zone
+    }
+  }
+}

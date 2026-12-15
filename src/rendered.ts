@@ -1,9 +1,8 @@
 // Drives the rendered view in headless Chrome without a browser automation dependency.
 import {spawn} from 'node:child_process'
-import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {pathToFileURL} from 'node:url'
 import type {Scenario} from './check.js'
 import type {Miss} from './drive.js'
 export type ViewReport={passed:number;failed:Miss[]}|{skipped:string}
@@ -43,7 +42,7 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     '--no-first-run','--no-default-browser-check','--disable-gpu','--disable-extensions',
     ...(process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]),'about:blank'],{stdio:['ignore','ignore','pipe']})
   const waiting=new Map<number,{done:(value:any)=>void;fail:(e:Error)=>void}>()
-  let socket:WebSocket|undefined,next=0,pages=0
+  let socket:WebSocket|undefined,next=0
   async function close(){
     socket?.close()
     chrome.kill()
@@ -78,13 +77,14 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     socket!.send(JSON.stringify({id:next,method,params,sessionId}))
   })
   async function drive(code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
-    const file=join(dir,'check'+(++pages)+'.html')
-    writeFileSync(file,page(root,code,scenarios))
     const {targetId}=await send('Target.createTarget',{url:'about:blank'})
     const expire=setTimeout(()=>void send('Target.closeTarget',{targetId}).catch(()=>{}),60000)
     try{
       const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true})
-      await send('Page.navigate',{url:pathToFileURL(file).href},sessionId)
+      // The check page is self-contained. Load it into this fresh target
+      // without a temporary file or a race with navigation.
+      const {frameTree}=await send('Page.getFrameTree',{},sessionId)
+      await send('Page.setDocumentContent',{frameId:frameTree.frame.id,html:page(root,code,scenarios)},sessionId)
       const expression='new Promise(done=>{const t=setInterval(()=>{if(window.lagunaResult){clearInterval(t);done(window.lagunaResult)}},10)})'
       let reply
       for(let tries=0;;tries++){
@@ -97,7 +97,6 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     }finally{
       clearTimeout(expire)
       await send('Target.closeTarget',{targetId}).catch(()=>{})
-      rmSync(file,{force:true})
     }
   }
   return {drive,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}

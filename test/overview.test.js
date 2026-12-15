@@ -76,3 +76,13 @@ test('nearest finds the checkpoint under a point in either layout',()=>{
   }
   assert.equal(new Layout().nearest(0,0),undefined)
 })
+
+test('panning across 100k regions probes only cells near the viewport',async()=>{
+  const {visibleRegions}=await import('../dist/canvas.js')
+  let reads=0
+  const index={get(key){reads++;return key}}
+  const keys=[...visibleRegions(index,-176*50000,-64*30000,1360,840,176,64)]
+  assert.ok(keys.includes('50000,30000'))
+  assert.ok(keys.includes('49999,29999'))
+  assert.ok(reads<200)
+})
