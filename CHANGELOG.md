@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+- `inspect --all` lists each checkpoint's ID, parent, action, input and title. Add `--raw`
+  for the full saved graph with every state. This changes the output shape.
+- JSON output is indented in a terminal and one line when piped.
+- SKILL.md is a short page that indexes five pages in `guide/`. An agent's first build needs
+  about 1,300 tokens of instructions, down from about 11,000. `laguna skill` no longer copies
+  README.md.
+- Agents use the global `laguna` command and fall back to the bundled `cli.js`.
+- `init --template pico` includes its sample agent requests.
+- Fixed `check` failing on Linux when the browser's temporary profile could not be removed.
+- Fixed a garbled instruction in SKILL.md.
+
 ## 0.4.0
 
 First public release.
