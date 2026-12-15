@@ -205,7 +205,7 @@ async function main(){
   if(cmd!=='dev'){process.exitCode=await run(call,print);return}
   const host=process.env.HOST??'127.0.0.1'
   const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/kits.js':'dist/kits.js','/storage.js':'dist/storage.js','/feedback.js':'dist/feedback.js'}
-  const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
+  const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css'}
   let seed=start(spec)
   const secret=randomUUID()
   let session:ReturnType<typeof createSession>|undefined
@@ -406,18 +406,8 @@ async function main(){
         }
         return send(JSON.stringify({version,hosted,graph}))
       }
-      if(url==='/sample.html' && process.env.LAGUNA_DOWNLOAD==='1'){
-        res.setHeader('Content-Disposition','attachment; filename="Laguna.html"')
-        return send(standalone(root,project,seed,version),'text/html')
-      }
-      if(url==='/library.html' && process.env.LAGUNA_DOWNLOAD==='1'){
-        const demo=join(root,'examples/library')
-        const model=(await import(pathToFileURL(join(demo,'model.js')).href)).default
-        return send(standalone(root,demo,start(model),'library'),'text/html')
-      }
-      let p=Object.hasOwn(files,url)?join(root,files[url]):null
+      const p=Object.hasOwn(files,url)?join(root,files[url]):null
       if(url==='/model.js'||url==='/view.js')return send(url==='/model.js'?code.model:code.view,'text/javascript')
-      if(url==='/laguna.zip'&&process.env.LAGUNA_DOWNLOAD==='1') p=join(root,'laguna.zip')
       if(!p||!existsSync(p))return send('Missing','text/plain',404)
       send(readFileSync(p),mime[extname(p)])
     }catch(e){

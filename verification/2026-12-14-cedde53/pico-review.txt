@@ -1,4 +1,0 @@
-PASS: Pico proposal arrived on the open canvas; desktop comparison showed the saved branch point, proposed Wallet receipt, $14.00 total, and changed fields.
-PASS: exploring cancellation in the proposal left the saved history intact; Reset preview restored the submitted receipt.
-PASS: the agent retrieved feedback and submitted a revision; the 390px comparison switched panes and approved the submitted Visa receipt into saved history.
-PASS: source draft comparison isolated the view edit; approval saved the submitted copy and backed up the original. Chrome 159.0.8154.58 reported no page errors.

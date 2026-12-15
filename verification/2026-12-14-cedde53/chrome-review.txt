@@ -1,9 +1,0 @@
-
-> laguna-prototype@0.3.1 test:review
-> npm run build && node scripts/verify-review.mjs
-
-
-> laguna-prototype@0.3.1 build
-> node scripts/build.mjs
-
-Passed live proposal, sandbox isolation, feedback, revision and approval

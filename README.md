@@ -28,18 +28,21 @@ Laguna keeps the state and shows all the paths.
 
 ## Five minutes
 
-Node.js 22.18 or later and a modern browser are enough. There is nothing to install.
+Node.js 22.18 or later and a modern browser are enough. Nothing is installed globally.
 
 ```sh
-node cli.js init dinner --template pico   # copy an example you can edit
-node cli.js check --project dinner        # scenarios, rules and the rendered controls
-node cli.js atlas --project dinner        # map every journey and raise design questions
-node cli.js dev --project dinner          # open the workspace
-node cli.js export dinner.html --project dinner   # one file to share
+npx @mohsalsaleem/laguna init dinner --template pico   # copy an example you can edit
+cd dinner
+npx @mohsalsaleem/laguna check     # scenarios, rules and the rendered controls
+npx @mohsalsaleem/laguna atlas     # map every journey and raise design questions
+npx @mohsalsaleem/laguna dev       # open the workspace
+npx @mohsalsaleem/laguna export dinner.html   # one file to share
 ```
 
-To start from your own idea, give this folder to a coding agent and describe the flow.
-[SKILL.md](SKILL.md) is the agent's guide.
+To start from your own idea, run `npx @mohsalsaleem/laguna skill claude` (or `skill codex`)
+in your project and describe the flow to your coding agent. [SKILL.md](SKILL.md) is the
+agent's guide. The rest of this document uses `node cli.js` from a checkout; the npx
+prefix works the same way.
 
 ## Words used here
 
@@ -179,8 +182,6 @@ Journeys and when the inspector is open. The agent inspect operation reports
 the map dimensions.
 
 ## Review an agent proposal live
-
-[Chrome verification results for the Coffee and Pico review flows](verification/2026-12-14-cedde53/README.md).
 
 Start a fresh Pico project and leave the dev server running.
 
@@ -377,21 +378,20 @@ inputs to Atlas. Reducers remain synchronous. Represent waiting and completion a
   restrictions. Trusted code is still required. Node-side imports, checks and workers run with
   the user's permissions. A worker is a scheduling boundary, not a security sandbox.
 
-## Private npx preview
+## Install
 
-Version 0.3.1 is distributed as a private tarball. Use the actual path to the archive.
-No registry login, global install or package download is required with the local file.
+Laguna runs through npx. Nothing is installed globally and it has no dependencies.
 
 ```sh
-npx --offline --yes ./laguna-0.3.1.tgz help
-npx --offline --yes ./laguna-0.3.1.tgz init dinner --template pico
-npx --offline --yes ./laguna-0.3.1.tgz export dinner.html --project dinner
+npx @mohsalsaleem/laguna init dinner --template pico
+npx @mohsalsaleem/laguna export dinner.html --project dinner
 ```
 
 Open dinner.html. The export includes the explored graph. For a live session, run
 `atlas --project dinner` then `dev --project dinner` using the same npx prefix.
 To start your own idea, run `init my-app` or `init my-app --template library`.
-For a development checkout, substitute `node cli.js` for the npx prefix.
+The command is `laguna` after `npm install -g @mohsalsaleem/laguna`. For a development
+checkout, substitute `node cli.js`.
 
 Run `skill codex` or `skill claude` from a destination project to copy a self-contained
 skill into .agents/skills/laguna or .claude/skills/laguna. Existing directories are preserved.
@@ -410,13 +410,13 @@ Give a coding agent with filesystem and shell access this folder and Node.js 22.
 | Claude Code | Put the folder at `.claude/skills/laguna/` and invoke `/laguna`. |
 | Other coding agents | Point the agent to `laguna/SKILL.md` and ask it to follow the instructions. |
 
-For example, from the destination project, if you have access to the private repository:
+The quickest setup is `npx @mohsalsaleem/laguna skill codex` or `skill claude` from the
+destination project. To use a checkout instead:
 
 ```sh
-git clone --single-branch --branch laguna https://github.com/mohsalsaleem/laguna.git .agents/skills/laguna
+git clone https://github.com/mohsalsaleem/laguna.git .agents/skills/laguna
 ```
 
-Alternatively, extract the ZIP and place its laguna folder in the chosen directory.
 Check that SKILL.md and cli.js sit directly inside that folder. Start a fresh agent session
 if the skill list does not refresh. No global installation is required.
 
@@ -558,3 +558,8 @@ The default budget is 150 extra attempts, adjustable with `atlas 300` up to 500.
 are always replayed. A pending count covers known attempts left in the queue, excluding unknown
 descendants. The coverage summary reports rejected attempts and grouping. Free text, unbounded
 loops and unprovided inputs are outside this finite review.
+
+## Contributing and licence
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md). Laguna is released
+under the [MIT licence](LICENSE).
