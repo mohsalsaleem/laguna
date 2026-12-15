@@ -72,15 +72,39 @@ function load(id){
 const entry=load(0)
 ${model?'export default entry.default':'export const {render,css,dispose,theme}=entry'}`
 }
+// A project is read and, for TypeScript, compiled once while its entry points and every
+// file that contributed to the result keep the same inode, size and timestamps.
+const loaded=new Map<string,{entries:string;stamp:string;result:Sources}>()
+function stampOf(file:string){
+  try{
+    const s=statSync(file,{bigint:true})
+    return [s.ino,s.size,s.mtimeNs,s.ctimeNs].join(':')
+  }catch{return 'missing'}
+}
+// Each file is stamped as it is first seen, before it is read, so an edit made during
+// compilation never matches the stored stamp.
+class Tracked extends Set<string> {
+  stamps:string[]=[]
+  add(file:string){
+    if(!this.has(file))this.stamps.push(stampOf(file))
+    return super.add(file)
+  }
+}
 export function sources(project:string):Sources{
-  const files=new Set<string>()
+  const entry=(name:string)=>['.tsx','.ts','.js'].map(ext=>join(project,name+ext)).find(p=>existsSync(p))
+  const entries=[entry('model'),entry('view')].join('|')
+  const hit=loaded.get(project)
+  if(hit&&hit.entries===entries&&hit.stamp===hit.result.files.map(stampOf).join('|'))return hit.result
+  const files=new Tracked()
   function source(name:string){
-    const file=['.tsx','.ts','.js'].map(ext=>join(project,name+ext)).find(p=>existsSync(p))
+    const file=entry(name)
     if(!file)throw Error('Missing '+name+' module in '+project)
     files.add(file)
     if(file.endsWith('.js'))return readFileSync(file,'utf8')
     return bundle(file,name==='model',files)
   }
   const model=source('model'),view=source('view')
-  return {model,view,files:[...files],version:createHash('sha256').update(model).digest('hex').slice(0,16)}
+  const result={model,view,files:[...files],version:createHash('sha256').update(model).digest('hex').slice(0,16)}
+  loaded.set(project,{entries,stamp:files.stamps.join('|'),result})
+  return result
 }

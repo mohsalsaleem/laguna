@@ -1,4 +1,4 @@
-import {checkpoint,json,key,step} from './core.js'
+import {checkpoint,json,key,stateKey,step} from './core.js'
 import type {Finding,Goal,GoalResult,Graph,Json,Prototype,State} from './core.js'
 
 // Follow exact states even when the atlas groups screens. Existing scenario
@@ -42,7 +42,7 @@ export function pursue(spec:Prototype,source:Graph,request:Goal){
   for(let i=0;i<queue.length;i++){
     const {id,depth}=queue[i]
     const n=checkpoint(g,id)
-    const hash=key(n.state)
+    const hash=stateKey(n.state)
     if(seen.has(hash))continue
     seen.add(hash)
     const actions=spec.actions(structuredClone(n.state))
@@ -96,10 +96,10 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
     }
     if(!n.parent)continue
     const p=checkpoint(g,n.parent)
-    if(key(p.state)===key(n.state)){
+    if(stateKey(p.state)===stateKey(n.state)){
       if(Object.values(n.state).includes(n.label??null))continue
       add(n.id,'unchanged','“'+n.label+'” leaves the state unchanged. Should it be disabled or give feedback?')
-    }else if(p.parent&&(recovery||actions.length===1)&&key(checkpoint(g,p.parent).state)===key(n.state)){
+    }else if(p.parent&&(recovery||actions.length===1)&&stateKey(checkpoint(g,p.parent).state)===stateKey(n.state)){
       add(n.id,'return','“'+p.label+'” then “'+n.label+'” returns to the same state. Can someone get out of this loop?')
     }
   }

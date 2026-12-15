@@ -40,6 +40,8 @@ for(const revision of ['before','after']){
     const source=revision==='before'?execFileSync('git',['show',baseline+':src/'+file],{encoding:'utf8'}):readFileSync('src/'+file,'utf8')
     files[file.replace(/\.ts$/,'.js')]=file.endsWith('.ts')?stripTypeScriptTypes(source):source
   }
+  // The SDK imports its kits. The baseline revision predates them.
+  if(revision==='after')files['kits.js']=stripTypeScriptTypes(readFileSync('src/kits.ts','utf8'))
   files['model.js']="export default {name:'Delivery',title:s=>'Order '+s.number,actions:()=>({})}"
   files['view.js']=`export function render({h,state}){
     return h('article',{style:{padding:'20px',height:'620px'}},

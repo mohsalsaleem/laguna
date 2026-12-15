@@ -157,7 +157,10 @@ Report the number of named checks and additional paths separately. Explain group
 branches and input limits. Never equate a drained queue with proof of every possible journey.
 
 Fix failures and repeat. Choose a fresh export filename for revisions. The check command tests
-behavior in memory and validates view exports. It cannot confirm the layout or button wiring.
+behavior in memory, then clicks the rendered controls for every scenario step when Chrome,
+Chromium or Edge is installed. Treat a `view.failed` entry as a failure and fix the view or the
+scenario. It cannot confirm the layout. When the user returns feedback copied or downloaded from
+an export, import it with `node "$L/cli.js" feedback FILE.json --project "$P"` and address each note.
 When browser testing is available, open the exported file or serve it locally, exercise both paths,
 check Map and Play, and fix runtime errors, overflow or unusable controls. For live local review run
 `node "$L/cli.js" dev --project "$P" --port 3000` on an available port. The dev server reloads when the model changes.

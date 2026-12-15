@@ -14,7 +14,7 @@ try{
   const json=(...args)=>JSON.parse(cli(...args))
   assert.equal(cli('--version').trim(),pack.version)
   assert.ok(json('list').some(item=>item.name==='operations'))
-  cli('add','pico','fresh project')
+  cli('init','fresh project','--template','pico')
   const flags=['--project','fresh project']
   assert.equal(json('check',...flags).passed.length,18)
   assert.equal(json('atlas',...flags).pending,0)
@@ -27,8 +27,5 @@ try{
   const installed=join(cwd,'.agents/skills/laguna')
   assert(existsSync(join(installed,'SKILL.md')))
   execFileSync(process.execPath,[join(installed,'cli.js'),'check'],{cwd,env})
-  cli('registry','build','r',...flags,'--name','takeout')
-  cli('add','r/takeout.json')
-  assert.equal(json('check','--project','takeout').passed.length,18)
-  console.log('PASS: offline npx, template, checks, exploration, HTML, skill, registry round trip')
+  console.log('PASS: offline npx, template, checks, exploration, HTML, skill')
 }finally{rmSync(cwd,{recursive:true,force:true})}

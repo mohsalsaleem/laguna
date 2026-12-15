@@ -1,21 +1,23 @@
 #!/usr/bin/env node
-import {readFileSync,writeFileSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync} from 'node:fs'
+import {readFileSync,writeFileSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync,statSync} from 'node:fs'
 import {resolve,join,extname,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {createServer} from 'node:http'
 
-import {catalog,buildRegistry,install,skill,version as packageVersion} from './registry.js'
+import {catalog,install,skill,version as packageVersion} from './templates.js'
 import {comparison,decide,latest} from './proposal.js'
 import {agent} from './session.js'
 import {expand} from './tasks.js'
 import {sources,moduleURL} from './project.js'
-import {createHash} from 'node:crypto'
+import {createHash,type Hash} from 'node:crypto'
 import {once} from 'node:events'
 import {encode,decode,batches,type Header} from './storage.js'
 import {watch} from 'node:fs'
 import type {ServerResponse} from 'node:http'
-import type {Graph,Prototype} from './core.js'
+import type {Checkpoint,Graph,Prototype} from './core.js'
 import {check} from './check.js'
+import {driveView} from './rendered.js'
+import {addNotes,clearNotes,listNotes} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
 import {contextFor,resolveViewport,start,step,observe,explore,key} from './core.js'
 const root=fileURLToPath(new URL('../',import.meta.url))
@@ -38,13 +40,12 @@ const [cmd,arg,data]=args
 const print=(x:unknown)=>console.log(JSON.stringify(x,null,2))
 const help=`laguna list
 laguna init DIR [--template NAME|react]
-laguna add NAME|ITEM.json|HTTPS_URL [DIR]
 laguna skill codex|claude
-laguna registry build DIR [--project DIR --name SLUG]
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N] | audit
-laguna doctor | describe | actions [ID] | coverage | check | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
+laguna doctor | describe | actions [ID] | coverage | check [--model] | atlas [MAX_ACTIONS] | export FILE.html [--raw] [--sandbox]
+laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
 laguna context [ACTION] [--from ID] [--fields a,b]
 laguna inspect [ID] | diff BEFORE AFTER | map | restore ID | reset
 laguna act ACTION [JSON] [--from ID] | fork ACTION [JSON] [--from ID]
@@ -55,11 +56,9 @@ async function main(){
   if(cmd==='--version'||cmd==='-v')return console.log(packageVersion)
   if(cmd==='list')return print(catalog.map(({name,title})=>({name,title})))
   if(cmd==='skill')return console.log('Installed Laguna in '+skill(arg))
-  if(cmd==='registry'&&arg==='build')
-    return print(buildRegistry(data,explicitProject&&project,itemName))
-  if(cmd==='add'||cmd==='init'){
+  if(cmd==='init'){
     if(!arg) throw Error(help)
-    const dir=await install(cmd==='init'?template!:arg,cmd==='init'?arg:data)
+    const dir=install(template!,arg)
     return console.log('Created '+dir+'\nReview the source before running it. React templates require npm install in the new directory. Then run laguna atlas and laguna dev from that directory.')
   }
   if(cmd==='agent')return agent(project,arg)
@@ -71,21 +70,56 @@ async function main(){
   let path=join(dir,version+'.json')
   const cases=()=>existsSync(file('scenarios.json'))?JSON.parse(readFileSync(file('scenarios.json'),'utf8')):[]
   const hosted=process.env.LAGUNA_HOSTED==='1'
-  const read=()=>existsSync(path)?decode(readFileSync(path,'utf8')):start(spec)
+  // A long-running dev server keeps the decoded graph while the saved file is untouched.
+  // Every writer replaces the file by rename, which changes its inode and timestamps.
+  let held:{path:string;stamp:string;raw:string;graph:Graph}|undefined
+  const stamp=()=>{
+    try{
+      const s=statSync(path,{bigint:true})
+      return [s.ino,s.size,s.mtimeNs,s.ctimeNs].join(':')
+    }catch{return ''}
+  }
+  function read(){
+    const now=stamp()
+    if(!now)return start(spec)
+    if(held?.path===path&&held.stamp===now)return held.graph
+    const raw=readFileSync(path,'utf8')
+    const graph=held?.path===path&&held.raw===raw?held.graph:decode(raw)
+    held={path,stamp:now,raw,graph}
+    return graph
+  }
+  // Filesystems with coarse timestamps can repeat a stamp. Compare contents off the request path.
+  function verify(){
+    if(held?.path!==path||held.stamp!==stamp())return
+    try{if(readFileSync(path,'utf8')!==held.raw)held=undefined}catch{held=undefined}
+  }
   function update(fn:(graph:Graph)=>Graph) {
     mkdirSync(dir,{recursive:true})
     const fd=openSync(path+'.lock','wx')
     try {
       const g=fn(read())
-      writeFileSync(path+'.tmp',encode(g))
+      const raw=encode(g)
+      writeFileSync(path+'.tmp',raw)
       renameSync(path+'.tmp',path)
+      held={path,stamp:stamp(),raw,graph:g}
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
   }
   if(cmd==='check'||cmd==='doctor'){
     const view=await import(moduleURL(code.view))
     const report=check(spec,view,cases())
-    return print(cmd==='check'?report:{ok:true,name:spec.name,version,files:code.files.length,...report})
+    if(cmd==='doctor')return print({ok:true,name:spec.name,version,files:code.files.length,...report})
+    // Scenarios pass only when the rendered controls can send every step.
+    if(args.includes('--model'))return print(report)
+    const rendered=await driveView(root,code,cases())
+    print({...report,view:rendered})
+    if('failed' in rendered&&rendered.failed.length)process.exitCode=1
+    return
+  }
+  if(cmd==='feedback'){
+    if(arg==='clear')return print(clearNotes(project))
+    const added=arg?addNotes(project,JSON.parse(readFileSync(arg==='-'?0:arg,'utf8'))):{}
+    return print({...added,notes:listNotes(project,spec)})
   }
   if(cmd==='context')return print(contextFor(spec,read(),{from,action:arg,fields:stateFields?.split(',')}))
   if(cmd==='actions')return print(observe(spec,read(),arg??from).actions)
@@ -152,7 +186,7 @@ async function main(){
   }
   if(cmd!=='dev') throw Error(help)
   const host=process.env.HOST??'127.0.0.1'
-  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/kits.js':'dist/kits.js','/storage.js':'dist/storage.js'}
+  const files:Record<string,string>={'/':'dist/index.html','/app.js':'dist/app.js','/review.js':'dist/review.js','/canvas.js':'dist/canvas.js','/style.css':'dist/style.css','/core.js':'dist/core.js','/sdk.js':'dist/sdk.js','/kits.js':'dist/kits.js','/storage.js':'dist/storage.js','/feedback.js':'dist/feedback.js'}
   const mime:Record<string,string>={'.html':'text/html','.js':'text/javascript','.css':'text/css','.zip':'application/zip'}
   let seed=start(spec)
   const clients=new Set<ServerResponse>()
@@ -160,7 +194,7 @@ async function main(){
   if(!hosted){
     mkdirSync(dir,{recursive:true})
     watch(dir,(_,name)=>{
-      if(name===version+'.json')notify('message')
+      if(name===version+'.json'){verify();notify('message')}
       if(name===version+'.proposal.json')notify('proposal')
     })
     let reload:ReturnType<typeof setTimeout>
@@ -194,18 +228,40 @@ async function main(){
   }
   // Never trust a length alone. A reset or an agent replacing a branch
   // can produce the same IDs and count with different checkpoint data.
-  function describeGraph(graph:Graph,since:string):Header{
-    const [count,digest,reviewDigest]=since.split('.')
-    const hash=createHash('sha256').update(version)
-    let base=0
-    for(let i=0;i<graph.nodes.length;i++){
-      hash.update(JSON.stringify(graph.nodes[i])).update('\n')
-      if(i+1===Number(count)&&hash.copy().digest('hex')===digest)base=i+1
+  // Digest states are kept for recent prefixes. A prefix that still starts and ends on the
+  // same checkpoint objects has not been rewritten, so only later checkpoints are hashed.
+  let marks:{version:string;first:Checkpoint;last:Checkpoint;count:number;hash:Hash}[]=[]
+  function digestOf(nodes:Checkpoint[],count:number){
+    let from:typeof marks[number]|undefined
+    for(const m of marks){
+      if(m.version===version&&m.count<=count&&nodes[0]===m.first&&nodes[m.count-1]===m.last&&
+        (!from||m.count>from.count))from=m
     }
-    const reviewHash=createHash('sha256').update(JSON.stringify(graph.review??null)).digest('hex')
-    const keepReview=base>0&&reviewDigest===reviewHash
-    const total=graph.nodes.length
-    const token=[total,hash.digest('hex'),reviewHash].join('.')
+    if(from?.count!==count){
+      const hash=from?from.hash.copy():createHash('sha256').update(version)
+      for(let i=from?.count??0;i<count;i++)hash.update(JSON.stringify(nodes[i])).update('\n')
+      from={version,first:nodes[0],last:nodes[count-1],count,hash}
+      marks.push(from)
+      if(marks.length>4)marks.shift()
+    }
+    return from.hash.copy().digest('hex')
+  }
+  const reviewDigests=new WeakMap<object,string>()
+  function reviewDigest(review:Graph['review']){
+    let digest=review&&reviewDigests.get(review)
+    if(!digest){
+      digest=createHash('sha256').update(JSON.stringify(review??null)).digest('hex')
+      if(review)reviewDigests.set(review,digest)
+    }
+    return digest
+  }
+  function describeGraph(graph:Graph,since:string):Header{
+    const [count,digest,reviewSince]=since.split('.')
+    const nodes=graph.nodes,total=nodes.length,known=Number(count)
+    const base=Number.isInteger(known)&&known>=1&&known<=total&&digestOf(nodes,known)===digest?known:0
+    const reviewHash=reviewDigest(graph.review)
+    const keepReview=base>0&&reviewSince===reviewHash
+    const token=[total,digestOf(nodes,total),reviewHash].join('.')
     return {active:graph.active,total,base,version,hosted,token,keepReview,
       review:keepReview?undefined:graph.review,
       preview:!since&&total>=4096?observe(spec,graph):undefined}
@@ -225,6 +281,17 @@ async function main(){
         clients.add(res)
         res.once('close',()=>clients.delete(res))
         return
+      }
+      if(!hosted&&url==='/feedback'){
+        if(req.method==='POST'){
+          if(req.headers['content-type']!=='application/json'||
+            (req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host))return send('{}',undefined,403)
+          let body=''
+          req.setEncoding('utf8')
+          for await(const chunk of req){body+=chunk;if(body.length>32768)throw Error('Request too large')}
+          addNotes(project,JSON.parse(body))
+        }
+        return send(JSON.stringify({notes:listNotes(project,spec)}))
       }
       if(!hosted&&url==='/proposal'){
         if(req.method==='GET')return send(JSON.stringify(latest(project,version)))

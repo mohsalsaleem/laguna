@@ -7,12 +7,13 @@
 <link rel="modulepreload" href="./canvas.js">
 <link rel="modulepreload" href="./sdk.js">
 <link rel="modulepreload" href="./storage.js">
+<link rel="modulepreload" href="./feedback.js">
 </head>
 <body>
 <header>
 <div class="brand"><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#365ef5"/><path d="M6 16Q11 10 18 15T30 14M6 23Q11 17 18 22T30 21" fill="none" stroke="white" stroke-width="3.3"/></svg>Laguna</div><span class="slash">/</span><b id="name"></b>
 <nav><button id="journeys" hidden>Journeys</button><button id="map" class="on">Map</button><button id="play">Play</button></nav>
-<div class="end"><button id="export">Export</button><button id="inspect">Inspect</button></div>
+<div class="end"><button id="feedback">Feedback</button><button id="export">Export</button><button id="inspect">Inspect</button></div>
 </header>
 <main id="review" hidden>
 <section id="directory">
@@ -35,6 +36,16 @@
 <footer><span id="status"></span><div id="tools"><button id="minus" title="Zoom out">−</button><button id="percent" title="Actual size"></button><button id="plus" title="Zoom in">+</button><button id="fit" title="Fit map"></button></div><button id="help" aria-label="Help">?</button></footer>
 <aside hidden><button id="close" aria-label="Close">×</button><div id="details"></div></aside>
 <dialog><form method="dialog"><button aria-label="Close">×</button></form><h2>Exploring Laguna</h2><p>Use any card’s controls to follow a path. Change an input and submit again to add a branch. Earlier checkpoints stay playable.</p><p>Drag the background to pan. Scroll to zoom, or press F to fit the map. Click a card heading to select it. Play follows one path. Inspect shows state and lets you replay actions with JSON inputs.</p><p id="hint"></p></dialog>
+<dialog id="feedbackPanel" aria-labelledby="feedbackTitle">
+  <button id="feedbackClose" aria-label="Close feedback">×</button>
+  <h2 id="feedbackTitle">Feedback</h2>
+  <small id="feedbackWhere"></small>
+  <textarea id="feedbackText" aria-label="Note on this screen" maxlength="4000" rows="3" placeholder="What should change on this screen?"></textarea>
+  <button class="primary" id="feedbackAdd">Add note</button>
+  <div id="feedbackStatus" role="status"></div>
+  <ul id="feedbackList"></ul>
+  <div id="feedbackShare" hidden><button id="feedbackCopy">Copy for the author</button><button id="feedbackDownload">Download</button></div>
+</dialog>
 <div id="message" role="alert" hidden></div>
 <script type="module" src="./app.js"></script><button id="proposalOpen" hidden aria-haspopup="dialog"></button>
 <dialog id="proposalDialog" aria-labelledby="proposalTitle">

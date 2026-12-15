@@ -8,6 +8,7 @@ import {check,replay} from './check.js'
 import {sources,moduleURL} from './project.js'
 import {decode,encode} from './storage.js'
 import {expand} from './tasks.js'
+import {listNotes} from './inbox.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
@@ -36,7 +37,8 @@ export function createSession(project:string){
       if(msg.from!==undefined&&(typeof msg.from!=='string'||!msg.from))throw Error('Invalid from')
       const code=sources(project)
       const version=code.version
-      if(msg.op==='feedback')return {ok:true,id,op:msg.op,saved:false,proposal:latest(project,version)}
+      if(msg.op==='feedback')return {ok:true,id,op:msg.op,saved:false,proposal:latest(project,version),
+        notes:listNotes(project,(await import(moduleURL(code.model))).default)}
       const path=join(dir,version+'.json')
       const disk=()=>existsSync(path)?readFileSync(path,'utf8'):''
       const saved=disk(),tests=cases()

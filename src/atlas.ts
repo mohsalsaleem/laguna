@@ -1,5 +1,5 @@
 import {audit,pursue} from './discovery.js'
-import {key,checkpoint,observe,step,start} from './core.js'
+import {key,stateKey,checkpoint,observe,step,start} from './core.js'
 import type {Goal,Prototype,Graph,Route,Review,State,Json} from './core.js'
 import type {View} from './sdk.js'
 import {validate,replay,type Scenario} from './check.js'
@@ -12,8 +12,18 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
   if(cases.length) validate(spec,view,cases)
   let g=source
   const routes:Route[]=[],visited=new Set<string>(),errors:Review['errors']=[],pending=new Set<string>()
-  const group=(state:State)=>spec.explorationKey?spec.explorationKey(structuredClone(state)):state
-  const signature=(state:State,action:string,input?:Json)=>key([group(state),action,input??null])
+  // Same string as key([group,action,input]). The group is derived once per recorded state.
+  const groups=new WeakMap<State,string>()
+  const group=(state:State)=>{
+    if(!spec.explorationKey)return stateKey(state)
+    let k=groups.get(state)
+    if(k===undefined){
+      k=key(spec.explorationKey(structuredClone(state)))
+      groups.set(state,k)
+    }
+    return k
+  }
+  const signature=(state:State,action:string,input?:Json)=>'['+group(state)+','+key(action)+','+key(input??null)+']'
   const root=g.nodes[0].id
   const lookup=(id:string)=>checkpoint(g,id)
   const path=(id:string)=>{
@@ -32,12 +42,13 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
   for(let cursor=0;cursor<queue.length;cursor++){
     const from=queue[cursor]
     const n=observe(spec,g,from)
+    const recorded=lookup(from).state
     const entries=spec.actions(structuredClone(n.state))
     const children=new Set(n.children)
     for(const action of n.actions){
       const values=[action.input,...(entries[action.id].examples??[])]
       for(const input of values){
-        const k=signature(n.state,action.id,input)
+        const k=signature(recorded,action.id,input)
         if(visited.has(k)) continue
         if(attempts>=limit){pending.add(k);continue}
         visited.add(k)

@@ -89,6 +89,16 @@ export function key(value:unknown):string {
     return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+key((value as State)[k])).join(',')+'}'
   return json(value)
 }
+// Checkpoint states are immutable once recorded, so their canonical key is computed once.
+const stateKeys=new WeakMap<object,string>()
+export function stateKey(state:State):string {
+  let hash=stateKeys.get(state)
+  if(hash===undefined){
+    hash=key(state)
+    stateKeys.set(state,hash)
+  }
+  return hash
+}
 
 // Intern frozen JSON subtrees. Returned observations and action arguments are always detached.
 function share(value:Json,previous?:Json):Json{
@@ -131,7 +141,7 @@ function matchChildren(idx:Index,parent:string){
   if(idx.matched.has(parent))return
   for(const id of idx.children.get(parent)??[]){
     const n=idx.byId.get(id)!
-    const hash=key(n.state)
+    const hash=stateKey(n.state)
     idx.states.set(hash,n.state)
     const signature=edge(parent,n.action!,n.input??null,hash)
     if(!idx.edges.has(signature))idx.edges.set(signature,id)
@@ -249,18 +259,24 @@ export function step<S extends State>(spec:Prototype<S>,graph:Graph<S>,command:C
   const result=a.run(copy(src.state),structuredClone(payload),fixtures)
   if(!result||Array.isArray(result)||typeof result!=='object'||Object.getPrototypeOf(result)!==Object.prototype)
     throw Error('Return a complete state object')
-  const clean=JSON.parse(json(result))
+  // Follow the parent's field order, then new fields, exactly as a save and reload would.
+  // In-memory and reloaded checkpoints then serialize to the same bytes.
+  const parsed:State=JSON.parse(json(result)),clean:State={}
+  for(const k of Object.keys(src.state))if(Object.hasOwn(parsed,k))clean[k]=parsed[k]
+  for(const k of Object.keys(parsed))if(!Object.hasOwn(clean,k))clean[k]=parsed[k]
   const idx=index(graph),hash=key(clean)
   matchChildren(idx,from)
-  const prior=!fork&&idx.edges.get(edge(from,action,payload,hash))
+  const signature=edge(from,action,payload,hash)
+  const prior=!fork&&idx.edges.get(signature)
   if(prior)return select(graph,prior)
-  const state=(idx.states.get(hash)??share(clean,src.state)) as S
+  const known=idx.states.get(hash),order=Object.keys(clean)
+  const state=(known&&Object.keys(known).every((k,i)=>k===order[i])?known:share(clean,src.state)) as S
+  stateKeys.set(state,hash)
   const id='s'+(idx.byId.size+1)
   const n={id,parent:from,action,label:a.label,input:payload,state}
   actions(spec,state)
   insert(idx,n)
   idx.states.set(hash,state)
-  const signature=edge(from,action,payload,hash)
   if(!idx.edges.has(signature))idx.edges.set(signature,id)
   return snapshot(graph,idx,id)
 }
@@ -279,8 +295,9 @@ export function explore<S extends State>(spec:Prototype<S>,g:Graph<S>,limit=30) 
   let attempts=0
   while(queue.length && attempts<limit) {
     const from=queue.shift()!, n=observe(spec,g,from)
-    if(seen.has(key(n.state))) continue
-    seen.add(key(n.state))
+    const hash=stateKey(checkpoint(g,from).state)
+    if(seen.has(hash)) continue
+    seen.add(hash)
     for(const a of n.actions) {
       if(attempts>=limit) break
       attempts++

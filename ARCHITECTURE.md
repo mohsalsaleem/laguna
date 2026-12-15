@@ -65,8 +65,20 @@ node cli.js map --project trace
 ## Distribution
 
 npm packages the runtime and built-in templates. npx launches the laguna executable.
-[The registry](src/registry.ts) distributes editable project files independently of the
-runtime. The agent skill explains how to author, test and deliver those files. There is
+[Templates](src/templates.ts) are copied into a new project as editable files.
+
+## View checks and reviewer feedback
+
+[rendered.ts](src/rendered.ts) starts a headless Chromium-family browser over the DevTools
+protocol and loads a page that inlines the model, view and [drive.ts](src/drive.ts). The
+driver mounts each scenario checkpoint, clicks candidate controls and compares the command
+each one sends with the scenario step. It changes one form field at a time to find the field
+behind a differing input value. No automation package is required.
+
+[feedback.ts](src/feedback.ts) is the notes panel in the workspace and in exports. A note
+stores the actions from the start to its screen, because checkpoint IDs differ between
+graphs. [inbox.ts](src/inbox.ts) saves imported notes in .laguna/feedback.json and replays
+each path against the current model when listing them. The agent skill explains how to author, test and deliver those files. There is
 no AI provider or model call inside the state engine.
 
 ## Runtime performance in 0.2
@@ -143,9 +155,18 @@ alone can reuse the same array. A reset, rewrite or mismatch triggers a full tra
 The client checks the expected count before committing updates. Existing JSON clients
 can keep using the original endpoint without the streaming Accept header.
 
-The server still reads, reconstructs and hashes the saved graph. Incremental transfer
-reduces network and client work. It does not make disk updates constant time.
-Disk formats remain unchanged.
+A running dev server keeps the decoded graph, its encoded text and recent prefix digests
+while the saved file keeps the same inode, size and timestamps. A click in the browser
+then encodes and hashes only the new checkpoints, although the whole file is still
+rewritten. A write by another process, such as the CLI or an agent session, is detected
+by the file stamp and causes one full read, decode and hash. One-shot CLI commands and
+the first request after such a write are unchanged. Disk formats remain unchanged.
+
+New checkpoints keep their parent's field order followed by any new fields, the order a
+save and reload produces, so in-memory and reloaded checkpoints hash to the same token.
+Canonical state keys are computed once per recorded state. Project sources are reread,
+and TypeScript projects recompiled, only when a contributing file's stamp changes. A new
+file that would shadow an existing import is picked up after any tracked file changes.
 
 Each batch of up to 256 checkpoints stores equal serialized states once. State getters
 parse and freeze these values on demand. Observation and action inputs remain detached.

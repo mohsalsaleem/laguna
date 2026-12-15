@@ -185,3 +185,18 @@ aside{z-index:2}
 
 #pickHint{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#293044;color:white;z-index:8;box-shadow:0 3px 16px #19244840}
 .picking .surface:not([inert]):hover{outline:3px solid #6d51da}
+#feedback{position:relative}
+#feedback[data-count]:not([data-count=""])::after{content:attr(data-count);position:absolute;top:-5px;right:-5px;min-width:17px;padding:2px 4px;border-radius:9px;background:#365ef5;color:#fff;font-size:10px;line-height:13px}
+#feedbackPanel{position:fixed;inset:auto 18px 72px auto;margin:0;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 160px);overflow:auto;z-index:3;padding:18px;box-shadow:0 8px 30px #20284330;border:1px solid var(--line);line-height:1.4}
+#feedbackPanel h2{font-size:17px;margin:0 0 4px}
+#feedbackPanel small{display:block;color:#5d6580;margin-bottom:10px}
+#feedbackPanel textarea{display:block;width:100%;resize:vertical;border:1px solid #b1b7cf;border-radius:8px;padding:8px;font:inherit;margin-bottom:8px}
+#feedbackPanel button{float:none;font-size:13px;padding:8px 12px}
+#feedbackPanel #feedbackClose{float:right;font-size:21px;padding:2px 9px}
+#feedbackPanel .primary{background:#365ef5;color:#fff}
+#feedbackStatus{font-size:12px;color:#5d6580;margin:8px 0;min-height:16px}
+#feedbackList{list-style:none;margin:0;padding:0}
+#feedbackList li{position:relative;border-top:1px solid var(--line);padding:9px 26px 9px 0;font-size:13px}
+#feedbackList p{margin:3px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#feedbackList li button{position:absolute;top:6px;right:0;padding:1px 7px;font-size:16px}
+#feedbackShare{display:flex;gap:8px;border-top:1px solid var(--line);padding-top:12px}

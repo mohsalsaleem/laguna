@@ -195,7 +195,25 @@ proposal is pending per model version. Use a fresh inspection after changes to
 the saved graph, scenarios or view. Stale proposals cannot be approved.
 Feedback stays in the local project until the proposal is replaced. The reviewer
 can explore sandboxed copies while the agent works. Hosted and offline exports
-do not expose review controls.
+do not expose proposal approval.
+
+### Collect feedback from an exported review
+
+Every export has a Feedback button. A reviewer adds notes while playing the prototype. Each
+note records the screen and the actions that lead to it. The reviewer then chooses Copy for
+the author or Download and sends the result back.
+
+```sh
+node cli.js feedback laguna-feedback.json --project dinner
+pbpaste | node cli.js feedback - --project dinner
+node cli.js feedback --project dinner
+node cli.js feedback clear --project dinner
+```
+
+The first two commands import notes and skip ones already saved. Each listed note is replayed
+against the current model and shows the screen and state it applies to today, or `stale`
+when its path no longer exists. An agent reads the same list as `notes` in the `feedback`
+operation. Notes added in the local dev workspace are saved to the project directly.
 
 ## Author branches with a coding agent
 
@@ -227,7 +245,7 @@ The process exits with status 1 at EOF if any request failed.
 | `preview` | Evaluate `steps` in memory and return provisional IDs. |
 | `propose` | Stage a plan with a title and steps, or submit a JavaScript source draft for review. |
 | `draft` | Create or reopen editable JavaScript source copies. |
-| `feedback` | Read the latest decision, proposal ID and reviewer note for this model. |
+| `feedback` | Read the latest decision, proposal ID and reviewer note for this model, and reviewer notes imported from exports. |
 | `apply` | Save the entire successful plan once and update connected dev canvases. |
 | `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
 | `check` | Run the project's named scenarios without saving a graph. |
@@ -317,7 +335,7 @@ No registry login, global install or package download is required with the local
 
 ```sh
 npx --offline --yes ./laguna-prototype-0.3.1.tgz list
-npx --offline --yes ./laguna-prototype-0.3.1.tgz add pico dinner
+npx --offline --yes ./laguna-prototype-0.3.1.tgz init dinner --template pico
 npx --offline --yes ./laguna-prototype-0.3.1.tgz export dinner.html --project dinner
 ```
 
@@ -330,28 +348,7 @@ Run `skill codex` or `skill claude` from a destination project to copy a self-co
 skill into .agents/skills/laguna or .claude/skills/laguna. Existing directories are preserved.
 For other agents, point to SKILL.md in the checkout.
 
-### Registry
-
-Laguna follows shadcn's source distribution pattern. Templates become ordinary files that
-you own and edit. The built-in catalog works offline. The following commands build JSON
-for static hosting and copy a template from an item file.
-
-```sh
-node cli.js registry build ./r
-node cli.js add ./r/pico.json ./lunch
-node cli.js registry build ./my-registry --project ./lunch --name lunch
-```
-
-The output includes a registry.json index and self-contained registry:block items with
-registry:file entries. Laguna reads only its own three-file subset of this format
-(model.js, view.js, scenarios.json). Arbitrary shadcn components, npm dependencies,
-hooks and custom target paths are unsupported. It generates its own package.json and
-agent guidance. The build command writes files locally. Hosting is a separate step.
-
-`add` accepts a built-in name, local item JSON, or direct HTTPS item URL without redirects.
-Review copied JavaScript before running it. Installation copies text. Model execution and
-checks run trusted code under your account. Make sure an item contains no sensitive data
-before sharing it.
+Model execution and checks run trusted code under your account.
 
 ## Use the Laguna skill
 
@@ -385,8 +382,13 @@ node cli.js export library-demo.html --project examples/library
 ```
 
 The check command replays scenarios.json from a clean initial state for each case. It checks
-the seed, expected state fields and view exports without changing the saved graph. It does
-not click rendered controls. Use a browser for that last check.
+the seed, expected state fields and view exports without changing the saved graph. It then
+opens the view in headless Chrome, Chromium or Edge and clicks the rendered controls for every
+scenario step, filling form fields where a step needs a different input. A step fails when no
+control sends its action or the view sends a different input, and the command exits with
+status 1. Set CHROME_BIN to choose a browser. Without one the report says the view was
+skipped. Use `check --model` to skip the browser. The agent session's `check` operation
+replays the model only.
 
 ## Try it
 

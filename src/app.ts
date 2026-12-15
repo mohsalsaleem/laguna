@@ -4,6 +4,7 @@ import * as initialView from './view.js'
 import {receive,unpack,type Header,type Batch} from './storage.js'
 import {contextFor,resolveViewport,extendIndex,prepareGraph,step,observe,checkpoint,type Graph,type Command,type Route} from './core.js'
 import {mount,h,unmount,type Snapshot,type View} from './sdk.js'
+import {connectFeedback} from './feedback.js'
 let view:View=initialView
 const device=resolveViewport(spec.viewport)
 const desktop=device.width>=768
@@ -25,6 +26,7 @@ for(const [id,d] of Object.entries({
   map:'M3 9h6v6H3z M15 3h6v6h-6z M15 15h6v6h-6z M9 12h3V6h3 M12 12v6h3',
   play:'M6 4L20 12 6 20Z',inspect:'M3 4h18v16H3z M14 4v16',
   export:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+  feedback:'M4 5h16v11H9l-5 4z',
   fit:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5'
 }))$(id).prepend(icon(d))
 $('name').textContent=spec.name
@@ -664,6 +666,8 @@ $('export').onclick=()=>{
   h('a',{href:url,download:'laguna-map.json'}).click()
   setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
+connectFeedback({name:spec.name,version,hosted,report:error,
+  current:()=>({graph,id:graph.active,title:graph.active+' · '+observe(spec,graph).title})})
 let drag:number[]|null=null
 stage.onpointerdown=e=>{
   if(play||(e.target as Element).closest('.card'))return

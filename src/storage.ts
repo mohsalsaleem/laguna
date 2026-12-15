@@ -2,18 +2,37 @@ import type {Graph,Checkpoint,State} from './core.js'
 
 // Disk format v2. A checkpoint keeps only top-level fields changed from its parent.
 // Full v1 graphs are accepted so a project can upgrade without resetting its history.
+// Checkpoints are append-only and immutable. A graph that still starts and ends its
+// previous prefix on the same objects reuses that prefix's text and encodes only additions.
+let encoded:{first:Checkpoint;last:Checkpoint;count:number;states:Map<string,State>;text:string}|undefined
 export function encode(graph:Graph){
-  const states=new Map<string,State>()
-  const nodes=graph.nodes.map(({state,...meta})=>{
-    const before=meta.parent?states.get(meta.parent):undefined
-    states.set(meta.id,state)
-    if(!before)return {...meta,state}
-    const patch=Object.fromEntries(Object.entries(state).filter(([k,v])=>
-      v!==before[k]&&JSON.stringify(v)!==JSON.stringify(before[k])))
-    const removed=Object.keys(before).filter(k=>!Object.hasOwn(state,k))
-    return {...meta,patch,...(removed.length?{removed}:{})}
-  })
-  return JSON.stringify({...graph,nodes,format:2})
+  const all=graph.nodes
+  let c=encoded
+  if(!c||!c.count||c.count>all.length||all[0]!==c.first||all[c.count-1]!==c.last)
+    c={first:all[0],last:all[0],count:0,states:new Map(),text:''}
+  let text=c.text
+  for(let i=c.count;i<all.length;i++){
+    const {state,...meta}=all[i]
+    const before=meta.parent?c.states.get(meta.parent):undefined
+    c.states.set(meta.id,state)
+    let row:object={...meta,state}
+    if(before){
+      const patch=Object.fromEntries(Object.entries(state).filter(([k,v])=>
+        v!==before[k]&&JSON.stringify(v)!==JSON.stringify(before[k])))
+      const removed=Object.keys(before).filter(k=>!Object.hasOwn(state,k))
+      row={...meta,patch,...(removed.length?{removed}:{})}
+    }
+    text+=(i?',':'')+JSON.stringify(row)
+  }
+  if(all.length)encoded={first:all[0],last:all[all.length-1],count:all.length,states:c.states,text}
+  // Same bytes as JSON.stringify({...graph,nodes,format:2}).
+  const fields:Record<string,unknown>={...graph,format:2}
+  const parts:string[]=[]
+  for(const k of Object.keys(fields)){
+    const value=k==='nodes'?'['+text+']':JSON.stringify(fields[k])
+    if(value!==undefined)parts.push(JSON.stringify(k)+':'+value)
+  }
+  return '{'+parts.join(',')+'}'
 }
 export function decode(raw:string):Graph{
   const {format,nodes,...graph}=JSON.parse(raw)
