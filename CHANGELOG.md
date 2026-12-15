@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - The workspace has one visual vocabulary. It uses the system interface font in place of Arial, one blue for selection and primary actions, amber for design review, and the same borders, radii, focus rings and hover states on every button, field and menu.
 - Text fields, the journey filter and the JSON inputs in Inspect share one style, with a visible focus ring.

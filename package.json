@@ -1,6 +1,6 @@
 {
   "name": "@mohsalsaleem/laguna",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A prototype runtime with first-class agent support: a state model, every path run, every state kept, checked journeys and one HTML file to share",
   "keywords": [
     "prototype",
