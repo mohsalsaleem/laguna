@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- The Map can be dragged from any part of a card that is not a control. Dragging no longer
+  selects text or starts the browser's own drag of selected text.
+- The package homepage is https://laguna.mohsal.dev.
+
 ## 0.5.0
 
 - `inspect --all` lists each checkpoint's ID, parent, action, input and title. Add `--raw`
