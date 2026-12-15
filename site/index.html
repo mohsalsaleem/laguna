@@ -126,21 +126,16 @@ code,pre,kbd{font-family:var(--mono)}
 .try{padding-block:clamp(72px,11vw,150px);background:#fff}
 .try h2,.views h2{font-size:clamp(2.1rem,4.6vw,4rem);max-width:12em}
 .try .sub,.views .sub{margin-top:18px;max-width:40em;color:var(--body);font-size:1.08rem}
-.bench{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:clamp(32px,5vw,60px);align-items:start}
-.picks{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.picks button{width:100%;text-align:left;border:0;background:none;border-radius:16px;padding:14px 16px;transition:background .2s}
-.picks button:hover{background:var(--mist)}
-.picks [aria-selected=true]{background:var(--blue);color:#fff}
-.picks [aria-selected=true]:hover{background:var(--blue)}
-.picks b{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:17px}
-.picks b i{font-style:normal;font-weight:500;font-size:13.5px;opacity:.75;white-space:nowrap}
-.picks span{display:block;font-size:14.5px;line-height:1.45;margin-top:3px;color:var(--body)}
-.picks [aria-selected=true] span{color:oklch(0.94 0.03 267)}
-.frame{border-radius:22px;overflow:hidden;background:var(--night);box-shadow:0 50px 90px -50px oklch(0.3 0.15 267/.6)}
-.frame .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;color:oklch(0.8 0.04 267);font-size:13.5px}
-.frame .bar a{color:#fff;font-weight:600;text-underline-offset:3px}
-.frame iframe{display:block;width:100%;height:min(74vh,680px);border:0;background:#f6f7fb}
-.hint{margin-top:14px;font-size:14.5px;color:var(--body)}
+.demos{list-style:none;margin:clamp(32px,5vw,60px) 0 0;padding:0;border-top:1px solid var(--rule)}
+.demos a{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) auto;gap:8px clamp(16px,3vw,44px);align-items:center;padding:clamp(18px,2.4vw,30px) clamp(10px,1.6vw,22px);border-bottom:1px solid var(--rule);text-decoration:none;border-radius:4px;transition:background .2s,color .2s,padding .35s var(--ease)}
+.demos b{font-size:clamp(1.35rem,2.5vw,2.1rem);font-stretch:110%;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.demos span{color:var(--body);font-size:1.02rem;line-height:1.45}
+.demos i{font-style:normal;font-weight:700;font-size:15px;white-space:nowrap;color:var(--blue);display:flex;align-items:center;gap:12px}
+.demos i::after{content:"→";font-size:22px;transition:transform .35s var(--ease)}
+.demos a:hover,.demos a:focus-visible{background:var(--blue);color:#fff;padding-inline:clamp(16px,2.4vw,34px)}
+.demos a:hover span,.demos a:focus-visible span{color:oklch(0.94 0.03 267)}
+.demos a:hover i,.demos a:focus-visible i{color:var(--sun)}
+.demos a:hover i::after{transform:translateX(6px)}
 
 /* ---------- three views ---------- */
 .views{padding-block:clamp(72px,11vw,150px) clamp(40px,6vw,80px)}
@@ -179,14 +174,13 @@ footer a{color:#fff;text-underline-offset:3px}
 @media (max-width:980px){
   .stage{grid-template-columns:1fr}
   .graph{margin-right:0}
-  .drive,.bench,.view{grid-template-columns:1fr}
+  .drive,.view{grid-template-columns:1fr}
   .view.flip>div:first-child{order:0}
   .term{position:static}
-  .picks{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 }
 @media (max-width:640px){
+  .demos a{grid-template-columns:1fr auto}.demos span{grid-column:1/-1;grid-row:2}
   .top nav a.opt{display:none}
-  .frame iframe{height:560px}
   .term pre{min-height:0;font-size:12.5px;padding:16px}
   .card{position:static;width:auto;margin-top:12px;transform:none;opacity:1}
 }
@@ -259,23 +253,14 @@ footer a{color:#fff;text-underline-offset:3px}
 <section class="try" id="try">
   <div class="wrap">
     <h2>Step back to any decision. Choose differently.</h2>
-    <p class="sub">Each of these is one HTML file, the same file a reviewer receives. Nothing is installed and nothing leaves your browser. Pick a journey, open the Map, go back to a checkpoint and take the other branch: everything the user had done up to that point is still there.</p>
-    <div class="bench">
-      <ul class="picks" role="tablist" aria-label="Live prototypes">
-        <li role="presentation"><button role="tab" aria-selected="true" data-src="try/pico.html"><b>Pico food delivery <i>36 journeys</i></b><span>A closed kitchen, a sold-out item, an invalid promo and a declined card.</span></button></li>
-        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/relay.html"><b>Relay service desk <i>144 journeys</i></b><span>A support queue where requests are denied or time out, and retrying keeps your place.</span></button></li>
-        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/library.html"><b>Fieldnotes Library <i>5 journeys</i></b><span>Reserve a book that turns out to be checked out, then try another date.</span></button></li>
-        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/alpine.html"><b>Alpine stays <i>5 journeys</i></b><span>Book a cabin, find the dates gone and change the stay without starting over.</span></button></li>
-        <li role="presentation"><button role="tab" aria-selected="false" data-src="try/coffee.html"><b>Coffee pickup <i>3 journeys</i></b><span>The 38-line starter. The smallest thing the runtime can run.</span></button></li>
-      </ul>
-      <div>
-        <div class="frame">
-          <div class="bar"><span id="fname">Pico food delivery</span><a id="fopen" href="try/pico.html">Open full screen</a></div>
-          <iframe id="live" title="Live Laguna prototype: Pico food delivery" src="try/pico.html" loading="lazy"></iframe>
-        </div>
-        <p class="hint">On a small screen, “Open full screen” is the better way in.</p>
-      </div>
-    </div>
+    <p class="sub">Five real prototypes, each a single HTML file, the same file a reviewer receives. Open one, pick a journey, go back to a checkpoint and take the other branch: everything the user had done up to that point is still there. The Laguna logo brings you back here.</p>
+    <ul class="demos">
+      <li><a href="try/pico.html"><b>Pico food delivery</b><span>A closed kitchen, a sold-out item, an invalid promo and a declined card.</span><i>36 journeys</i></a></li>
+      <li><a href="try/relay.html"><b>Relay service desk</b><span>A support queue where requests are denied or time out, and retrying keeps your place.</span><i>144 journeys</i></a></li>
+      <li><a href="try/library.html"><b>Fieldnotes Library</b><span>Reserve a book that turns out to be checked out, then try another date.</span><i>5 journeys</i></a></li>
+      <li><a href="try/alpine.html"><b>Alpine stays</b><span>Book a cabin, find the dates gone and change the stay without starting over.</span><i>5 journeys</i></a></li>
+      <li><a href="try/coffee.html"><b>Coffee pickup</b><span>The 38-line starter. The smallest thing the runtime can run.</span><i>3 journeys</i></a></li>
+    </ul>
   </div>
 </section>
 
@@ -538,17 +523,6 @@ propose:`<span class="p">$</span> laguna dev
   tabs.forEach((b,i)=>{b.addEventListener('click',()=>pick(b))
     b.addEventListener('keydown',e=>{const d=e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0;if(d){e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();pick(n)}})})
   out.innerHTML=T.inspect
-}
-
-// ----- live prototypes
-{
-  const tabs=[...document.querySelectorAll('.picks button')],live=$('live')
-  for(const b of tabs)b.addEventListener('click',()=>{
-    for(const t of tabs)t.setAttribute('aria-selected',t===b)
-    const name=b.querySelector('b').firstChild.textContent.trim()
-    live.src=b.dataset.src;live.title='Live Laguna prototype: '+name
-    $('fname').textContent=name;$('fopen').href=b.dataset.src
-  })
 }
 </script>
 </body>

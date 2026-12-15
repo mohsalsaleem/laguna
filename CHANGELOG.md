@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Laguna logo in the workspace links to the Laguna website. It opens in a new tab, so the prototype you are looking at stays open.
+- The website lists the five live prototypes as links in place of an embedded preview.
+
 ## 0.8.0
 
 - The workspace has one visual vocabulary. It uses the system interface font in place of Arial, one blue for selection and primary actions, amber for design review, and the same borders, radii, focus rings and hover states on every button, field and menu.
