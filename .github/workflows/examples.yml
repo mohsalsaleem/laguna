@@ -1,0 +1,44 @@
+name: Refresh website examples
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'cli.js'
+      - 'package.json'
+      - 'scripts/build.mjs'
+      - 'scripts/export-examples.mjs'
+      - 'examples/**'
+      - 'sample/**'
+      - 'starter/**'
+      - '.github/workflows/examples.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: website-examples
+
+jobs:
+  export:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run export:examples
+        env:
+          LAGUNA_CHROME_ARGS: --no-sandbox
+      - name: Publish changed exports
+        run: |
+          git add -- site/try/{alpine,coffee,library,pico,relay}.html
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Refresh Laguna website examples"
+          git push origin HEAD:main
