@@ -63,6 +63,7 @@ Do not publish anything externally unless asked.
 
 | Open | When |
 | --- | --- |
+| [guide/simulation.md](guide/simulation.md) | Actors, permissions, events and time |
 | [guide/kit.md](guide/kit.md) | Writing a view: `ui` helpers, themes, service fixtures |
 | [guide/explore.md](guide/explore.md) | Properties, findings, goals, large models, seeding the map |
 | [guide/agent.md](guide/agent.md) | Scripted branches through `laguna agent`: inspect, preview, apply, capture |

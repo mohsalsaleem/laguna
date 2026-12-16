@@ -82,7 +82,15 @@ export async function runJourney(page,journey,bindings={}){
   for(const [index,step] of journey.steps.entries()){
     const label=`${journey.name}, step ${index+1} (${step.label??step.action})`
     const perform=bindings.actions?.[step.action]
-    try{await (perform?perform(page,step.input,step):marked(page,step))}
+    try{
+      if(perform)await perform(page,step.input,step)
+      else if(step.simulation){
+        await page.evaluate(({action,input})=>{
+          if(!globalThis.laguna?.simulate)throw Error('Provide a product action binding for '+action)
+          globalThis.laguna.simulate(action,input)
+        },step)
+      }else await marked(page,step)
+    }
     catch(error){throw Error(`${label}: ${error.message}`,{cause:error})}
     await verify(page,step,bindings,label,seen,index===journey.steps.length-1?journey.expect:undefined)
   }

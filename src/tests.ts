@@ -1,11 +1,11 @@
 // Turns a prototype's journeys into tests that run against a real page.
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {start,observe,checkpoint} from './core.js'
+import {start,observe,checkpoint,isControl} from './core.js'
 import type {Graph,Json,Prototype,State} from './core.js'
 import {replay,type Scenario,type Assertions} from './check.js'
 
-interface Step extends Assertions {action:string;label:string;input:Json;title:string;state:State}
+interface Step extends Assertions {simulation?:boolean;action:string;label:string;input:Json;title:string;state:State}
 interface Journey {name:string;kind:'checked'|'additional';steps:Step[];expect?:State}
 
 // Each step records what the model says is true afterwards. A test compares the page with that.
@@ -16,15 +16,16 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
   for(const scenario of scenarios){
     // Use the exact checkpoints whose assertions passed. Re-running the model
     // to generate expectations could silently diverge from the validated trace.
-    const graph=replay(spec,origin,scenario)
+    const ends:string[]=[]
+    const graph=replay(spec,origin,scenario,undefined,ends)
+    const assertions=new Map(ends.map((id,i)=>{
+      const {action,actor,event,advance,input,...checks}=scenario.steps[i]
+      return [id,checks]
+    }))
     const steps:Step[]=[]
-    let id=graph.active
-    for(let i=scenario.steps.length-1;i>=0;i--){
-      const n=checkpoint(graph,id)
-      const {action,input,...assertions}=scenario.steps[i]
-      steps.unshift({...assertions,action:action!,label:n.label??action!,input:input??null,
+    for(let n=checkpoint(graph);n.parent;n=checkpoint(graph,n.parent)){
+      steps.unshift({...assertions.get(n.id),action:n.action!,label:n.label??n.action!,input:n.input??null,
         title:spec.title(structuredClone(n.state)),state:n.state})
-      id=n.parent!
     }
     journeys.push({name:scenario.name,kind:'checked',steps,expect:scenario.expect})
   }
@@ -39,6 +40,8 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
       return {action:node.action!,label:before.actions.find(a=>a.id===node.action)?.label??node.action!,input:node.input??null,title:now.title,state:now.state}
     })})
   }
+  if(spec.actors||spec.events||spec.clock)for(const journey of journeys)
+    for(const step of journey.steps)if(isControl(step.action))step.simulation=true
   return {laguna:'journeys',name:spec.name,start:{title:first.title,state:first.state},journeys}
 }
 
@@ -65,6 +68,7 @@ function show(){
   })
 }
 const laguna=globalThis.laguna={error:null,actions:()=>observe(spec,graph).actions.map(a=>a.id),state:()=>observe(spec,graph).state,title:()=>observe(spec,graph).title,
+  simulate(action,input){graph=step(spec,graph,{action,input});show()},
   reset(){graph=start(spec,false);show()}}
 laguna.reset()`
   const wide=spec.viewport==='desktop'

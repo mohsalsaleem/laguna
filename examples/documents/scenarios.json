@@ -1,0 +1,26 @@
+[
+  {"name":"Share and edit","steps":[
+    {"actor":"Alice","action":"invite"},
+    {"actor":"Bob","action":"accept","expectUnavailable":["revoke"]},
+    {"action":"edit"},{"action":"save"}
+  ],"expect":{"revision":2,"access":"shared"}},
+  {"name":"Revoke while editing","steps":[
+    {"action":"invite"},{"actor":"Bob","action":"accept"},{"action":"edit"},
+    {"actor":"Alice","action":"revoke"},
+    {"actor":"Bob","expectUnavailable":["edit","save","accept"],"expectScreen":"No access"}
+  ],"expect":{"draft":null,"access":"revoked"}},
+  {"name":"Transfer control","steps":[
+    {"action":"invite"},{"actor":"Bob","action":"accept"},
+    {"actor":"Alice","action":"transfer","expectAvailable":["edit"],"expectUnavailable":["revoke"]},
+    {"actor":"Bob","action":"revoke"}
+  ],"expect":{"owner":"Bob","access":"revoked"}},
+  {"name":"Resolve remote edit","steps":[
+    {"action":"invite"},{"actor":"Bob","action":"accept"},{"action":"edit"},
+    {"event":"remoteEdit","expect":{"draft":"conflict"},"expectUnavailable":["save"]},
+    {"action":"merge"}
+  ],"expect":{"revision":2,"draft":null}},
+  {"name":"Invitation times out","steps":[
+    {"action":"invite"},{"actor":"Bob"},{"advance":"23h","expectAvailable":["accept"]},
+    {"advance":"1h","expectUnavailable":["accept"]}
+  ],"expect":{"access":"expired","now":86400000}}
+]

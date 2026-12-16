@@ -1,3 +1,4 @@
+import {actions as choicesFor} from './core.js'
 // Checks declared properties over default inputs, examples and recorded scenario edges.
 // The search is breadth first, so each counterexample is shortest within the explored graph.
 import {transition,json,key,type Json,type Prototype,type State} from './core.js'
@@ -49,14 +50,18 @@ export function verify<S extends State>(spec:Prototype<S>,limit=5000,examples:Ex
     }
     if(at>=limit){complete=false;continue}
     node.expanded=true
-    for(const [action,a] of Object.entries(spec.actions(structuredClone(node.state)))){
+    for(const [action,a] of Object.entries(choicesFor(spec,node.state))){
       for(const input of [a.input??null,...(a.examples??[])]){
         const signature=key([action,input])
         if(tried.has(signature))continue
         tried.add(signature)
         let state:S
         // A model may refuse a sample input.
-        try{state=transition(spec,node.state,action,input)}catch{continue}
+        try{state=transition(spec,node.state,action,input)}catch(error){
+          // Invalid scheduled transitions cannot be treated as refused user inputs.
+          if(spec.clock&&action==='@advance'||spec.actors&&action==='@actor')throw error
+          continue
+        }
         connect(action,input,state)
       }
     }

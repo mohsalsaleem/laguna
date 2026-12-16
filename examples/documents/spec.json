@@ -1,0 +1,12 @@
+{
+  "actors":["Alice","Bob"],
+  "entities":["document","invitation"],
+  "requirements":[
+    {"id":"DOC-1","description":"An invited editor can save a revision.","scenarios":["Share and edit"]},
+    {"id":"DOC-2","description":"Revocation removes edit access and pending drafts.","scenarios":["Revoke while editing"],"properties":["Revocation clears drafts","Private documents exclude editors"]},
+    {"id":"DOC-3","description":"Only the current owner controls sharing.","scenarios":["Transfer control"],"properties":["Only owners can revoke"]},
+    {"id":"DOC-4","description":"Concurrent edits require conflict resolution.","scenarios":["Resolve remote edit"],"properties":["A conflict can be resolved"]},
+    {"id":"DOC-5","description":"An unused invitation expires after one day.","scenarios":["Invitation times out"],"properties":["Expired links cannot be accepted"]}
+  ],
+  "decisions":[{"id":"D1","question":"Can the previous owner still edit?","answer":"Yes, until the new owner revokes access."}]
+}

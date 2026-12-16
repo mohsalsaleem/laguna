@@ -1,5 +1,5 @@
 // Runs in a browser. Walks each scenario by clicking controls in the rendered view.
-import {start,step,observe,key} from './core.js'
+import {start,step,observe,key,isControl} from './core.js'
 import {mount} from './sdk.js'
 import type {Command,Json,Prototype} from './core.js'
 import type {View} from './sdk.js'
@@ -87,6 +87,16 @@ export async function drive(spec:Prototype,view:View,scenarios:Scenario[]){
         return fail('The view sends '+show(got)+' where the scenario expects '+show(expected))
       }
       try{
+        if(want.actor!==undefined&&want.action&&observe(spec,graph,from).state.actor!==want.actor){
+          graph=step(spec,graph,{from,actor:want.actor})
+          from=graph.active
+        }
+        if(!want.action||(spec.actors||spec.events||spec.clock)&&isControl(want.action)){
+          graph=step(spec,graph,{...want,from})
+          from=graph.active
+          show_(from)
+          continue
+        }
         show_(from)
         root=host.shadowRoot??host
         // Try at once, then after one task, then once the DOM is quiet.
