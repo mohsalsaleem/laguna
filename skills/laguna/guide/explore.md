@@ -21,6 +21,14 @@ violation. `complete:false` means the limit was reached. Unproven rules are inco
 `laguna atlas --dry` reports without saving. Exploration tries each action's `input` and
 `examples`; it does not enumerate free text. Add examples for inputs that change the outcome.
 
+## Synthesized inputs
+
+`laguna synth` finds inputs the examples miss. It runs the model under block coverage and keeps
+an input when it runs a new branch or reaches a new screen. Read `screens` (reached only this
+way), `discoveries` (with `steps` to replay) and `rejections` (inputs the model throws on; the
+view must prevent them). `check --synth` and `atlas --synth` then explore them too. Add a
+discovery that matters to the action's `examples` or a scenario so it is kept on purpose.
+
 ## Goals
 
 Ask whether an outcome is reachable and record the path:

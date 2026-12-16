@@ -2,10 +2,11 @@ import {Worker} from 'node:worker_threads'
 import type {Goal,Graph,Review} from './core.js'
 import type {Sources} from './project.js'
 import type {Scenario} from './check.js'
-export function expand({model,view}:Sources,cases:Scenario[],graph:Graph,limit?:number,goal?:Goal){
+import type {Recipe} from './synth.js'
+export function expand({model,view}:Sources,cases:Scenario[],graph:Graph,limit?:number,goal?:Goal,found?:Recipe[]){
   return new Promise<Graph & {review:Review}>((resolve,reject)=>{
     const worker=new Worker(new URL('./worker.js',import.meta.url),{
-      workerData:{model,view,cases,graph,limit,goal},resourceLimits:{maxOldGenerationSizeMb:256}
+      workerData:{model,view,cases,graph,limit,goal,found},resourceLimits:{maxOldGenerationSizeMb:256}
     })
     const timer=setTimeout(()=>{reject(Error('Exploration exceeded 60 seconds'));worker.terminate()},60000)
     worker.once('message',({result,error})=>{
