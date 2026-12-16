@@ -12,7 +12,7 @@ const desktop=device.width>=768
 document.body.style.setProperty('--device-width',device.width+'px')
 document.body.style.setProperty('--device-height',device.height+'px')
 document.body.classList.toggle('desktop',desktop)
-interface Session {hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[];proposalIds?:string[];sourceDraft?:boolean}
+interface Session {scenarios?:import("./check.js").Scenario[];hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[];proposalIds?:string[];sourceDraft?:boolean}
 declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
 const profile=window.lagunaProfile=new Profile()
 const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
@@ -890,3 +890,18 @@ stage.onwheel=e=>{
 window.onresize=()=>{if(!reviewing)fit()}
 window.onkeydown=e=>{if(!reviewing&&e.key==='f'&&e.target===document.body)fit(true)}
 draw()
+
+if(window.lagunaSnapshot?.scenarios){
+  try{
+    type WebMCPHost={modelContext?:import('./webmcp.js').ModelContext}
+    const modelContext=(document as WebMCPHost).modelContext??(navigator as WebMCPHost).modelContext
+    if(modelContext?.registerTool){
+      const {connectWebMCP}=await import('./webmcp.js')
+      connectWebMCP(modelContext,spec,window.lagunaSnapshot.scenarios,()=>graph,(next,journey)=>{
+        graph=next
+        if(journey!==undefined)selected=journey
+        draw(true)
+      })
+    }
+  }catch(e){console.warn('WebMCP unavailable',e)}
+}

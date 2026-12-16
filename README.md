@@ -89,7 +89,7 @@ Laguna keeps the state and shows all the paths.
 | **`atlas`** | Explores beyond the scenarios and raises design questions: dead ends, loops, failures with no way to recover. |
 | **Live review** | An agent proposes a change; you compare it with the saved version and approve or send it back. |
 | **Feedback** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
-| **One file** | `export` writes a single HTML file that runs offline. |
+| **One file** | `export` writes a single offline HTML file with the full scenarios and [WebMCP tools](docs/reference.md#webmcp-in-shared-html). |
 | **Product tests** | `export DIR --tests` turns the journeys into Playwright tests, so the real product can be checked against the prototype. |
 
 ## Words used here

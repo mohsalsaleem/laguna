@@ -270,6 +270,26 @@ against the current model and shows the screen and state it applies to today, or
 when its path no longer exists. An agent reads the same list as `notes` in the `feedback`
 operation. Notes added in the local dev workspace are saved to the project directly.
 
+### WebMCP in shared HTML
+
+Both `laguna export review.html` and `--raw` embed the full contents of `scenarios.json`
+in `window.lagunaSnapshot.scenarios`. Anyone with the file can read the inputs and expected
+values. Use sample data. The raw option skips exploration, so a saved review can be older
+than the scenarios.
+
+In browsers that expose `document.modelContext` or `navigator.modelContext`, the file
+registers five WebMCP tools automatically. The prototype also works without WebMCP.
+
+| Tool | What it does |
+| --- | --- |
+| `laguna_list` | Lists scenarios, journey checkpoint IDs and design findings. |
+| `laguna_inspect` | Reads the active state and available actions. |
+| `laguna_restore` | Opens a checkpoint by `id`, such as `s1`. |
+| `laguna_act` | Runs an `action` with optional JSON `input` at the active checkpoint. |
+| `laguna_run_scenario` | Replays the scenario at zero-based `index` from the root, checks expected fields and shows the outcome on success. |
+
+Tools and clicks share the same in-memory session. Reload to return to the exported graph.
+
 ## Test the product against the prototype
 
 The scenarios describe what the product should do. `export --tests` turns them into

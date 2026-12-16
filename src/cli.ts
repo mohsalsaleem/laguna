@@ -183,9 +183,10 @@ async function main(){
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
     const g=read()
-    const output=flags.raw?g:await expand(code,cases(),g,g.review?.limit)
+    const scenarios=cases()
+    const output=flags.raw?g:await expand(code,scenarios,g,g.review?.limit)
     if(output.review) print({journeys:output.review.journeys.length,pending:output.review.pending,errors:output.review.errors})
-    const html=standalone(root,project,output,version)
+    const html=standalone(root,project,output,version,{scenarios})
     writeFileSync(arg,flags.sandbox?sandboxDocument(html):html,{flag:'wx'})
     return print('Wrote '+arg)
   }
@@ -385,7 +386,7 @@ async function main(){
         const q=new URL(req.url!,'http://localhost').searchParams
         const {graph,ids,code:draft}=comparison(project,version,q.get('id')??'',q.get('side')??'',q.get('at'))
         res.setHeader('Content-Security-Policy',"sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data: blob:")
-        return send(standalone(root,project,graph,version,ids,draft),'text/html')
+        return send(standalone(root,project,graph,version,{proposalIds:ids,draft}),'text/html')
       }
       if(url==='/graph'){
         let graph:Graph
