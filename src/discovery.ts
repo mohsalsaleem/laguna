@@ -1,3 +1,4 @@
+import {actions as choicesFor} from './core.js'
 import {checkpoint,json,key,stateKey,step} from './core.js'
 import type {Finding,Goal,GoalResult,Graph,Json,Prototype,State} from './core.js'
 
@@ -45,7 +46,7 @@ export function pursue(spec:Prototype,source:Graph,request:Goal){
     const hash=stateKey(n.state)
     if(seen.has(hash))continue
     seen.add(hash)
-    const actions=spec.actions(structuredClone(n.state))
+    const actions=choicesFor(spec,n.state)
     const samples=new Map<string,{action:string;input:Json}>()
     function add(action:string,input:Json=null){
       samples.set(key([action,input]),{action,input})
@@ -80,7 +81,7 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
   // Checkpoints with equal states are one place. Exploration expands only one of them.
   const place=new Map<string,{ids:string[];next:Set<string>;open:boolean;ends:boolean}>()
   const placeOf=new Map<string,string>()
-  const offers=(state:State)=>Object.values(spec.actions(structuredClone(state)))
+  const offers=(state:State)=>Object.values(choicesFor(spec,state))
   for(const n of g.nodes){
     const hash=stateKey(n.state)
     placeOf.set(n.id,hash)

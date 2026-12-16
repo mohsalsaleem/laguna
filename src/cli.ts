@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {actions as choicesFor} from './core.js'
 import {readFileSync,writeFileSync,appendFileSync,readSync,mkdirSync,renameSync,existsSync,openSync,closeSync,unlinkSync,statSync} from 'node:fs'
 import {resolve,join,extname,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -37,7 +38,8 @@ laguna export FILE.html [--raw] [--sandbox]
 laguna export DIR --tests [--all] [--strict]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
 laguna inspect [ID] [--diff ID] [--all [--raw]]
-laguna act ACTION [JSON] [--from ID] [--fork]
+laguna act ACTION [JSON] [--actor ID] [--from ID] [--fork]
+laguna actor ID | event NAME [JSON] | advance DURATION
 laguna restore ID | reset
 Use --project DIR for any project. Reset replaces the saved graph with the initial journey.
 Scripts and agents can use laguna agent for context, previews, scenarios and proposals.`
@@ -176,7 +178,7 @@ async function main(){
     for(const n of g.nodes){
       const name=spec.title(n.state)
       titles.set(name,(titles.get(name)??0)+1)
-      if(!Object.keys(spec.actions(structuredClone(n.state))).length)terminal.push(n.id)
+      if(!Object.keys(choicesFor(spec,n.state)).length)terminal.push(n.id)
     }
     return print({...report,journeys:journeys.length,checkpoints:g.nodes.length,
       ...(flags.dry?{byTitle:Object.fromEntries(titles),terminal}:{} )})
@@ -217,10 +219,12 @@ async function main(){
       added:b.actions.filter(x=>!a.actions.some(y=>x.id===y.id)).map(x=>x.id),
       removed:a.actions.filter(x=>!b.actions.some(y=>x.id===y.id)).map(x=>x.id)})
   }
-  if(['act','restore','reset'].includes(cmd)){
+  if(['actor','event','advance','act','restore','reset'].includes(cmd)){
     if(!arg&&cmd!=='reset') throw Error(help)
-    const g=update(g=>cmd==='reset'?start(spec):
-      step(spec,g,cmd==='restore'?{from:arg}:{action:arg,input:data?JSON.parse(data):null,from,fork:flags.fork}))
+    const input=data?JSON.parse(data):undefined
+    const command=cmd==='restore'?{from:arg}:cmd==='actor'?{actor:arg}:cmd==='event'?{event:arg,input}:
+      cmd==='advance'?{advance:arg}:{actor:c.actor,action:arg,input}
+    const g=update(g=>cmd==='reset'?start(spec):step(spec,g,{from,fork:flags.fork,...command}))
     return print(observe(spec,g))
   }
   throw Error(help)

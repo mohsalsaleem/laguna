@@ -37,6 +37,28 @@ export function connectWebMCP(context:ModelContext,spec:Prototype,scenarios:Scen
       const {review}=current()
       return {name:spec.name,scenarios,journeys:review?.journeys??[],findings:review?.findings??[]}
     },true)
+  if(spec.actors){
+    register('laguna_get_actors','List simulated actors and the active perspective.',{},[],
+      ()=>({actors:spec.actors,current:inspect().state.actor}),true)
+    register('laguna_switch_actor','Switch perspectives at this checkpoint without changing shared data.',
+      {actor:{type:'string',enum:spec.actors}},['actor'],({actor})=>{
+        if(typeof actor!=='string')throw Error('Expected an actor')
+        show(step(spec,current(),{actor}))
+        return inspect()
+      })
+  }
+  if(spec.events)register('laguna_emit_event','Deliver an external event using its name without the @event: prefix.',
+    {event:{type:'string'},input:{description:'Event input'}},['event'],({event,input})=>{
+      if(typeof event!=='string')throw Error('Expected an event')
+      show(step(spec,current(),{event,input}))
+      return inspect()
+    })
+  if(spec.clock)register('laguna_advance_time','Advance virtual time, firing all deadlines in order.',
+    {duration:{type:'string',description:'Positive duration such as 30m or 7d'}},['duration'],({duration})=>{
+      if(typeof duration!=='string')throw Error('Expected a duration')
+      show(step(spec,current(),{advance:duration}))
+      return inspect()
+    })
   register('laguna_restore','Show an existing checkpoint by ID in the prototype.',
     {id:{type:'string'}},['id'],({id})=>{
       if(typeof id!=='string'||!id)throw Error('Expected a checkpoint ID')

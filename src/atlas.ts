@@ -1,3 +1,4 @@
+import {actions as choicesFor} from './core.js'
 import {audit,pursue} from './discovery.js'
 import {key,stateKey,checkpoint,observe,step,start} from './core.js'
 import type {Goal,Prototype,Graph,Journey,Review,State,Json} from './core.js'
@@ -18,7 +19,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     if(!spec.explorationKey)return stateKey(state)
     let k=groups.get(state)
     if(k===undefined){
-      k=key(spec.explorationKey(structuredClone(state)))
+      k=key([spec.explorationKey(structuredClone(state)),spec.actors?state.actor:null,spec.clock?state.now:null])
       groups.set(state,k)
     }
     return k
@@ -34,7 +35,10 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
   for(const c of cases){
     g=replay(spec,g,c)
     const ids=path(g.active)
-    c.steps.forEach(({action,input},i)=>visited.add(signature(lookup(ids[i]).state,action!,input)))
+    for(const id of ids.slice(1)){
+      const n=lookup(id)
+      visited.add(signature(lookup(n.parent!).state,n.action!,n.input))
+    }
     journeys.push({name:c.name,ids,kind:'checked'})
   }
   const queue=[root],queued=new Set(queue)
@@ -43,7 +47,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     const from=queue[cursor]
     const n=observe(spec,g,from)
     const recorded=lookup(from).state
-    const entries=spec.actions(structuredClone(n.state))
+    const entries=choicesFor(spec,n.state)
     const children=new Set(n.children)
     for(const action of n.actions){
       const values=[action.input,...(entries[action.id].examples??[])]

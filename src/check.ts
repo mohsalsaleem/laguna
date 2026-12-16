@@ -48,32 +48,42 @@ function fields(state:State,expected:State){
       throw Error('expected '+field+' = '+json(value)+', got '+JSON.stringify(state[field]))
   }
 }
-export function replay(spec:Prototype,g:Graph,c:Scenario,examples?:Example[]){
+export function assertStep<S extends State>(spec:Prototype<S>,g:Graph<S>,before:S,item:Assertions){
+  validateAssertions(item)
+  const {expect,expectAvailable,expectUnavailable,expectScreen,expectUnchanged}=item
+  const {state}=checkpoint(g)
+  if(expect)fields(state,expect)
+  for(const k of expectUnchanged??[]){
+    if(!Object.hasOwn(before,k))throw Error('Unknown previous field '+k)
+    fields(state,{[k]:before[k]})
+  }
+  if(expectAvailable||expectUnavailable||expectScreen){
+    const n=observe(spec,g)
+    if(expectScreen&&n.title!==expectScreen)throw Error('expected screen '+expectScreen+', got '+n.title)
+    const actions=new Set(n.actions.map(a=>a.id))
+    for(const id of expectAvailable??[])if(!actions.has(id))throw Error('expected available action '+id)
+    for(const id of expectUnavailable??[])if(actions.has(id))throw Error('expected unavailable action '+id)
+  }
+}
+export function replay(spec:Prototype,g:Graph,c:Scenario,examples?:Example[],ends?:string[]){
   let from=g.nodes[0].id
   for(const [i,item] of c.steps.entries()){
     try{
-      const {action,input,expect,expectAvailable,expectUnavailable,expectScreen,expectUnchanged}=item
-      if(typeof action!=='string'||!action)throw Error('Missing action')
-      for(const k of Object.keys(item))if(!['action','input','expect','expectAvailable','expectUnavailable','expectScreen','expectUnchanged'].includes(k))
+      const {action,input,actor,event,advance}=item
+      if(action===undefined&&actor===undefined&&event===undefined&&advance===undefined)throw Error('Missing action')
+      for(const k of Object.keys(item))if(!['action','actor','event','advance','input','expect','expectAvailable','expectUnavailable','expectScreen','expectUnchanged'].includes(k))
         throw Error('Unknown step field '+k)
-      validateAssertions(item)
       const before=checkpoint(g,from).state
-      g=step(spec,g,{from,action,input})
+      g=step(spec,g,{from,actor,event,advance,action,input})
+      // Actor-qualified steps and clock jumps can span several real edges.
+      if(examples)for(let n=checkpoint(g);n.id!==from;){
+        const parent=checkpoint(g,n.parent!)
+        examples.push({before:parent.state,action:n.action!,input:n.input??null,state:n.state})
+        n=parent
+      }
       from=g.active
-      const {state}=checkpoint(g)
-      examples?.push({before,action,input:input??null,state})
-      if(expect)fields(state,expect)
-      for(const k of expectUnchanged??[]){
-        if(!Object.hasOwn(before,k))throw Error('Unknown previous field '+k)
-        fields(state,{[k]:before[k]})
-      }
-      if(expectAvailable||expectUnavailable||expectScreen){
-        const n=observe(spec,g)
-        if(expectScreen&&n.title!==expectScreen)throw Error('expected screen '+expectScreen+', got '+n.title)
-        const actions=new Set(n.actions.map(a=>a.id))
-        for(const id of expectAvailable??[])if(!actions.has(id))throw Error('expected available action '+id)
-        for(const id of expectUnavailable??[])if(actions.has(id))throw Error('expected unavailable action '+id)
-      }
+      ends?.push(from)
+      assertStep(spec,g,before,item)
     }catch(e){throw Error(c.name+' step '+(i+1)+': '+e.message)}
   }
   try{fields(checkpoint(g).state,c.expect)}catch(e){throw Error(c.name+': '+e.message)}

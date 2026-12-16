@@ -129,6 +129,71 @@ another does not. Nothing in titles or labels is interpreted, so the audit works
 language. These are questions drawn from the shape of the explored graph. They cannot assess visual clarity, accessibility, real user behaviour or
 production correctness. Refresh after adding branches with `atlas`.
 
+## Actors, external events and virtual time
+
+Try the collaboration example with `laguna init notes --template documents`. Run these
+commands inside the new folder.
+
+```sh
+laguna act invite --actor Alice
+laguna actor Bob
+laguna act accept
+laguna act edit
+laguna event remoteEdit
+laguna act merge
+laguna advance 1d
+laguna check --strict
+laguna atlas 500
+laguna export notes.html
+```
+
+In the workspace or the exported file, **Simulate** changes perspective, delivers a
+default event or advances time. Inspect lets you edit JSON inputs. Restoring a checkpoint
+restores its actor, shared data and clock. These are simulations. Anyone with the file
+can inspect all state, and real applications still need their own authorization.
+
+See [the model](../examples/documents/model.js) and [scenarios](../examples/documents/scenarios.json).
+
+| Model field | Behavior |
+| --- | --- |
+| `actors` | Distinct names. Set `initial.actor` to one of them. Render using `state.actor`. Return only permitted actions, or add `allowedActors: ['Alice']` to restrict an action. |
+| `events(state)` | Return the current external events using the same label, input, examples and run contract as actions. |
+| `clock` | Set `initial.now` and `clock.until` to nonnegative safe integers in milliseconds. Optional `clock.schedule(state)` returns an array of future timers with `at`, `label` and `run(state)`. |
+
+Actor and time fields belong to the runtime. A timer receives the new time. Timers at
+the same deadline run in declaration order within one transition. Return the complete
+next state and remove or reschedule fired timers. The runtime recomputes the schedule
+after each deadline, so removing a pending timer cancels it. Advances stop at the requested
+time and reject jumps beyond the horizon or more than 1,000 clock transitions per command.
+
+Scenario and agent steps can switch perspective alone, perform an action as a particular
+actor, deliver an event with optional input, or advance time. Assertions apply after the
+whole step. An actor stays selected until switched again.
+
+```json
+[
+  {"actor":"Alice","action":"invite"},
+  {"actor":"Bob","expectUnavailable":["revoke"]},
+  {"advance":"23h","expectAvailable":["accept"]},
+  {"advance":"1h","expectUnavailable":["accept"]}
+]
+```
+
+Durations accept positive integer milliseconds or an integer with ms, s, m, h or d.
+Atlas and property search try each actor, event samples, the next deadline and the clock
+horizon when no timers remain. Include scenarios for arbitrary times between deadlines.
+Model competing operations as separate actions to explore different orderings.
+
+Simulation models reserve `@actor`, `@event:NAME` and `@advance` in recorded paths.
+These controls are excluded from the prototype view's action list. Generated Playwright
+tests use them directly in prototype.html. On a real product provide corresponding
+`bindings.actions` entries to switch users, deliver fixtures and advance a test clock.
+Actor switches receive the target name and clock steps receive elapsed milliseconds.
+
+Exports register additional WebMCP tools for the features present. Use `laguna_get_actors`,
+`laguna_switch_actor` with `actor`, `laguna_emit_event` with `event` and optional `input`,
+and `laguna_advance_time` with `duration`.
+
 ## Requirements and verification
 
 Define expected behavior before writing the model. Place an optional `spec.json` beside
@@ -339,7 +404,7 @@ values. Use sample data. The raw option skips exploration, so a saved review can
 than the scenarios.
 
 In browsers that expose `document.modelContext` or `navigator.modelContext`, the file
-registers seven WebMCP tools automatically. The prototype also works without WebMCP.
+registers seven standard WebMCP tools automatically. The prototype also works without WebMCP.
 
 | Tool | What it does |
 | --- | --- |

@@ -33,7 +33,7 @@ laguna dev                           # open the workspace
 laguna export dinner.html            # one file to share
 ```
 
-Templates: `starter`, `pico`, `library`, `operations` (desktop), `alpine` and `react`.
+Templates: `starter`, `pico`, `library`, [`documents`](docs/reference.md#actors-external-events-and-virtual-time) (actors, events and time), `operations` (desktop), `alpine` and `react`.
 
 ## Use it with your coding agent
 

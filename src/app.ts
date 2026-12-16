@@ -897,6 +897,42 @@ window.onresize=()=>{if(!reviewing)fit()}
 window.onkeydown=e=>{if(!reviewing&&e.key==='f'&&e.target===document.body)fit(true)}
 draw()
 
+// Simulation controls live outside the prototype so an incoming event never
+// masquerades as a control available to the person using the app.
+if(spec.actors||spec.clock||spec.events){
+  const panel=h('dialog',{id:'simulation','aria-labelledby':'simulationTitle'})
+  const apply=(command:Command)=>{panel.close();void run(command,true)}
+  const open=()=>{
+    const {state,actions}=observe(spec,graph)
+    panel.replaceChildren(h('form',{method:'dialog'},h('button',{'aria-label':'Close simulation'},'×')),
+      h('h2',{id:'simulationTitle'},'Simulate · '+graph.active))
+    if(spec.actors){
+      panel.append(h('h3',{},'View as'),h('div',{},spec.actors.map(actor=>
+        h('button',{disabled:state.actor===actor,onclick:()=>apply({actor})},actor))))
+    }
+    if(spec.events){
+      const events=actions.filter(a=>a.id.startsWith('@event:'))
+      panel.append(h('h3',{},'External events'))
+      if(!events.length)panel.append(h('small',{},'No events available here'))
+      for(const a of events)panel.append(h('button',{onclick:()=>apply({event:a.id.slice(7),input:a.input})},a.label))
+    }
+    if(spec.clock){
+      const next=actions.find(a=>a.id==='@advance')
+      panel.append(h('h3',{},'Virtual time · '+state.now+' ms'))
+      if(next){
+        const input=h('input',{'aria-label':'Duration',value:String(next.input)+'ms',placeholder:'30m or 7d'})
+        panel.append(h('p',{},'Next · '+next.label+' in '+next.input+' ms'),
+          h('form',{onsubmit:(e:Event)=>{e.preventDefault();apply({advance:input.value.trim()})}},
+            input,h('button',{class:'primary'},'Advance')))
+      }else panel.append(h('small',{},'Clock horizon reached'))
+    }
+    panel.showModal()
+  }
+  document.body.append(panel)
+  $('feedback').before(h('button',{id:'simulate',title:'Simulate',onclick:open},
+    icon('M12 3a9 9 0 1 0 .01 0 M12 7v5l4 2'),'Simulate'))
+}
+
 if(window.lagunaSnapshot?.scenarios){
   try{
     type WebMCPHost={modelContext?:import('./webmcp.js').ModelContext}

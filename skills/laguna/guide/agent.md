@@ -18,6 +18,8 @@ session continues. An optional `id` is echoed. `{"op":"help"}` lists operations.
 | `goal` | `name`, `expect`, optional `from` |
 | `draft`, `propose`, `feedback` | See review.md |
 
+See [simulation](simulation.md) for actor, event and advance steps. Plans also accept the scenario assertions.
+
 A step is `{from?, action?, input?, as?, expect?, fork?}`. `as` names the resulting checkpoint;
 later steps and `focus` refer to it as `$name`. Omitted input uses the action's default.
 Repeating a transition reuses its checkpoint unless `fork:true`.

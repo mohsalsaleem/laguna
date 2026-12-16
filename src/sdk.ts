@@ -34,6 +34,7 @@ export function unmount(host:HTMLElement){
 export function mount<S extends State>(host:HTMLElement,view:View<S>,node:Snapshot<S>,dispatch:(cmd:Command)=>void){
   unmount(host)
   const root=host.shadowRoot??host.attachShadow({mode:'open'})
+  if(node.actions.some(a=>a.simulation))node={...node,actions:node.actions.filter(a=>!a.simulation)}
   const act=(action:string,input:Json=null)=>dispatch({from:node.id,action,input})
   const button:RenderContext<S>['button']=(id,text,input,props={})=>{
     const a=node.actions.find(x=>x.id===id)

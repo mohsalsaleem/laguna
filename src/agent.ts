@@ -1,6 +1,7 @@
-import {checkpoint,key,observe,step,type Command,type Graph,type Prototype,type State} from './core.js'
+import {assertStep,type Assertions} from './check.js'
+import {actions as choicesFor,isControl,checkpoint,key,observe,step,type Command,type Graph,type Prototype,type State} from './core.js'
 
-export type AuthorStep=Command&{as?:string;expect?:State}
+export type AuthorStep=Command&Assertions&{as?:string}
 export interface Plan {steps:AuthorStep[];focus?:string}
 export class StepError extends Error {
   step:number
@@ -16,7 +17,7 @@ export class StepError extends Error {
 
 export function inspectForAgent<S extends State>(spec:Prototype<S>,graph:Graph<S>,from=graph.active){
   const node=observe(spec,graph,from)
-  const choices=spec.actions(structuredClone(node.state))
+  const choices=choicesFor(spec,node.state)
   const actions=node.actions.map(a=>({...a,examples:structuredClone(choices[a.id].examples??[])}))
   return {...node,actions}
 }
@@ -40,7 +41,7 @@ export function author<S extends State>(spec:Prototype<S>,base:Graph<S>,plan:Pla
     try{
       if(!item||typeof item!=='object'||Array.isArray(item))throw Error('Expected a step object')
       for(const field of Object.keys(item)){
-        if(!['action','from','input','fork','expect','as'].includes(field))throw Error('Unknown step field '+field)
+        if(!['action','actor','event','advance','from','input','fork','expect','expectScreen','expectUnchanged','expectAvailable','expectUnavailable','as'].includes(field))throw Error('Unknown step field '+field)
       }
       if(item.from!==undefined)from=resolve(item.from)
       const before=observe(spec,graph,from)
@@ -48,8 +49,16 @@ export function author<S extends State>(spec:Prototype<S>,base:Graph<S>,plan:Pla
       if(item.fork!==undefined&&typeof item.fork!=='boolean')throw Error('fork must be boolean')
       if(item.as!==undefined&&(typeof item.as!=='string'||!/^[a-zA-Z][\w-]*$/.test(item.as)||aliases.has(item.as)))
         throw Error('Invalid or duplicate alias '+String(item.as))
-      if(item.action!==undefined){
-        const choice=before.actions.find(a=>a.id===item.action)
+      if(item.event!==undefined||item.advance!==undefined||item.actor!==undefined&&!item.action){
+        graph=step(spec,graph,{...item,from})
+      }else if(item.action!==undefined){
+        if(item.actor!==undefined&&(!spec.actors||isControl(item.action)))throw Error('Actors perform ordinary actions only')
+        if(item.actor!==undefined&&item.actor!==before.state.actor){
+          graph=step(spec,graph,{from,actor:item.actor})
+          from=graph.active
+          actions=observe(spec,graph,from).actions.map(a=>a.id)
+        }
+        const choice=observe(spec,graph,from).actions.find(a=>a.id===item.action)
         if(!choice)throw Error('Unavailable action '+String(item.action))
         const input=Object.hasOwn(item,'input')?item.input:choice.input
         graph=step(spec,graph,{from,action:choice.id,input,fork:item.fork})
@@ -59,20 +68,12 @@ export function author<S extends State>(spec:Prototype<S>,base:Graph<S>,plan:Pla
         graph=step(spec,graph,{from})
       }
       const node=checkpoint(graph)
-      if(item.expect!==undefined){
-        if(!item.expect||typeof item.expect!=='object'||Array.isArray(item.expect)||!Object.keys(item.expect).length)
-          throw Error('expect needs at least one state field')
-        for(const [field,value] of Object.entries(item.expect)){
-          const found=Object.hasOwn(node.state,field)
-          if(!found||key(node.state[field])!==key(value))
-            throw Error('Expected '+field+' = '+JSON.stringify(value)+', got '+(found?JSON.stringify(node.state[field]):'<missing>'))
-        }
-      }
+      assertStep(spec,graph,before.state,item)
       if(item.as)aliases.set(item.as,node.id)
       const fields=new Set([...Object.keys(before.state),...Object.keys(node.state)])
       const changed=[...fields].filter(k=>!Object.hasOwn(before.state,k)||!Object.hasOwn(node.state,k)||
         key(before.state[k])!==key(node.state[k]))
-      trace.push({id:node.id,from,action:item.action,title:spec.title(structuredClone(node.state)),changed})
+      trace.push({id:node.id,from,action:node.id===from?item.action:node.action,title:spec.title(structuredClone(node.state)),changed})
     }catch(e){
       throw new StepError(e instanceof Error?e.message:String(e),i+1,from,actions)
     }

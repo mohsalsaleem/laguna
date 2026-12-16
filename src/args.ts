@@ -15,6 +15,7 @@ export const project=resolve(explicitProject??((existsSync('model.js')||existsSy
 export const template=option('template','starter')
 const itemName=option('name')
 const from=option('from')
+const actor=option('actor')
 const budget=option('limit')
 const goalText=option('goal')
 const other=option('diff')
@@ -28,9 +29,9 @@ export const port=Number(option('port',process.env.PORT??'3000'))
 export const [cmd,arg,data]=args
 // Everything a command needs, so a running dev server can run it for another process.
 export interface Call {
-  cmd:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string
+  cmd:string;actor?:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string
   flags:typeof flags;input?:string
   // Indented JSON for a person at a terminal, one line for a program reading a pipe.
   pretty?:boolean
 }
-export const call:Call={cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags,pretty:process.stdout.isTTY===true}
+export const call:Call={cmd,actor,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags,pretty:process.stdout.isTTY===true}
