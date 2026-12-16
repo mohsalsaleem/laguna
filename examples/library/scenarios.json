@@ -2,5 +2,5 @@
   {"name":"Borrow immediately","steps":[{"action":"ebook"}],"expect":{"screen":"loan","format":"ebook"}},
   {"name":"Wait for print","steps":[{"action":"print"},{"action":"queue"}],"expect":{"screen":"hold","queued":true,"format":"print"}},
   {"name":"Switch to digital","steps":[{"action":"print"},{"action":"ebook"}],"expect":{"screen":"loan","queued":false}},
-  {"name":"Cancel a hold","steps":[{"action":"print"},{"action":"queue"},{"action":"cancel"}],"expect":{"screen":"book","queued":false}}
+  {"name":"Cancel a hold","steps":[{"action":"print"},{"action":"queue","expect":{"queued":true},"expectAvailable":["cancel"],"expectUnavailable":["queue"]},{"action":"cancel"}],"expect":{"screen":"book","queued":false}}
 ]

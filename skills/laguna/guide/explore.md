@@ -7,8 +7,8 @@
       'A declined card can still be paid': {when:s=>s.screen==='declined', reach:s=>s.screen==='placed'}
     }
 
-`check` searches every reachable state (up to 5,000) and reports the shortest steps to each
-violation. `complete:false` means the limit was reached. Fix the model or add the missing action.
+`check` searches declared examples and scenario paths (default budget 5,000) and reports the shortest steps to each
+violation. `complete:false` means the limit was reached. Unproven rules are inconclusive. A conditional rule with no trigger in a complete search is unexercised.
 
 ## Atlas
 

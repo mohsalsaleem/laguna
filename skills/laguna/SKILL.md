@@ -5,7 +5,7 @@ description: Turn a product idea, feature request, or user journey into an inter
 
 # Laguna
 
-Build a small working prototype a person can click through and branch. A prototype is three
+Build a small working prototype a person can click through and branch. Start with three
 files: model.js (state and actions), view.js (one screen from state) and scenarios.json
 (journeys that must pass). Keep it small. This page is all you need for a first build.
 Open a guide page from the index only when its topic comes up. Do not read README.md.
@@ -18,6 +18,8 @@ next to this file, use `node "$L/cli.js"`, where L is this file's folder. Otherw
 Node.js 22.18+ is required. Output is compact JSON.
 
 ## Plan
+
+Before modeling, write requirements and open decisions in optional spec.json ([guide](guide/coverage.md)). Link them to named scenarios or properties.
 
 Name the user, their goal and the one decision worth testing. Pick one complete slice: the
 shortest useful path, one real alternative and one recovery (declined, sold out, timed out).
@@ -41,7 +43,8 @@ user's files, exports and .laguna history. A model edit starts a new history. A 
 
 ## Verify
 
-    laguna check            # scenarios, properties and the rendered controls
+    laguna coverage         # review missing evidence and decisions
+    laguna check --strict   # scenarios, properties and the rendered controls
     laguna atlas            # map journeys; read findings, pending and errors
     laguna export preview.html
 

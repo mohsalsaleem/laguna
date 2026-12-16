@@ -62,6 +62,7 @@
     "sample/scenarios.json",
     "examples/*/*.js",
     "examples/*/scenarios.json",
+    "examples/*/spec.json",
     "examples/pico/author.json",
     "examples/pico/propose.json",
     "examples/*/package.json",

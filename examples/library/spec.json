@@ -1,0 +1,12 @@
+{
+  "actors": ["reader"],
+  "entities": ["book", "hold"],
+  "requirements": [
+    {"id":"LIB-01","description":"Readers can borrow a digital copy immediately.","scenarios":["Borrow immediately"]},
+    {"id":"LIB-02","description":"Readers can join and leave the print waitlist.","scenarios":["Wait for print","Cancel a hold"]},
+    {"id":"LIB-03","description":"Choosing digital instead of waiting leaves no print hold.","scenarios":["Switch to digital"]}
+  ],
+  "decisions": [
+    {"id":"D-01","question":"What can readers do when print copies are unavailable?","answer":"Join the waitlist or borrow the ebook."}
+  ]
+}

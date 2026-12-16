@@ -356,3 +356,14 @@ summary:hover{color:var(--ink)}
 @media(max-width:850px){.brand{font-size:0;gap:0}}
 @media(max-width:900px){.intro{grid-template-columns:1fr 136px}.intro input,.intro select{margin-top:0}#questions{margin-top:0}}
 a.brand{text-decoration:none;border-radius:8px}a.brand[href]:hover{color:var(--blue)}
+
+#verification{width:min(560px,94vw);max-width:94vw;max-height:85dvh;overflow:auto;overflow-wrap:anywhere}
+#verification h3{margin:18px 0 6px;font-size:14px}
+#verification p,#verification small{color:var(--muted);font-size:13px}
+.evidence{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 12px;padding:10px 0;border-top:1px solid var(--line)}
+.evidence small{grid-column:1/-1;white-space:pre-wrap}
+.evidence span{font:12px var(--mono);color:#915405}
+.evidence [data-result=failed]{color:#b42318}
+.evidence :is([data-result=passed],[data-result=covered],[data-result=resolved]){color:#08724b}
+@media(max-width:1200px){.end:has(#showVerification) button{font-size:0;gap:0;padding:7px}}
+@media(max-width:560px){header:has(#showVerification) nav{left:12px;transform:none}header:has(#showVerification) .brand{display:none}}

@@ -129,6 +129,67 @@ another does not. Nothing in titles or labels is interpreted, so the audit works
 language. These are questions drawn from the shape of the explored graph. They cannot assess visual clarity, accessibility, real user behaviour or
 production correctness. Refresh after adding branches with `atlas`.
 
+## Requirements and verification
+
+Define expected behavior before writing the model. Place an optional `spec.json` beside
+`scenarios.json`. Try `laguna init books --template library` for a complete example.
+
+```json
+{
+  "actors": ["reader"],
+  "entities": ["book"],
+  "requirements": [
+    {"id":"LIB-01","description":"Readers can cancel a hold.","scenarios":["Cancel a hold"]},
+    {"id":"LIB-02","description":"Hold counts stay valid.","properties":["Nonnegative holds"]}
+  ],
+  "decisions": [
+    {"id":"D-01","question":"Can a reader pause a hold?"}
+  ]
+}
+```
+
+Use unique, stable IDs across requirements and decisions. Link scenarios and model properties
+by exact name. Give a decision a nonempty `answer` to resolve it. Actors and entities are
+optional lists of names for context. They do not enforce permissions.
+
+| Command | Result |
+| --- | --- |
+| `laguna requirements` | Reads the spec, or returns null if absent. |
+| `laguna coverage` | Evaluates model evidence, reports per-requirement results and lists unresolved decisions. |
+| `laguna audit` | Returns design questions from exploration without saving a graph. |
+| `laguna check --strict` | Also checks rendered controls and fails on outstanding gaps. |
+
+A requirement is covered when at least one check is linked and all linked checks pass.
+No links or unknown names count as missing. Mixed evidence is partial unless a check
+failed, which takes precedence. Inspect each evidence entry for details. Coverage only
+measures the links you declare. Review whether they actually demonstrate the requirement.
+
+Every scenario has a unique name and a final nonempty `expect`. Actions can also assert
+postconditions immediately after the step. For example, inside a scenario:
+
+```json
+{"action":"queue","expect":{"queued":true},"expectScreen":"On the waitlist",
+ "expectAvailable":["cancel"],"expectUnavailable":["queue"],"expectUnchanged":["format"]}
+```
+
+Screen assertions use the model title. Availability uses action IDs. Unchanged fields
+must exist before and after the action. The browser check separately tries to send each
+scenario command through the rendered controls.
+
+Property search includes defaults, example inputs and recorded scenario transitions at
+their source states. Scenario checkpoints are checked even beyond the default budget of
+5,000 states. Set `--limit N` on check, coverage or HTML export to change this budget.
+A completed search covers that input domain only. A recovery property needs at least one
+trigger and a path to recovery from every triggering state. A missing trigger in a complete
+search is `unexercised`. A truncated search reports unproven properties as `inconclusive`.
+These outcomes are separate from Atlas grouping and pending transitions.
+
+Check and coverage exit nonzero on failures. Add `--strict` to fail on incomplete evidence,
+unexercised rules, unresolved decisions or skipped browser checks. `check --model` explicitly
+excludes the browser. Projects without a spec can still check scenarios and properties.
+Exported HTML includes the spec and decisions. **Coverage** shows model results at export
+time, independent of later exploration or product tests.
+
 ## Map journeys with atlas
 
 ```sh
@@ -278,10 +339,12 @@ values. Use sample data. The raw option skips exploration, so a saved review can
 than the scenarios.
 
 In browsers that expose `document.modelContext` or `navigator.modelContext`, the file
-registers five WebMCP tools automatically. The prototype also works without WebMCP.
+registers seven WebMCP tools automatically. The prototype also works without WebMCP.
 
 | Tool | What it does |
 | --- | --- |
+| `laguna_get_spec` | Reads requirements and decisions, or returns null. |
+| `laguna_get_coverage` | Reads the model verification and coverage report at export time. |
 | `laguna_list` | Lists scenarios, journey checkpoint IDs and design findings. |
 | `laguna_inspect` | Reads the active state and available actions. |
 | `laguna_restore` | Opens a checkpoint by `id`, such as `s1`. |
@@ -334,8 +397,11 @@ An action without a binding is performed through Laguna's markers: a control wit
 fields named after the keys of the action's input. `button()` and the `ui` helpers add the
 markers. A product built from the same components keeps them.
 
-A state field without an `expect` entry is reported as not verified, and a journey that
-verifies nothing fails. Three things remain yours: mapping actions to the product's UI,
+Every explicitly asserted field must be verified, including intermediate expectations and
+preserved fields. Provide `bindings.available(page, action)` returning a boolean for action
+assertions and `bindings.screen` for title checks. Other unbound fields are reported as
+unverified. Use `export DIR --tests --strict` or `LAGUNA_STRICT=1` to require all fields.
+A journey that verifies nothing fails. Three things remain yours: mapping actions to the product's UI,
 mapping state to what the product shows, and making the product's services behave like the
 model's simulated ones, for example with a test card that declines. The tests are a
 baseline only while the prototype is kept current.
@@ -373,6 +439,8 @@ The process exits with status 1 at EOF if any request failed.
 | `feedback` | Read the latest decision, proposal ID and reviewer note for this model, and reviewer notes imported from exports. |
 | `apply` | Save the entire successful plan once and update connected dev canvases. |
 | `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
+| `requirements` | Read the optional spec as `product`. |
+| `coverage` | Evaluate model evidence. Both coverage and check support `strict:true` and a numeric `limit`. |
 | `check` | Run the named scenarios, properties and the rendered-view check without saving a graph. `model:true` skips the browser. |
 | `atlas` | Map checked and additional journeys, save the review and report coverage. Optional `limit` defaults to 150. |
 

@@ -15,7 +15,9 @@ overwritten:
 - `expect.<field>(page, value, state)`: assert one state field as the product shows it.
 - `screen(page, title, state)`: assert the right screen is showing.
 
-Fields without an `expect` entry are reported as not verified. A journey that verifies
+Bind every explicitly asserted field. Other fields are reported as unverified unless
+`--strict` was used on test export, which requires all fields. Use `available(page, action)`
+to return a boolean for action availability assertions. A journey that verifies
 nothing fails. The product must be made to behave like the model's simulated services,
 for example a test card that declines.
 

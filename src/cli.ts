@@ -15,7 +15,8 @@ import {encode,decode,extend,appendix,superseded,batches,type Header} from './st
 import {watch} from 'node:fs'
 import type {ServerResponse} from 'node:http'
 import type {Checkpoint,Graph,Prototype} from './core.js'
-import {check} from './check.js'
+import {validate} from './check.js'
+import {assessment,requirements} from './coverage.js'
 import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
 import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
@@ -28,10 +29,12 @@ const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|reac
 laguna skill codex|claude
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
-laguna check [--model]
+laguna check [--model] [--strict] [--limit STATES]
+laguna requirements | coverage [--strict] [--limit STATES]
+laguna audit [MAX_ACTIONS]  (read-only design findings)
 laguna atlas [MAX_ACTIONS] [--dry] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
 laguna export FILE.html [--raw] [--sandbox]
-laguna export DIR --tests [--all]  (journeys as Playwright tests)
+laguna export DIR --tests [--all] [--strict]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
 laguna inspect [ID] [--diff ID] [--all [--raw]]
 laguna act ACTION [JSON] [--from ID] [--fork]
@@ -130,16 +133,19 @@ async function main(){
   const {cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}=c
   let status=0
   await (async()=>{
-  if(cmd==='check'){
+  if(cmd==='requirements')return print(requirements(project)??null)
+  if(cmd==='check'||cmd==='coverage'){
+    const scenarios=cases(),product=requirements(project)
+    if(cmd==='check'&&!scenarios.length)throw Error('Provide at least one scenario')
     const view=await import(moduleURL(code.view))
-    const report={name:spec.name,version,files:code.files.length,...check(spec,view,cases())}
-    // Scenarios pass only when the rendered controls can send every step.
-    if(report.properties?.failed.length)status=1
-    if(flags.model)return print(report)
-    const rendered=await viewCheck(code,cases())
-    print({...report,view:rendered})
-    if('failed' in rendered&&rendered.failed.length)status=1
-    return
+    const rendered=cmd==='check'&&!flags.model?await viewCheck(code,scenarios):undefined
+    const report=assessment(spec,view,scenarios,product,Number(budget??5000),rendered)
+    if(cmd==='check'&&report.failed.length){
+      print({name:spec.name,version,files:code.files.length,...report})
+      throw Error(report.failed[0].message)
+    }
+    if(report.status==='failed'||flags.strict&&report.status!=='passed')status=1
+    return print({name:spec.name,version,files:code.files.length,...report})
   }
   if(cmd==='feedback'){
     if(arg==='clear')return print(clearNotes(project))
@@ -154,11 +160,12 @@ async function main(){
     })
     return print({...added,...(branches?{branches}:{}),notes:listNotes(project,spec)})
   }
-  if(cmd==='atlas'){
+  if(cmd==='atlas'||cmd==='audit'){
     const goal=goalText?{name:itemName??'Explore outcome',expect:JSON.parse(goalText),
       ...(from?{from}:{}),...(budget?{limit:Number(budget)}:{})}:undefined
     const before=read()
     const g=await expand(code,cases(),before,goal?150:Number(arg??150),goal)
+    if(cmd==='audit')return print(g.review.findings)
     if(!flags.dry)update(current=>{
       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('Graph changed during exploration. Retry atlas.')
       return g
@@ -177,8 +184,10 @@ async function main(){
   if(cmd==='export'&&flags.tests){
     if(!arg||arg.endsWith('.html'))throw Error('Provide a folder for the tests: laguna export DIR --tests')
     // --all adds the journeys exploration found beyond the scenarios.
-    const explored=flags.all?await expand(code,cases(),read(),read().review?.limit):undefined
-    return print({wrote:arg,...writeTests(root,arg,code,spec,cases(),explored)})
+    const scenarios=cases()
+    validate(spec,await import(moduleURL(code.view)),scenarios)
+    const explored=flags.all?await expand(code,scenarios,read(),read().review?.limit):undefined
+    return print({wrote:arg,...writeTests(root,arg,code,spec,scenarios,explored,flags.strict)})
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
@@ -186,7 +195,9 @@ async function main(){
     const scenarios=cases()
     const output=flags.raw?g:await expand(code,scenarios,g,g.review?.limit)
     if(output.review) print({journeys:output.review.journeys.length,pending:output.review.pending,errors:output.review.errors})
-    const html=standalone(root,project,output,version,{scenarios})
+    const product=requirements(project)
+    const verification=assessment(spec,await import(moduleURL(code.view)),scenarios,product,Number(budget??5000))
+    const html=standalone(root,project,output,version,{scenarios,product,verification})
     writeFileSync(arg,flags.sandbox?sandboxDocument(html):html,{flag:'wx'})
     return print('Wrote '+arg)
   }

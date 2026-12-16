@@ -41,7 +41,19 @@ test('generated journeys run in a browser against the prototype and against anot
   const bindings=(await import(pathToFileURL(join(dir,'laguna.bindings.mjs')).href)).default
   const browser=await chromium.launch({executablePath,args:process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]})
   t.after(()=>browser.close())
-  const open=async()=>{const page=await browser.newPage();page.setDefaultTimeout(3000);return page}
+  // Serve the exact exported document in memory on managed browsers that block file URLs.
+  const product='http://localhost/product'
+  const productHTML=`<h1 id=t>Menu</h1><select id=d><option>Latte<option>Espresso</select>
+    <button id=go onclick="t.textContent='Thanks';r.textContent=d.value">Buy</button><button onclick="t.textContent='Menu';r.textContent=''">Again</button><p id=r></p>`
+  const open=async()=>{
+    const page=await browser.newPage()
+    page.setDefaultTimeout(3000)
+    await page.route('http://localhost/prototype.html',r=>r.fulfill({path:join(dir,'prototype.html')}))
+    await page.route('http://localhost/product',r=>r.fulfill({contentType:'text/html',body:productHTML}))
+    return page
+  }
+  assert.equal(bindings.url,pathToFileURL(join(dir,'prototype.html')).href)
+  bindings.url='http://localhost/prototype.html'
 
   // The prototype's own page: marked controls, and its state compared with the model.
   for(const journey of journeys)assert.ok((await runJourney(await open(),journey,bindings)).checked>0)
@@ -51,17 +63,35 @@ test('generated journeys run in a browser against the prototype and against anot
   await assert.rejects(runJourney(await open(),journeys[1],wrong),/drink is "Latte" but the model expects "Espresso"/)
 
   // A product page knows nothing about Laguna. Bindings say how to act and what to look for.
-  const product='data:text/html,'+encodeURIComponent(`<h1 id=t>Menu</h1><select id=d><option>Latte<option>Espresso</select>
-    <button id=go onclick="t.textContent='Thanks';r.textContent=d.value">Buy</button><button onclick="t.textContent='Menu';r.textContent=''">Again</button><p id=r></p>`)
   const text=async(page,id)=>(await page.locator(id).textContent()).trim()
   const bound={url:product,
     actions:{order:async(page,input)=>{await page.locator('#d').selectOption(input.drink);await page.locator('#go').click()},
       back:page=>page.getByRole('button',{name:'Again'}).click()},
-    expect:{drink:async(page,value)=>assert.equal(await text(page,'#r'),value??'')}}
+    expect:{drink:async(page,value)=>assert.equal(await text(page,'#r'),value??''),
+      screen:async(page,value)=>assert.equal(await text(page,'#t'),value==='receipt'?'Thanks':'Menu')}}
   const result=await runJourney(await open(),journeys[1],bound)
-  assert.deepEqual(result.unverified,['screen'])
+  assert.deepEqual(result.unverified,[])
+  await assert.rejects(runJourney(await open(),journeys[1],{...bound,expect:{drink:bound.expect.drink}}),/required field screen/)
   await assert.rejects(runJourney(await open(),journeys[1],{...bound,expect:{drink:async page=>assert.equal(await text(page,'#r'),'Mocha')}}),/Mocha/)
-  // Without anything to check, a passing run would mean nothing.
-  await assert.rejects(runJourney(await open(),journeys[0],{url:product,actions:bound.actions}),/nothing was verified/)
+  // Authored fields are required even when the product exposes no state.
+  await assert.rejects(runJourney(await open(),journeys[0],{url:product,actions:bound.actions}),/required field/)
   await assert.rejects(runJourney(await open(),journeys[0],{url:product,expect:bound.expect}),/no enabled control is marked/)
+})
+
+test('product tests enforce intermediate actions, titles and explicit fields, with opt-in strict state checks',async()=>{
+  const dir=join(out,'assertions')
+  exportTests(dir)
+  const {journeys,runJourney,file}=await import(pathToFileURL(join(dir,'laguna.run.mjs')).href)
+  const journey=journeys[0]
+  Object.assign(journey.steps[0],{expectAvailable:['back'],expectUnavailable:['order'],expectScreen:'Order received'})
+  const page={evaluate:async()=>null}
+  const bindings={start:async()=>{},actions:{order:async()=>{}},screen:async()=>{},
+    expect:{screen:async()=>{},drink:async()=>{}},available:async(_,id)=>id==='back'}
+  file.start.state.optional='fixture'
+  const result=await runJourney(page,journey,bindings)
+  assert.deepEqual(result.unverified,['optional'])
+  await assert.rejects(runJourney(page,journey,{...bindings,available:async()=>true}),/expectUnavailable order/)
+  await assert.rejects(runJourney(page,journey,{...bindings,screen:undefined}),/expected screen/)
+  file.strict=true
+  await assert.rejects(runJourney(page,journey,bindings),/required field optional/)
 })

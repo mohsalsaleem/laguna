@@ -12,7 +12,13 @@ const desktop=device.width>=768
 document.body.style.setProperty('--device-width',device.width+'px')
 document.body.style.setProperty('--device-height',device.height+'px')
 document.body.classList.toggle('desktop',desktop)
-interface Session {scenarios?:import("./check.js").Scenario[];hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[];proposalIds?:string[];sourceDraft?:boolean}
+interface Session {
+  product?:import('./coverage.js').ProductSpec
+  verification?:import('./coverage.js').Assessment
+  scenarios?:import('./check.js').Scenario[]
+  hosted:boolean;version:string;graph:Graph;token?:string;base?:number;chunks?:Batch[]
+  proposalIds?:string[];sourceDraft?:boolean
+}
 declare global {interface Window {lagunaSnapshot?:Session;lagunaProfile:Profile}}
 const profile=window.lagunaProfile=new Profile()
 const $=(id:string)=>document.getElementById(id) as HTMLButtonElement
@@ -901,7 +907,39 @@ if(window.lagunaSnapshot?.scenarios){
         graph=next
         if(journey!==undefined)selected=journey
         draw(true)
-      })
+      },session.product,session.verification)
     }
   }catch(e){console.warn('WebMCP unavailable',e)}
+}
+
+// Keep export-time evidence separate from the graph the reviewer can change.
+if(session.verification){
+  const {status,passed,failed,properties,coverage}=session.verification
+  const panel=h('dialog',{id:'verification','aria-labelledby':'verificationTitle'},
+    h('form',{method:'dialog'},h('button',{'aria-label':'Close coverage'},'×')),
+    h('h2',{id:'verificationTitle'},'Model verification · '+status),
+    h('p',{},'At export time · '+passed.length+' scenarios passed. Rendered controls and the real product were not checked here.'))
+  const row=(name:string,result:string,detail?:string)=>{
+    panel.append(h('div',{class:'evidence'},h('strong',{},name),h('span',{'data-result':result},result),
+      detail&&h('small',{},detail)))
+  }
+  if(coverage){
+    panel.append(h('h3',{},coverage.counts.covered+' of '+coverage.total+' requirements covered'))
+    for(const r of coverage.requirements)row(r.id+' · '+r.description,r.status,
+      r.evidence.map(e=>e.kind+' · '+e.name+' ('+e.status+')').join('\n')||'No linked evidence')
+    for(const d of session.product?.decisions??[])row(d.id+' · '+d.question,d.answer?'resolved':'open',d.answer)
+  }else panel.append(h('p',{},'No product requirements declared.'))
+  for(const f of failed)row(f.name,'failed',f.message)
+  if(properties){
+    panel.append(h('h3',{},'Properties'),h('p',{},properties.states+' states · '+
+      (properties.complete?'search complete':'inconclusive, limit '+properties.limit)+
+      '. Search covers default inputs, examples and recorded scenario steps.'))
+    for(const f of properties.failed)row(f.name,'failed',f.title+' · '+JSON.stringify(f.steps))
+    for(const result of ['inconclusive','unexercised','passed'] as const)
+      for(const name of properties[result])row(name,result)
+  }
+  document.body.append(panel)
+  const open=h('button',{id:'showVerification',title:'Model coverage',onclick:()=>panel.showModal()},
+    icon('M3 5h18v14H3z M7 12l3 3 7-7'),'Coverage')
+  $('feedback').before(open)
 }

@@ -23,7 +23,7 @@ function flag(name:string){
   if(i>=0)args.splice(i,1)
   return i>=0
 }
-const flags={fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests')}
+const flags={strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests')}
 export const port=Number(option('port',process.env.PORT??'3000'))
 export const [cmd,arg,data]=args
 // Everything a command needs, so a running dev server can run it for another process.

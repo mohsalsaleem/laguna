@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {request} from 'node:http'
 import {join,resolve} from 'node:path'
 import {project,call} from './args.js'
-const served=['check','atlas','export','feedback','inspect','act','restore','reset']
+const served=['check','coverage','requirements','audit','atlas','export','feedback','inspect','act','restore','reset']
 function remote(){
   return new Promise<boolean>(done=>{
     try{

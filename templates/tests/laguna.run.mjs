@@ -41,17 +41,36 @@ async function marked(page,step){
   throw Error(`${count} controls are marked "${step.action}" and none sends ${show(input)}. Add data-laguna-input, or actions.${step.action} to laguna.bindings.mjs`)
 }
 
-async function verify(page,expected,bindings,label,seen){
+async function verify(page,expected,bindings,label,seen,final){
+  const required=new Set([...Object.keys(expected.expect??{}),...Object.keys(final??{}),...expected.expectUnchanged??[]])
+  const strict=file.strict||process.env.LAGUNA_STRICT==='1'
+  const missing=field=>{
+    if(strict||required.has(field))throw Error(label+': required field '+field+' was not verified')
+    seen.unverified.add(field)
+  }
   // The prototype's own page reports its state. A product does not, so it needs bindings.
   const own=await page.evaluate(()=>globalThis.laguna?.state?.()??null).catch(()=>null)
   if(bindings.screen){await bindings.screen(page,expected.title,expected.state);seen.checked++}
-  for(const [field,value] of Object.entries(expected.state)){
+  else if(expected.expectScreen){
+    const title=await page.evaluate(()=>globalThis.laguna?.title?.())
+    if(title!==expected.expectScreen)throw Error(label+': expected screen '+expected.expectScreen+' (provide bindings.screen)')
+    seen.checked++
+  }
+  for(const [kind,available] of [['expectAvailable',true],['expectUnavailable',false]]){
+    for(const action of expected[kind]??[]){
+      const actual=bindings.available?await bindings.available(page,action):
+        await page.evaluate(id=>globalThis.laguna?.actions?.().includes(id),action)
+      if(actual!==available)throw Error(label+': '+kind+' '+action+' failed (provide bindings.available)')
+      seen.checked++
+    }
+  }
+  for(const [field,value] of Object.entries({...expected.state,...expected.expect,...final})){
     const check=bindings.expect?.[field]
     if(check){await check(page,value,expected.state);seen.checked++}
     else if(own){
-      if(!same(own[field],value))throw Error(`${label}: ${field} is ${show(own[field])} but the model expects ${show(value)}`)
+      if(!Object.hasOwn(own,field)||!same(own[field],value))throw Error(`${label}: ${field} is ${show(own[field])} but the model expects ${show(value)}`)
       seen.checked++
-    }else seen.unverified.add(field)
+    }else missing(field)
   }
 }
 
@@ -65,7 +84,7 @@ export async function runJourney(page,journey,bindings={}){
     const perform=bindings.actions?.[step.action]
     try{await (perform?perform(page,step.input,step):marked(page,step))}
     catch(error){throw Error(`${label}: ${error.message}`,{cause:error})}
-    await verify(page,step,bindings,label,seen)
+    await verify(page,step,bindings,label,seen,index===journey.steps.length-1?journey.expect:undefined)
   }
   if(!seen.checked)throw Error(`${journey.name}: nothing was verified. Add screen or expect entries to laguna.bindings.mjs`)
   return {checked:seen.checked,unverified:[...seen.unverified]}

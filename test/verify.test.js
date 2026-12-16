@@ -34,7 +34,8 @@ test('a bounded search never reports an unproven dead end',()=>{
     properties:{'Reaches a million':{when:s=>s.n===0,reach:s=>s.n===1e6},'Stays small':s=>s.n<50}}
   const report=verify(counter,20)
   assert.equal(report.complete,false)
-  assert.deepEqual(report.passed,['Reaches a million','Stays small'])
+  assert.deepEqual(report.passed,[])
+  assert.deepEqual(report.inconclusive,['Reaches a million','Stays small'])
   assert.equal(verify(counter,100).failed[0].steps.length,50)
   assert.equal(verify({...counter,properties:undefined}),undefined)
   assert.throws(()=>verify({...counter,properties:{bad:{when:()=>true}}}),/when, reach/)

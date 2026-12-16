@@ -17,6 +17,8 @@ try{
     for(const file of ['model.js','view.js','scenarios.json']){
       copyFileSync(join(root,source,file),join(project,file))
     }
+    const spec=join(root,source,'spec.json')
+    if(existsSync(spec))copyFileSync(spec,join(project,'spec.json'))
     const cli=(...args)=>execFileSync(process.execPath,[join(root,'cli.js'),...args,'--project',project],
       {cwd:root,encoding:'utf8',env:{...process.env,LAGUNA_NO_SERVER:'1'},timeout:90000})
     const check=JSON.parse(cli('check'))

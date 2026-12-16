@@ -11,6 +11,8 @@ session continues. An optional `id` is echoed. `{"op":"help"}` lists operations.
 | `preview` | Run `steps` in memory; nothing is saved |
 | `apply` | Save a plan; include the preview's `revision` |
 | `capture` | Turn the path to `from` into a scenario: `name`, `fields` |
+| `requirements` | Read the optional product spec |
+| `coverage` | Evaluate evidence and decisions. Supports strict and limit like check |
 | `check` | Same as the command; `"model":true` skips the browser |
 | `atlas` | Same as the command; optional `limit` |
 | `goal` | `name`, `expect`, optional `from` |

@@ -163,11 +163,14 @@ encode each runtime module once and link them with an import map.
 ## Properties
 
 [verify.ts](src/verify.ts) searches breadth first over distinct states from the initial
-state, trying each action's input and examples, up to 5,000 states. A function property
+state, trying each action's input and examples, up to 5,000 states by default. Scenario
+edges are included at their source states even beyond the budget. A function property
 must hold in every state found. A `{when, reach}` property requires some `reach` state to be
 reachable from every `when` state. Because the search is breadth first, each reported
 counterexample is a shortest path. When the limit stops the search, unexpanded states count
-as able to reach anything, so a reported dead end is always real and `complete` is false.
+as possible recovery paths and unproven properties are inconclusive. In a complete search,
+a rule whose trigger was never observed is unexercised. [Coverage](src/coverage.ts) joins
+these results and scenario outcomes to the optional spec.json by exact evidence names.
 
 New checkpoints keep their parent's field order followed by any new fields, the order a
 save and reload produces, so in-memory and reloaded checkpoints hash to the same token.

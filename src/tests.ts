@@ -1,11 +1,11 @@
 // Turns a prototype's journeys into tests that run against a real page.
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {start,step,observe,checkpoint} from './core.js'
+import {start,observe,checkpoint} from './core.js'
 import type {Graph,Json,Prototype,State} from './core.js'
-import type {Scenario} from './check.js'
+import {replay,type Scenario,type Assertions} from './check.js'
 
-interface Step {action:string;label:string;input:Json;title:string;state:State}
+interface Step extends Assertions {action:string;label:string;input:Json;title:string;state:State}
 interface Journey {name:string;kind:'checked'|'additional';steps:Step[];expect?:State}
 
 // Each step records what the model says is true afterwards. A test compares the page with that.
@@ -14,14 +14,17 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
   const origin=start(spec,false)
   const first=observe(spec,origin)
   for(const scenario of scenarios){
-    let graph=origin,from=graph.nodes[0].id
+    // Use the exact checkpoints whose assertions passed. Re-running the model
+    // to generate expectations could silently diverge from the validated trace.
+    const graph=replay(spec,origin,scenario)
     const steps:Step[]=[]
-    for(const {action,input} of scenario.steps){
-      const label=observe(spec,graph,from).actions.find(a=>a.id===action)?.label??action!
-      graph=step(spec,graph,{from,action,input})
-      from=graph.active
-      const now=observe(spec,graph)
-      steps.push({action:action!,label,input:input??null,title:now.title,state:now.state})
+    let id=graph.active
+    for(let i=scenario.steps.length-1;i>=0;i--){
+      const n=checkpoint(graph,id)
+      const {action,input,...assertions}=scenario.steps[i]
+      steps.unshift({...assertions,action:action!,label:n.label??action!,input:input??null,
+        title:spec.title(structuredClone(n.state)),state:n.state})
+      id=n.parent!
     }
     journeys.push({name:scenario.name,kind:'checked',steps,expect:scenario.expect})
   }
@@ -61,7 +64,7 @@ function show(){
     show()
   })
 }
-const laguna=globalThis.laguna={error:null,state:()=>observe(spec,graph).state,title:()=>observe(spec,graph).title,
+const laguna=globalThis.laguna={error:null,actions:()=>observe(spec,graph).actions.map(a=>a.id),state:()=>observe(spec,graph).state,title:()=>observe(spec,graph).title,
   reset(){graph=start(spec,false);show()}}
 laguna.reset()`
   const wide=spec.viewport==='desktop'
@@ -72,9 +75,9 @@ laguna.reset()`
     '}</style><div id="app"></div><script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">'+script.replaceAll('</','<\\/')+'</script></html>'
 }
 
-export function writeTests(root:string,dir:string,code:{model:string;view:string},spec:Prototype,scenarios:Scenario[],explored?:Graph){
+export function writeTests(root:string,dir:string,code:{model:string;view:string},spec:Prototype,scenarios:Scenario[],explored?:Graph,strict=false){
+  const file={...journeysFile(spec,scenarios,explored),strict}
   mkdirSync(dir,{recursive:true})
-  const file=journeysFile(spec,scenarios,explored)
   writeFileSync(join(dir,'laguna.journeys.json'),JSON.stringify(file,null,1)+'\n')
   writeFileSync(join(dir,'prototype.html'),appPage(root,code,spec))
   for(const name of ['laguna.run.mjs','laguna.spec.mjs'])copyFileSync(join(root,'templates/tests',name),join(dir,name))

@@ -27,6 +27,11 @@ export interface Proposal {
 
 export const revisionOf=(...parts:string[])=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 
+// Keep revisions for projects without a requirements file backward compatible.
+export function specification(project:string){
+  const path=join(project,'spec.json')
+  return existsSync(path)?[readFileSync(path,'utf8')]:[]
+}
 function store(project:string,version:string){
   const dir=join(project,'.laguna')
   const graph=join(dir,version+'.json')
@@ -38,7 +43,7 @@ function store(project:string,version:string){
   function current(){
     const code=sources(project)
     const revision=revisionOf(code.version,existsSync(scenarios)?readFileSync(scenarios,'utf8'):'[]',
-      existsSync(graph)?readFileSync(graph,'utf8'):'')
+      existsSync(graph)?readFileSync(graph,'utf8'):'',...specification(project))
     return revisionOf(revision,code.view)
   }
   function locked<T>(fn:()=>T){

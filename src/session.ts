@@ -1,10 +1,11 @@
-import {propose,openDraft,stageDraft,latest,revisionOf as digest} from './proposal.js'
+import {specification,propose,openDraft,stageDraft,latest,revisionOf as digest} from './proposal.js'
 import {closeSync,existsSync,mkdirSync,openSync,readFileSync,renameSync,unlinkSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
 import {contextFor,resolveViewport,start,type Graph,type Prototype} from './core.js'
-import {check,replay,type Scenario} from './check.js'
+import {assessment,requirements} from './coverage.js'
+import {replay,type Scenario} from './check.js'
 import {driveView,type ViewReport} from './rendered.js'
 import {fileURLToPath} from 'node:url'
 import {sources,moduleURL} from './project.js'
@@ -14,7 +15,7 @@ import {listNotes} from './inbox.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],check:['model'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
+  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],requirements:[],coverage:['strict','limit'],check:['model','strict','limit'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
 type ViewCheck=(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>
@@ -45,8 +46,8 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
         notes:listNotes(project,(await import(moduleURL(code.model))).default)}
       const path=join(dir,version+'.json')
       const disk=()=>existsSync(path)?readFileSync(path,'utf8'):''
-      const saved=disk(),tests=cases()
-      revision=digest(version,tests,saved)
+      const saved=disk(),tests=cases(),productFiles=specification(project)
+      revision=digest(version,tests,saved,...productFiles)
       if(msg.revision!==undefined&&msg.revision!==revision)throw Error('Project changed. Inspect again before applying edits.')
       if(msg.op==='draft')return {ok:true,id,revision,saved:false,folder:openDraft(project)}
       const spec:Prototype=(await import(moduleURL(code.model))).default
@@ -66,11 +67,15 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
         replay(spec,start(spec,false),scenario)
         return {...info,scenario}
       }
-      if(msg.op==='check'){
+      if(msg.op==='requirements')return {...info,product:requirements(project)??null}
+      if(msg.op==='check'||msg.op==='coverage'){
+        const scenarios=JSON.parse(tests)
+        if(msg.op==='check'&&!scenarios.length)throw Error('Provide at least one scenario')
         const view=await import(moduleURL(code.view))
-        const report=check(spec,view,JSON.parse(tests))
-        // Pass {"op":"check","model":true} to skip the browser.
-        return {...info,...report,...(msg.model===true?{}:{view:await viewCheck(code,JSON.parse(tests))})}
+        const rendered=msg.op==='check'&&msg.model!==true?await viewCheck(code,scenarios):undefined
+        const report=assessment(spec,view,scenarios,requirements(project),msg.limit,rendered)
+        const ok=report.status!=='failed'&&(!msg.strict||report.status==='passed')
+        return {...info,...report,ok}
       }
       let next:Graph
       let result:object
@@ -99,12 +104,12 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
       mkdirSync(dir,{recursive:true})
       const fd=openSync(path+'.lock','wx')
       try{
-        if(sources(project).version!==version||cases()!==tests||disk()!==saved)
+        if(sources(project).version!==version||cases()!==tests||disk()!==saved||specification(project)[0]!==productFiles[0])
           throw Error('Project changed during authoring. Inspect again.')
         writeFileSync(path+'.tmp',encoded)
         renameSync(path+'.tmp',path)
       }finally{closeSync(fd);unlinkSync(path+'.lock')}
-      revision=digest(version,tests,encoded)
+      revision=digest(version,tests,encoded,...productFiles)
       cached={revision,graph:next}
       return {...info,...result,saved:true,revision}
     }catch(e){

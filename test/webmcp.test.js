@@ -16,6 +16,10 @@ function exportPage(t,raw=false){
   scenarios[0].name='Latte </script><script>throw Error()</script>'
   if(raw)scenarios[1].expect.screen='wrong'
   writeFileSync(file,JSON.stringify(scenarios))
+  writeFileSync(join(dir,'spec.json'),JSON.stringify({
+    requirements:[{id:'R1',description:'Start again',scenarios:['Start again']}],
+    decisions:[{id:'D1',question:'Keep history?'}]
+  }))
   const out=join(dir,'share.html')
   execFileSync(process.execPath,[join(root,'cli.js'),'export',out,'--project',dir,...(raw?['--raw']:[])],
     {env:{...process.env,LAGUNA_NO_SERVER:'1'}})
@@ -62,6 +66,11 @@ test('offline WebMCP tools drive the visible prototype and check expectations',a
   await page.goto('http://localhost/')
   await page.waitForFunction(()=>window.tools.laguna_list!==undefined,null,{timeout:5000})
   assert.deepEqual(errors,[])
+  assert.equal((await call('get_spec')).requirements[0].id,'R1')
+  assert.equal((await call('get_coverage')).coverage.counts.covered,1)
+  await page.locator('#showVerification').click()
+  assert.match(await page.locator('#verification').textContent(),/Keep history/)
+  await page.locator('#verification button').click()
   const {scenarios,journeys}=await call('list')
   assert.equal(scenarios.length,2)
   assert.equal(journeys[0].name,scenarios[0].name)
@@ -74,6 +83,7 @@ test('offline WebMCP tools drive the visible prototype and check expectations',a
   assert.equal((await call('inspect')).state.drink,'Latte')
   await page.reload()
   await page.waitForFunction(()=>window.tools.laguna_list!==undefined,null,{timeout:5000})
+  assert.equal((await call('get_coverage')).coverage.counts.failed,1)
   const before=await call('inspect')
   assert.match((await call('run_scenario',{index:1})).error,/expected screen/)
   assert.deepEqual(await call('inspect'),before)

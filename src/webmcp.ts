@@ -1,3 +1,4 @@
+import type {Assessment,ProductSpec} from './coverage.js'
 import {observe,step,type Graph,type Json,type Prototype} from './core.js'
 import {replay,type Scenario} from './check.js'
 
@@ -12,7 +13,7 @@ export interface ModelContext {
 // Only the shared file installs these tools. All changes use the same in-memory
 // graph as the reviewer, and are discarded when the document reloads.
 export function connectWebMCP(context:ModelContext,spec:Prototype,scenarios:Scenario[],
-  current:()=>Graph,show:(graph:Graph,journey?:number)=>void){
+  current:()=>Graph,show:(graph:Graph,journey?:number)=>void,product?:ProductSpec,verification?:Assessment){
   function register(name:string,description:string,properties:object,required:string[],
     run:(args:Args)=>unknown,readOnlyHint=false){
     context.registerTool({
@@ -24,6 +25,10 @@ export function connectWebMCP(context:ModelContext,spec:Prototype,scenarios:Scen
       }
     })
   }
+  register('laguna_get_spec','Read the exported product requirements and decisions, if provided.',
+    {},[],()=>product??null,true)
+  register('laguna_get_coverage','Read model verification, counterexamples, coverage and open decisions at export time.',
+    {},[],()=>verification??null,true)
   const inspect=()=>observe(spec,current())
   register('laguna_inspect','Read the current prototype checkpoint, state, actions and example inputs.',
     {},[],inspect,true)

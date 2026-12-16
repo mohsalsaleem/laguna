@@ -17,6 +17,9 @@ export default {
     // },
   },
 
+  // Return a boolean for expectAvailable and expectUnavailable assertions.
+  // async available(page, action) { return page.locator(`[data-laguna-action="${action}"]:enabled`).count().then(n=>n>0) },
+
   // Optional. Check that the right screen is showing after every step.
   // async screen(page, title, state) { await expect(page.getByRole('heading', {name: title})).toBeVisible() },
 

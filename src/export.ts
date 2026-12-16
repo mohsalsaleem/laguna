@@ -3,9 +3,16 @@ import {readFileSync} from 'node:fs'
 import {sources} from './project.js'
 import {join} from 'node:path'
 
+interface ExportOptions {
+  product?:import('./coverage.js').ProductSpec
+  verification?:import('./coverage.js').Assessment
+  scenarios?:import('./check.js').Scenario[]
+  proposalIds?:string[]
+  draft?:{model:string;view:string}
+}
 // Inline the self-contained modules as data URLs for file:// use.
-export function standalone(root:string,project:string,graph:import("./core.js").Graph,version:string,options:{scenarios?:import('./check.js').Scenario[];proposalIds?:string[];draft?:{model:string;view:string}}={}){
-  const {scenarios,proposalIds,draft}=options
+export function standalone(root:string,project:string,graph:import('./core.js').Graph,version:string,options:ExportOptions={}){
+  const {product,verification,scenarios,proposalIds,draft}=options
   const code=draft??sources(project)
   const read=(dir:string,file:string)=>readFileSync(join(dir,file),'utf8')
   const src=join(root,'dist')
@@ -21,7 +28,7 @@ export function standalone(root:string,project:string,graph:import("./core.js").
   const payload=graph.nodes.length>=256
     ?{graph:{...graph,nodes:[]},chunks:Array.from(batches(graph)),version,hosted:true}
     :{graph,version,hosted:true}
-  const seed=JSON.stringify({...payload,scenarios,proposalIds,sourceDraft:!!draft}).replaceAll('<','\\u003c')
+  const seed=JSON.stringify({...payload,product,verification,scenarios,proposalIds,sourceDraft:!!draft}).replaceAll('<','\\u003c')
   return read(src,'index.html')
     .replace(/<link rel="modulepreload"[^>]*>/g,'')
     .replace('<link rel="stylesheet" href="./style.css">',()=>'<style>'+read(src,'style.css')+'</style>')
