@@ -4,6 +4,7 @@ import {join} from 'node:path'
 import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
 import {contextFor,resolveViewport,start,type Graph,type Prototype} from './core.js'
+import {compare} from './baseline.js'
 import {assessment,requirements} from './coverage.js'
 import {replay,type Scenario} from './check.js'
 import {driveView,type ViewReport} from './rendered.js'
@@ -15,7 +16,7 @@ import {listNotes} from './inbox.js'
 
 const fields={
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],requirements:[],coverage:['strict','limit'],check:['model','strict','limit'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
+  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],requirements:[],coverage:['strict','limit'],diff:['against','strict','limit'],check:['model','strict','limit','affected','against'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
 type ViewCheck=(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>
@@ -51,9 +52,14 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
       if(msg.revision!==undefined&&msg.revision!==revision)throw Error('Project changed. Inspect again before applying edits.')
       if(msg.op==='draft')return {ok:true,id,revision,saved:false,folder:openDraft(project)}
       const spec:Prototype=(await import(moduleURL(code.model))).default
+      const info={ok:true,id,op:msg.op,version,revision,saved:false}
+      if(msg.op==='diff'||msg.op==='check'&&msg.affected){
+        const result=await compare(project,code,spec,JSON.parse(tests),msg,
+          msg.affected&&!msg.model?viewCheck:undefined)
+        return {...info,...result}
+      }
       const graph=cached?.revision===revision?cached.graph:saved?decode(saved):start(spec)
       cached={revision,graph}
-      const info={ok:true,id,op:msg.op,version,revision,saved:false}
       if(msg.op==='propose'&&msg.draft!==undefined){
         if(msg.draft!==true||msg.steps!==undefined||msg.focus!==undefined)throw Error('Use draft:true without steps or focus')
         const proposal=await stageDraft(project,version,digest(revision,code.view),graph,msg.title,msg.replaces)
@@ -68,6 +74,7 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
         return {...info,scenario}
       }
       if(msg.op==='requirements')return {...info,product:requirements(project)??null}
+      if(msg.op==='check'&&msg.against!==undefined)throw Error('Use against with affected:true')
       if(msg.op==='check'||msg.op==='coverage'){
         const scenarios=JSON.parse(tests)
         if(msg.op==='check'&&!scenarios.length)throw Error('Provide at least one scenario')

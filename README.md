@@ -91,6 +91,7 @@ Laguna keeps the state and shows all the paths.
 | **Feedback** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
 | **One file** | `export` writes a single offline HTML file with the full scenarios and [WebMCP tools](docs/reference.md#webmcp-in-shared-html). |
 | **[Requirements](docs/reference.md#requirements-and-verification)** | Link requirements to scenarios and properties in `spec.json`. Run `laguna coverage` to find gaps and `laguna check --strict` to enforce them. |
+| **[Behavioral versioning](docs/reference.md#behavioral-versioning)** | Save approved behavior with `laguna baseline save`. After edits, run `laguna diff` and `laguna check --affected`. |
 | **Product tests** | `export DIR --tests` turns the journeys into Playwright tests, so the real product can be checked against the prototype. |
 
 ## Words used here
