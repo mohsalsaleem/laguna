@@ -1,0 +1,8 @@
+[
+  {"name":"Two lawn tickets","steps":[{"action":"seats"},{"action":"lawn"},{"action":"pay","input":{"qty":2,"code":""}}],"expect":{"screen":"paid","seats":2,"total":5600}},
+  {"name":"Floor sold out, balcony instead","steps":[{"action":"seats"},{"action":"floor"},{"action":"balcony"},{"action":"pay","input":{"qty":2,"code":""}}],"expect":{"screen":"paid","tier":"balcony","total":9600}},
+  {"name":"Student discount","steps":[{"action":"seats"},{"action":"balcony"},{"action":"pay","input":{"qty":1,"code":"student"}}],"expect":{"screen":"paid","code":"STUDENT","total":3900}},
+  {"name":"Group of six","steps":[{"action":"seats"},{"action":"lawn"},{"action":"pay","input":{"qty":6,"code":""}}],"expect":{"screen":"paid","seats":6,"total":14800}},
+  {"name":"Unknown code, then pay","steps":[{"action":"seats"},{"action":"lawn"},{"action":"pay","input":{"qty":2,"code":"SPRING"},"expectScreen":"Code not recognized","expectUnchanged":["tier"]},{"action":"clear"},{"action":"pay","input":{"qty":2,"code":""}}],"expect":{"screen":"paid","code":"","total":5600}},
+  {"name":"Refund","steps":[{"action":"seats"},{"action":"lawn"},{"action":"pay","input":{"qty":2,"code":""}},{"action":"refund"}],"expect":{"screen":"refund","seats":0}}
+]
