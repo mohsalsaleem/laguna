@@ -89,3 +89,21 @@ test('the CLI keeps synthesized inputs per model version for check and atlas',{t
     assert.equal(explored.synthesized,report.discoveries.length)
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
+
+test('synthesis settles automatic rules and follows explicit outcomes to declarative events',async()=>{
+  const source=`export default {
+    name:'Archive',initial:{phase:'boot'},title:s=>s.phase,
+    transitions:{
+      open:{on:'entry',when:s=>s.phase==='boot',run:()=>({phase:'loading'})},
+      load:{on:'outcome',when:s=>s.phase==='loading',outcomes:{
+        ok:()=>({phase:'ready'}),offline:()=>({phase:'unavailable'})}},
+      import:{on:'event',when:s=>s.phase==='ready',input:'',run:(s,value)=>({phase:'checking',value})},
+      scan:{on:'condition',when:s=>s.phase==='checking',run:s=>({phase:s.value==='locked'?'blocked':'done'})}
+    },properties:{accessible:s=>s.phase!=='blocked'}
+  }`
+  const spec=await load(source)
+  const result=await synthesize(source)
+  const found=result.discoveries.find(d=>d.outcome==='blocked')
+  assert.deepEqual(found.steps,[{action:'@outcome:load',input:'ok'},{action:'@event:import',input:'locked'}])
+  assert.equal(verify(withSynthesized(spec,result.discoveries)).failed[0].name,'accessible')
+})

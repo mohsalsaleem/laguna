@@ -195,8 +195,16 @@ function literalPool(source:string,extra:{strings?:string[];numbers?:number[]},s
 function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:Set<string>,
   budget:{runs:number;deadline:number;maxStates:number;started:number},pool:{strings:string[];numbers:number[]}):Synthesis{
   const {key,stateKey,transition,actions:choicesFor,isControl}=core
-  const group=(s:State)=>spec.explorationKey?key([spec.explorationKey(structuredClone(s)),
-    spec.actors?s.actor:null,spec.clock?s.now:null]):stateKey(s)
+  type Point={state:State;pending?:string}
+  const group=({state:s,pending}:Point)=>spec.explorationKey?key([spec.explorationKey(structuredClone(s)),
+    spec.actors?s.actor:null,spec.clock?s.now:null,pending??null]):pending?core.pointKey({state:s,pending}):stateKey(s)
+  // Measure the entire response to an input, including any forced transitions.
+  // Keep each trial independent and stop at an explicit outcome choice.
+  function respond({state,pending}:Point,action:string,input:Json):Point{
+    if(!spec.transitions)return {state:transition(spec,state,action,input)}
+    const root={id:'s1',parent:null,state,pending}
+    return core.checkpoint(core.step(spec,{active:root.id,nodes:[root]},{action,input}))
+  }
   const title=(s:State)=>{try{return String(spec.title(structuredClone(s)))}catch{return '(no title)'}}
   const features=new Map<string,Set<string>>()     // per action: every feature seen
   const outcomes=new Map<string,Set<string>>()     // per action: every result title seen
@@ -208,18 +216,18 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
   let count=0
   const out=()=>count>=budget.runs||performance.now()>=budget.deadline
   // Run one transition under coverage. Returns the next state and whether anything was new.
-  function run(state:State,action:string,input:Json,steps:Step[],author:boolean){
+  function run(point:Point,action:string,input:Json,steps:Step[],author:boolean){
     count++
     probe.reset()
-    let next:State
-    try{next=transition(spec,state,action,input)}
+    let next:Point
+    try{next=respond(point,action,input)}
     catch(e){
       probe.features(urls,fixtures)
       const message=String(e?.message??e)
       const k=key([action,message])
       if(!author&&!rejected.has(k)&&rejections.length<48){
         rejected.add(k)
-        rejections.push({action,input,at:title(state),message,steps})
+        rejections.push({action,input,at:title(point.state),message,steps})
       }
       return
     }
@@ -229,7 +237,7 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
     const list=probe.features(urls,fixtures)
     traces.push({author,features:list})
     for(const f of list)if(!seen.has(f)){seen.add(f);branch=true}
-    const screen=title(next)
+    const screen=title(next.state)
     const known=outcomes.get(action)??new Set<string>()
     outcomes.set(action,known)
     const fresh=!known.has(screen)
@@ -238,27 +246,29 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
     if(author)authorScreens.add(screen)
     return {next,branch,screen:fresh}
   }
-  const queue:{state:State;steps:Step[]}[]=[{state:structuredClone(spec.initial) as State,steps:[]}]
+  const initial=spec.transitions?core.checkpoint(core.start(spec,false)):{state:structuredClone(spec.initial)}
+  const queue:(Point&{steps:Step[]})[]=[{...initial,steps:[]}]
   allScreens.add(title(queue[0].state));authorScreens.add(title(queue[0].state))
   const visited=new Set<string>()
   let complete=true
   for(let cursor=0;cursor<queue.length;cursor++){
     if(out()){complete=false;break}
-    const {state,steps}=queue[cursor]
-    const g=group(state)
+    const point=queue[cursor]
+    const {state,steps}=point
+    const g=group(point)
     if(visited.has(g))continue
     if(visited.size>=budget.maxStates){complete=false;break}
     visited.add(g)
     let entries
-    try{entries=choicesFor(spec,state)}catch{continue}
+    try{entries=choicesFor(spec,state,point.pending)}catch{continue}
     const here=title(state)
     // Values the model put into state are vocabulary too, such as a computed status.
     for(const {value} of leaves(state as Json)){
       if(typeof value==='string'&&value.length<=40&&pool.strings.length<400&&!pool.strings.includes(value))pool.strings.push(value)
       if(typeof value==='number'&&pool.numbers.length<96&&!pool.numbers.includes(value))pool.numbers.push(value)
     }
-    const enqueue=(next:State,action:string,input:Json)=>{
-      if(!visited.has(group(next)))queue.push({state:next,steps:[...steps,{action,input}]})
+    const enqueue=(next:Point,action:string,input:Json)=>{
+      if(!visited.has(group(next)))queue.push({...next,steps:[...steps,{action,input}]})
     }
     for(const [id,a] of Object.entries(entries)){
       if(out()){complete=false;break}
@@ -266,7 +276,7 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
       const tried=new Set<string>()
       for(const input of [a.input??null,...(a.examples??[])]){
         tried.add(key(input))
-        const r=run(state,id,input,steps,true)
+        const r=run(point,id,input,steps,true)
         if(r)enqueue(r.next,id,input)
       }
       if(isControl(id)&&!id.startsWith('@event:')||a.input===undefined||a.input===null)continue
@@ -274,7 +284,7 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
         const input=apply(a.input,set)
         if(input===undefined||tried.has(key(input)))continue
         tried.add(key(input))
-        const r=run(state,id,input,steps,false)
+        const r=run(point,id,input,steps,false)
         if(r)enqueue(r.next,id,input)
       }
       // Mutate each action once per screen. Other states with the same title reuse recipes.
@@ -286,7 +296,7 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
         const reasons:Discovery['reasons']=[]
         if(r.branch)reasons.push('branch')
         if(r.screen)reasons.push('screen')
-        discoveries.push({action:id,set,input,at:here,outcome:title(r.next),reasons,steps:[...steps,{action:id,input}]})
+        discoveries.push({action:id,set,input,at:here,outcome:title(r.next.state),reasons,steps:[...steps,{action:id,input}]})
         const list=recipes.get(id)??[]
         list.push(set)
         recipes.set(id,list)
@@ -299,7 +309,7 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
           const input=apply(a.input,set)
           if(input===undefined||tried.has(key(input)))continue
           tried.add(key(input))
-          const r=run(state,id,input,steps,false)
+          const r=run(point,id,input,steps,false)
           if(r&&(r.branch||r.screen)){keep(set,input,r);single.push(set)}
         }
       }
@@ -311,12 +321,12 @@ function search(core:Core,spec:Prototype,probe:Probe,urls:Set<string>,fixtures:S
         const input=apply(a.input,set)
         if(input===undefined||tried.has(key(input)))continue
         tried.add(key(input))
-        const r=run(state,id,input,steps,false)
+        const r=run(point,id,input,steps,false)
         if(r&&(r.branch||r.screen))keep(set,input,r)
       }
     }
   }
-  if(queue.some(q=>!visited.has(group(q.state))))complete=false
+  if(queue.some(q=>!visited.has(group(q))))complete=false
   return {runs:count,states:visited.size,ms:Math.round(performance.now()-budget.started),complete,
     screens:[...allScreens].filter(s=>!authorScreens.has(s)),
     coverage:measure(traces),
@@ -366,10 +376,11 @@ export function withSynthesized<S extends State>(spec:Prototype<S>,found:Recipe[
   }
   const stable=(v:unknown)=>JSON.stringify(v,(_,x)=>x&&typeof x==='object'&&!Array.isArray(x)?
     Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x)
-  function augment<T extends Record<string,{input?:Json;examples?:Json[]}>>(entries:T,prefix=''):T{
+  function augment<T extends Record<string,{input?:Json;examples?:Json[]}>>(entries:T,prefix='',rules=false):T{
     const out={...entries} as Record<string,{input?:Json;examples?:Json[]}>
     for(const [id,a] of Object.entries(entries)){
-      const sets=byAction.get(prefix+id)
+      const event=rules&&'on' in a&&a.on==='event'
+      const sets=byAction.get((event?'@event:':prefix)+id)
       if(!sets||a.input===undefined||a.input===null)continue
       const seen=new Set([stable(a.input),...(a.examples??[]).map(stable)])
       const extra:Json[]=[]
@@ -385,6 +396,7 @@ export function withSynthesized<S extends State>(spec:Prototype<S>,found:Recipe[
     return out as T
   }
   return {...spec,
-    actions:(s:S)=>augment(spec.actions(s)),
+    ...(spec.actions?{actions:(s:S)=>augment(spec.actions!(s))}:{}),
+    ...(spec.transitions?{transitions:augment(spec.transitions,'',true)}:{}),
     ...(spec.events?{events:(s:S)=>augment(spec.events!(s),'@event:')}:{})}
 }
