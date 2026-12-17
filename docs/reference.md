@@ -403,6 +403,49 @@ are always replayed. A pending count covers known attempts left in the queue, ex
 descendants. The coverage summary reports rejected attempts and grouping. Free text, unbounded
 loops and unprovided inputs are outside this finite review.
 
+## Find inputs the examples miss
+
+Exploration, goals and property checks try each action's `input` and `examples` only, so a
+complete check is complete over inputs someone already wrote. `laguna synth` looks for the rest.
+
+```sh
+laguna synth                    # default 4,000 runs or 20 seconds
+laguna synth 20000 --seconds 60
+laguna check --synth            # properties over authored and synthesized inputs
+laguna atlas --synth            # the map and findings include them too
+```
+
+It imports a fresh copy of the model under V8 block coverage, walks reachable states, and for
+each action mutates one input field at a time. Candidate values are string and number literals
+from the model source, values from the initial state, explored states and scenario inputs,
+case and whitespace variants, strings one character past each numeric limit, and numbers next
+to each numeric literal. An input is kept when it runs a block of the model, or of the payment
+and request fixtures, that no earlier input of that action ran, or reaches a screen title that
+action had not reached. Kept single-field changes are then tried in pairs. Each action is
+mutated once per screen title; other states with that title reuse what was found there.
+
+The report lists:
+
+| Field | Meaning |
+| --- | --- |
+| `screens` | Titles reached only through synthesized inputs. |
+| `coverage` | Model blocks known, run by authored inputs, and run by all inputs. |
+| `discoveries` | The change to the default input, the full input, the screen it was found on, the outcome, why it was kept, and the steps to replay it. |
+| `rejections` | Inputs the model threw on, one per action and message. The view must not send them. |
+| `complete` | Every state group was visited within the budget. |
+
+Results are saved in `.laguna/synth.json` for the current model version. `check --synth` and
+`atlas --synth` reuse them, or run the search first when the model changed. Each discovery is a
+recipe: a field path and value applied to the action's default input in any state, offered as
+an extra example. `check --synth` raises the default state budget to 100,000 because the extra
+inputs reach more states. With no scenarios, Pico's synthesis reaches Outside delivery zone,
+Card declined and Invalid promo, and `A declined card can still be paid` goes from unexercised
+to passed.
+
+Synthesis runs model code many times in the calling process, like every other command. It
+cannot see branches inside other services or the view, and it only tries values of the kind the
+default input already has in each field.
+
 ## Explore a desktop workspace
 
 With Node 22.18 or newer, run these commands.

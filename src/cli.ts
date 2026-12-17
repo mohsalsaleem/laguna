@@ -23,6 +23,7 @@ import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
 import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
 import {writeTests} from './tests.js'
+import {synthesize,withSynthesized,type Synthesis} from './synth.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
 import {root,project,template,port,cmd,arg,call,type Call} from './args.js'
 const text=(x:unknown,pretty?:boolean)=>typeof x==='string'?x:JSON.stringify(x,null,pretty?2:undefined)
@@ -31,12 +32,13 @@ const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|reac
 laguna skill codex|claude
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
-laguna check [--model] [--strict] [--limit STATES] [--affected [--against REF]]
+laguna check [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
 laguna baseline save [--replace] [--limit STATES]
 laguna diff [--against REF] [--strict]
-laguna requirements | coverage [--strict] [--limit STATES]
-laguna audit [MAX_ACTIONS]  (read-only design findings)
-laguna atlas [MAX_ACTIONS] [--dry] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
+laguna requirements | coverage [--strict] [--limit STATES] [--synth]
+laguna synth [MAX_RUNS] [--seconds N]  (find inputs that change behaviour, under block coverage)
+laguna audit [MAX_ACTIONS] [--synth]  (read-only design findings)
+laguna atlas [MAX_ACTIONS] [--dry] [--synth] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
 laguna export FILE.html [--raw] [--sandbox]
 laguna export DIR --tests [--all] [--strict]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
@@ -133,6 +135,27 @@ async function main(){
       return g
     } finally {closeSync(fd);unlinkSync(path+'.lock')}
   }
+  // Synthesized inputs are kept per model version, so check and atlas reuse one search.
+  const synthFile=join(dir,'synth.json')
+  async function synthesized(runs?:string,seconds?:string,fresh=false):Promise<Synthesis>{
+    if(!fresh)try{
+      const kept=JSON.parse(readFileSync(synthFile,'utf8'))
+      if(kept.format===1&&kept.version===version)return kept.result
+    }catch{}
+    // Values in scenario inputs join the literals of the model source.
+    const strings:string[]=[],numbers:number[]=[]
+    const walk=(v:unknown)=>{
+      if(typeof v==='string')strings.push(v)
+      else if(typeof v==='number')numbers.push(v)
+      else if(v&&typeof v==='object')Object.values(v).forEach(walk)
+    }
+    for(const c of cases())for(const s of c.steps??[])walk(s.input)
+    const result=await synthesize(code.model,{...(runs?{runs:Number(runs)}:{}),...(seconds?{seconds:Number(seconds)}:{})},{strings,numbers})
+    mkdirSync(dir,{recursive:true})
+    writeFileSync(synthFile+'.'+process.pid,JSON.stringify({format:1,version,result}))
+    renameSync(synthFile+'.'+process.pid,synthFile)
+    return result
+  }
   let viewCheck=(code:{model:string;view:string},scenarios:Parameters<typeof driveView>[2])=>driveView(root,code,scenarios)
   async function run(c:Call,print:(x:unknown)=>void){
   const {cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}=c
@@ -152,12 +175,19 @@ async function main(){
     return print(report)
   }
   if(cmd==='requirements')return print(requirements(project)??null)
+  if(cmd==='synth'){
+    const result=await synthesized(arg,c.seconds,true)
+    return print({name:spec.name,version,...result,saved:join('.laguna','synth.json')})
+  }
   if(cmd==='check'||cmd==='coverage'){
     const scenarios=cases(),product=requirements(project)
     if(cmd==='check'&&!scenarios.length)throw Error('Provide at least one scenario')
     const view=await import(moduleURL(code.view))
     const rendered=cmd==='check'&&!flags.model?await viewCheck(code,scenarios):undefined
-    const report=assessment(spec,view,scenarios,product,Number(budget??5000),rendered)
+    const found=flags.synth?(await synthesized()).discoveries:undefined
+    const model=found?withSynthesized(spec,found):spec
+    // Synthesized inputs reach many more states, so their default state budget is larger.
+    const report={...assessment(model,view,scenarios,product,Number(budget??(found?100000:5000)),rendered),...(found?{synthesized:found.length}:{})}
     if(cmd==='check'&&report.failed.length){
       print({name:spec.name,version,files:code.files.length,...report})
       throw Error(report.failed[0].message)
@@ -182,7 +212,8 @@ async function main(){
     const goal=goalText?{name:itemName??'Explore outcome',expect:JSON.parse(goalText),
       ...(from?{from}:{}),...(budget?{limit:Number(budget)}:{})}:undefined
     const before=read()
-    const g=await expand(code,cases(),before,goal?150:Number(arg??150),goal)
+    const found=flags.synth?(await synthesized()).discoveries:undefined
+    const g=await expand(code,cases(),before,goal?150:Number(arg??150),goal,found)
     if(cmd==='audit')return print(g.review.findings)
     if(!flags.dry)update(current=>{
       if(JSON.stringify(current)!==JSON.stringify(before))throw Error('Graph changed during exploration. Retry atlas.')
@@ -196,7 +227,7 @@ async function main(){
       titles.set(name,(titles.get(name)??0)+1)
       if(!Object.keys(choicesFor(spec,n.state,n.pending)).length)terminal.push(n.id)
     }
-    return print({...report,journeys:journeys.length,checkpoints:g.nodes.length,
+    return print({...report,journeys:journeys.length,checkpoints:g.nodes.length,...(found?{synthesized:found.length}:{}),
       ...(flags.dry?{byTitle:Object.fromEntries(titles),terminal}:{} )})
   }
   if(cmd==='export'&&flags.tests){
