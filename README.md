@@ -122,6 +122,8 @@ scenario, or propose a change for you to approve in the open workspace, all as J
 | **[Journeys and Map](docs/features.md#the-workspace)** | Every checked scenario and every extra path the explorer found. Step back to any decision and choose differently. |
 | **[`check`](docs/features.md#rules-on-every-path)** | Runs the scenarios, proves rules on every reachable state with the shortest path to any violation, and clicks the real controls in a headless browser. |
 | **[`synth`](docs/features.md#synth-inputs-nobody-wrote)** | Finds inputs nobody wrote by watching which branches of the model each input runs. `check`, `atlas` and `coverage` take `--synth`. |
+| **[Declarative transitions](docs/features.md#declarative-transitions)** | Model automatic steps and named outcomes. Each intermediate state stays playable. |
+| **[Behavioral gaps](docs/features.md#behavioral-gaps)** | Find untested outcomes, missing evidence, and counterexamples. Use `explain` to see the path to a finding. |
 | **[`atlas`](docs/features.md#atlas-journeys-nobody-wrote)** | Explores beyond the scenarios, raises design questions about dead ends, loops and recovery, and finds a path to any goal you describe. |
 | **[Requirements](docs/features.md#requirements-and-coverage)** | Link requirements to scenarios and rules in `spec.json`. `coverage` finds gaps and `check --strict` enforces them. |
 | **[Behavioral versioning](docs/features.md#behavioral-versioning)** | Save approved behavior with `baseline save`. After an edit, `diff` lists every journey it moved and `check --affected` reruns only those. |
@@ -129,7 +131,7 @@ scenario, or propose a change for you to approve in the open workspace, all as J
 | **[Live review](docs/features.md#live-review-of-agent-proposals)** | An agent proposes a change; you play the saved and proposed versions side by side and approve or send it back. |
 | **[One file](docs/features.md#one-file-to-share)** | `export` writes a single offline HTML file with the whole map, the journeys and [WebMCP tools](docs/features.md#webmcp). |
 | **[Feedback](docs/features.md#reviewer-feedback)** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
-| **[Product tests](docs/features.md#testing-the-real-product)** | `export DIR --tests` turns the journeys into Playwright tests, so the real product can be checked against the prototype. |
+| **[Product tests](docs/features.md#testing-the-real-product)** | `export DIR --tests` turns journeys into Playwright tests. Add `--conformance` to compare the screens and all available actions. |
 
 ![One journey on the map: a declined card recovered with a wallet payment](docs/map.png)
 

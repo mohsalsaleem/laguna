@@ -34,7 +34,11 @@ try{
   const saved=page.frameLocator('iframe[title="Saved prototype"]')
   const proposed=page.frameLocator('iframe[title="Proposed prototype"]')
   await saved.locator('.active').getByText('Order received',{exact:true}).last().waitFor()
-  await proposed.locator('.active.proposalNew').getByRole('button',{name:'Latte'}).click()
+  const latte=proposed.locator('.active.proposalNew').getByRole('button',{name:'Latte'})
+  await latte.waitFor()
+  // Flush the cross-frame paint before sending the first pointer click.
+  await page.screenshot()
+  await latte.click()
   await proposed.locator('.active').getByText('Latte ready in 5 minutes').waitFor()
   assert.equal(send({op:'inspect'}).checkpoints,3)
   await page.locator('#proposalRequest').click()

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.10.0
+
+- Declare guarded transitions that run on actions, external events, conditions, state entry, or clock deadlines. Laguna keeps intermediate checkpoints and explores named outcomes as separate branches.
+- `laguna synth` follows automatic transitions and named outcomes when looking for inputs that reach new behavior.
+- `laguna gaps` reports counterexamples, untested outcomes, unresolved waiting states, and missing evidence. `laguna explain ID` shows how to reach a finding. Use `check --gaps --strict` to enforce the evidence checks in CI.
+- `laguna export DIR --tests --conformance` adds Playwright checks for the screen and its full set of available actions at the start and after each settled step. Product bindings can supply the expected screen and action IDs.
+
 ## 0.9.0
 
 - `laguna synth` finds action inputs the examples miss. It runs the model under V8 block coverage, mutates input fields with literals from the model source and boundary values, and keeps inputs that run a new branch or reach a new screen. `check --synth` and `atlas --synth` explore them too. With no scenarios, Pico reaches its three failure screens and proves its recovery rule.

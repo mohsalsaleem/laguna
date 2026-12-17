@@ -7,6 +7,7 @@ it comes from the examples in this repository, trimmed where marked with `…`. 
 The [reference](reference.md) has the full detail for each feature. This page is the map.
 
 - [The model](#the-model)
+- [Declarative transitions](#declarative-transitions)
 - [Checkpoints and branches](#checkpoints-and-branches)
 - [The workspace](#the-workspace)
 - [Scenarios](#scenarios)
@@ -16,6 +17,7 @@ The [reference](reference.md) has the full detail for each feature. This page is
 - [Design questions](#design-questions)
 - [Goals](#goals)
 - [Synth: inputs nobody wrote](#synth-inputs-nobody-wrote)
+- [Behavioral gaps](#behavioral-gaps)
 - [Requirements and coverage](#requirements-and-coverage)
 - [Behavioral versioning](#behavioral-versioning)
 - [People, events and time](#people-events-and-time)
@@ -56,6 +58,20 @@ state, as often as it likes, without a server. Everything else on this page foll
 ```sh
 laguna init tickets --template encore   # starter, pico, encore, library, documents, operations, alpine, react
 ```
+
+## Declarative transitions
+
+A model can declare what happens when a person acts, an event arrives, a condition
+becomes true, a state is entered, or the clock reaches a deadline. Laguna records
+each automatic step as a checkpoint and settles the chain before checking a
+scenario step. A named outcome pauses the chain so each result can be explored
+as its own branch.
+
+In the [document sync example](reference.md#declarative-transitions), saving queues
+a draft, an automatic transition starts syncing, and `laguna outcome offline`
+chooses the offline result. Reconnecting starts a new attempt. Inspect shows
+which rule created each checkpoint, and Atlas reports which rules ran during
+exploration.
 
 ## Checkpoints and branches
 
@@ -264,6 +280,21 @@ three rules over all 16,695 states in about two seconds, where plain `check` sto
 `.laguna/synth.json` for the current model version and reused until the model changes.
 `laguna synth 20000 --seconds 60` gives the search more room.
 
+## Behavioral gaps
+
+In a fresh Encore project, run the gap check and explain its failure.
+
+```sh
+laguna gaps --synth
+laguna explain GAP-5fcfb54fa3b7 --synth
+```
+
+The explanation reports `seats → lawn → pay` and the failing state, where one
+lawn ticket with code `CREW` produces a total of `-2200` cents. Gap reports also
+flag untested named outcomes, missing requirement evidence, and potential omissions
+such as waiting states with no sampled exit. `laguna check --gaps --strict` treats
+incomplete evidence as a failure in CI. [Gap types and search limits](reference.md#find-missing-behavior)
+
 ## Requirements and coverage
 
 An optional `spec.json` links requirements to the scenarios and rules that demonstrate them, and
@@ -442,6 +473,12 @@ That writes one Playwright test per journey, a runner, the journeys as plain JSO
 each action and field to the product's UI. Controls made with Laguna's `button()` carry
 `data-laguna-action` and `data-laguna-input`, so a product built from the same components needs
 fewer bindings. `--strict` fails on any asserted field the bindings cannot verify.
+
+Add `--conformance` when exporting to check the initial screen and every settled
+step for the expected title and set of visible, enabled actions. A mismatch
+reports the journey and step, along with missing or unexpected actions. Use the
+`screen` and `actionIds` bindings when the product uses different titles or
+control markers. [Conformance reference](reference.md#compare-screens-and-available-actions)
 
 ## View kits and service fixtures
 
