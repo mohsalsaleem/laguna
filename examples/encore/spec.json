@@ -1,0 +1,13 @@
+{
+  "actors": ["fan"],
+  "entities": ["ticket", "order"],
+  "requirements": [
+    {"id":"ENC-01","description":"Fans can buy tickets for any tier that has seats.","scenarios":["Two lawn tickets","Floor sold out, balcony instead"]},
+    {"id":"ENC-02","description":"Discounts lower the price but never below zero.","scenarios":["Student discount","Group of six"],"properties":["Total is never negative"]},
+    {"id":"ENC-03","description":"An unknown code never loses the fan's seats.","scenarios":["Unknown code, then pay"],"properties":["A rejected code can still be paid"]},
+    {"id":"ENC-04","description":"Fans can cancel for a refund.","scenarios":["Refund"]}
+  ],
+  "decisions": [
+    {"id":"D-01","question":"Do discounts stack?","answer":"Student and group discounts stack. Only one code applies."}
+  ]
+}

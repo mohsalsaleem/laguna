@@ -14,6 +14,7 @@ const reactFiles=['package.json','model.ts','view.tsx','result.tsx','scenarios.j
 export const catalog = [
   {name:'starter', title:'Coffee pickup', folder:'starter'},
   {name:'pico', title:'Pico food delivery', folder:'examples/pico'},
+  {name:'encore', title:'Encore tickets', folder:'examples/encore'},
   {name:'library', title:'Fieldnotes Library', folder:'examples/library'},
   {name:'documents', title:'Margin shared notes', folder:'examples/documents'},
   {name:'operations', title:'Relay service operations', folder:'examples/operations'},

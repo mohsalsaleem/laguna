@@ -5,7 +5,7 @@ import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
-const demos={alpine:'sample',coffee:'starter',library:'examples/library',pico:'examples/pico',relay:'examples/operations'}
+const demos={alpine:'sample',coffee:'starter',encore:'examples/encore',library:'examples/library',pico:'examples/pico',relay:'examples/operations'}
 const temp=mkdtempSync(join(tmpdir(),'laguna-site-'))
 const output=join(root,'site','try')
 const changed=[]
