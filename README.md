@@ -87,6 +87,7 @@ Laguna keeps the state and shows all the paths.
 | **Journeys and Map** | Every checked scenario and every extra path the explorer found. Step back to any decision and choose differently. |
 | **`check`** | Runs the scenarios, verifies rules on every reachable state, and clicks the real controls in a headless browser. |
 | **`atlas`** | Explores beyond the scenarios and raises design questions: dead ends, loops, failures with no way to recover. |
+| **`synth`** | Finds inputs nobody wrote an example for by watching which branches of the model each input runs. `check --synth` and `atlas --synth` explore them. |
 | **Live review** | An agent proposes a change; you compare it with the saved version and approve or send it back. |
 | **Feedback** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
 | **One file** | `export` writes a single offline HTML file with the full scenarios and [WebMCP tools](docs/reference.md#webmcp-in-shared-html). |

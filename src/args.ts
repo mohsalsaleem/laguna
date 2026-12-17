@@ -19,20 +19,21 @@ const actor=option('actor')
 const budget=option('limit')
 const goalText=option('goal')
 const other=option('diff')
+const seconds=option('seconds')
 const against=option('against')
 function flag(name:string){
   const i=args.indexOf('--'+name)
   if(i>=0)args.splice(i,1)
   return i>=0
 }
-const flags={affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests')}
+const flags={affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests'),synth:flag('synth')}
 export const port=Number(option('port',process.env.PORT??'3000'))
 export const [cmd,arg,data]=args
 // Everything a command needs, so a running dev server can run it for another process.
 export interface Call {
-  cmd:string;against?:string;actor?:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string
+  cmd:string;against?:string;actor?:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string;seconds?:string
   flags:typeof flags;input?:string
   // Indented JSON for a person at a terminal, one line for a program reading a pipe.
   pretty?:boolean
 }
-export const call:Call={cmd,against,actor,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags,pretty:process.stdout.isTTY===true}
+export const call:Call={cmd,against,actor,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,seconds,flags,pretty:process.stdout.isTTY===true}

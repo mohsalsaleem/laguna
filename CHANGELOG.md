@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `laguna synth` finds action inputs the examples miss. It runs the model under V8 block coverage, mutates input fields with literals from the model source and boundary values, and keeps inputs that run a new branch or reach a new screen. `check --synth` and `atlas --synth` explore them too. With no scenarios, Pico reaches its three failure screens and proves its recovery rule.
+
 - On the Laguna website's own demos, the logo in the workspace goes back to the landing page. Everywhere else it is not a link.
 - The website lists the five live prototypes as links in place of an embedded preview.
 
