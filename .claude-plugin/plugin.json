@@ -1,6 +1,6 @@
 {
   "name": "laguna",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "A prototype runtime with first-class agent support. Your agent writes a small state model and view; Laguna runs every path, keeps every state, and lets you both explore, check and share it.",
   "author": {
     "name": "Mohamed Saleem",
