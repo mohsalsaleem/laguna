@@ -255,6 +255,63 @@ excludes the browser. Projects without a spec can still check scenarios and prop
 Exported HTML includes the spec and decisions. **Coverage** shows model results at export
 time, independent of later exploration or product tests.
 
+## Behavioral versioning
+
+Save an approved model before changing a feature. Run these commands inside a project.
+
+```sh
+laguna check --strict
+laguna baseline save
+git add laguna.baseline.json
+```
+
+Review and commit the file with the project. It contains synthetic state, action inputs,
+scenarios, requirements and decisions in plain text. Check the contents before sharing.
+Saving requires passing model checks and at least one scenario. It does not run a browser.
+The saved exploration starts fresh, independent of local edits to the map or selection.
+The file includes representative paths from up to 500 exploration attempts. Check
+`pending` and `rejected` for limits on that evidence.
+
+After changing the project:
+
+```sh
+laguna diff
+laguna diff --against main
+laguna check --affected
+laguna check --affected --against main --model
+```
+
+The default comparison reads the local baseline. With `--against REF`, Git reads the
+committed baseline at the same project path on that revision. This works in subfolders
+and leaves the working tree untouched. Historical model code is never executed.
+
+Laguna replays the approved scenarios with their original assertions against today's model,
+even if you edited or deleted their current definitions. It follows recorded actions and
+inputs from the root instead of relying on checkpoint IDs. In the report:
+
+- `regressions` lists broken expectations, removed scenarios, properties or requirements,
+  lost requirement evidence and invalid seed journeys.
+- `paths` shows the commands leading to the first blocked edge on each branch, changed
+  fields with their values, screen titles and changes to available actions by actor.
+  A newly available action can indicate a permission change. Inspect the path to decide
+  whether that change was intended.
+- `screens` compares observed titles. Missing titles in a bounded search do not prove
+  unreachability. `properties` compares names and function source fingerprints. Current
+  properties run again, but a fingerprint alone cannot capture changes to closed-over data.
+- `affected` lists impacted scenarios and requirement IDs. Give scenarios an optional unique
+  `id` before saving to keep their identity across renames. Otherwise the name identifies
+  the scenario. Update links in spec.json when renaming evidence.
+
+`diff` checks the model only. `check --affected` also drives the selected scenarios in
+the browser. A changed view selects every scenario. All model scenarios and properties
+still run. Use a full check before approval, especially when browser behavior depends on
+code outside the view bundle.
+
+Both commands fail on regressions or failed checks. Add `--strict` for a CI gate that also
+fails on any observed change or inconclusive comparison. After reviewing an intentional
+change, run `laguna baseline save --replace` and review the resulting Git diff. Use
+`--limit N` to set the property search budget. Comparisons inherit the saved limit.
+
 ## Map journeys with atlas
 
 ```sh
@@ -549,6 +606,7 @@ The process exits with status 1 at EOF if any request failed.
 | `capture` | Replay the path to `from` or the selection and return a portable named scenario. |
 | `requirements` | Read the optional spec as `product`. |
 | `coverage` | Evaluate model evidence. Both coverage and check support `strict:true` and a numeric `limit`. |
+| `diff` | Replay the approved baseline. Supports `against`, `strict` and `limit`. Use `check` with `affected:true` for targeted browser checks. |
 | `check` | Run the named scenarios, properties and the rendered-view check without saving a graph. `model:true` skips the browser. |
 | `atlas` | Map checked and additional journeys, save the review and report coverage. Optional `limit` defaults to 150. |
 

@@ -11,7 +11,7 @@ export interface Assertions {
   expectUnchanged?:string[]
   expectScreen?:string
 }
-export interface Scenario {name:string;steps:(Command&Assertions)[];expect:State}
+export interface Scenario {id?:string;name:string;steps:(Command&Assertions)[];expect:State}
 
 function validateAssertions(a:Assertions){
   if(a.expect!==undefined&&(!a.expect||typeof a.expect!=='object'||Array.isArray(a.expect)||!Object.keys(a.expect).length))
@@ -32,11 +32,14 @@ export function validate(spec:Prototype,view:View,scenarios:Scenario[]){
     if(typeof n.title!=='string'||!n.title.trim())throw Error('Missing title at '+n.id)
   }
   if(!Array.isArray(scenarios)||!scenarios.length)throw Error('Provide at least one scenario')
-  const names=new Set<string>()
-  scenarios.forEach(({name,steps,expect},index)=>{
+  const names=new Set<string>(),ids=new Set<string>()
+  scenarios.forEach(({id,name,steps,expect},index)=>{
     if(typeof name!=='string'||!name.trim()||!Array.isArray(steps)||!steps.length||!expect)
       throw Error('Scenario '+(index+1)+' needs a name, steps and expected fields')
     if(names.has(name))throw Error('Duplicate scenario '+name)
+    if(id!==undefined&&(typeof id!=='string'||!id.trim()||id!==id.trim())||ids.has(id??name))
+      throw Error('Invalid or duplicate scenario ID '+(id??name))
+    ids.add(id??name)
     names.add(name)
     validateAssertions({expect})
   })

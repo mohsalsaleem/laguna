@@ -16,6 +16,7 @@ import {encode,decode,extend,appendix,superseded,batches,type Header} from './st
 import {watch} from 'node:fs'
 import type {ServerResponse} from 'node:http'
 import type {Checkpoint,Graph,Prototype} from './core.js'
+import {compare,saveBaseline} from './baseline.js'
 import {validate} from './check.js'
 import {assessment,requirements} from './coverage.js'
 import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
@@ -31,7 +32,9 @@ const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|reac
 laguna skill codex|claude
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
-laguna check [--model] [--strict] [--limit STATES] [--synth]
+laguna check [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
+laguna baseline save [--replace] [--limit STATES]
+laguna diff [--against REF] [--strict]
 laguna requirements | coverage [--strict] [--limit STATES] [--synth]
 laguna synth [MAX_RUNS] [--seconds N]  (find inputs that change behaviour, under block coverage)
 laguna audit [MAX_ACTIONS] [--synth]  (read-only design findings)
@@ -158,6 +161,19 @@ async function main(){
   const {cmd,arg,data,from,name:itemName,limit:budget,goal:goalText,diff:other,flags}=c
   let status=0
   await (async()=>{
+  if(c.against!==undefined&&cmd!=='diff'&&!(cmd==='check'&&flags.affected))throw Error('Use --against with diff or check --affected')
+  if(flags.affected&&cmd!=='check')throw Error('Use --affected with check')
+  if(cmd==='baseline'){
+    if(arg!=='save')throw Error('Use laguna baseline save [--replace]')
+    return print(await saveBaseline(project,code,spec,cases(),flags.replace,Number(budget??5000)))
+  }
+  if(cmd==='diff'||cmd==='check'&&flags.affected){
+    const report=await compare(project,code,spec,cases(),{
+      against:c.against,strict:flags.strict,affected:flags.affected,limit:budget===undefined?undefined:Number(budget)
+    },flags.affected&&!flags.model?viewCheck:undefined)
+    if(!report.ok)status=1
+    return print(report)
+  }
   if(cmd==='requirements')return print(requirements(project)??null)
   if(cmd==='synth'){
     const result=await synthesized(arg,c.seconds,true)
