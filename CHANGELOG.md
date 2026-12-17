@@ -2,10 +2,20 @@
 
 ## Unreleased
 
-- `laguna synth` finds action inputs the examples miss. It runs the model under V8 block coverage, mutates input fields with literals from the model source and boundary values, and keeps inputs that run a new branch or reach a new screen. `check --synth` and `atlas --synth` explore them too. With no scenarios, Pico reaches its three failure screens and proves its recovery rule.
+## 0.9.0
 
+- `laguna synth` finds action inputs the examples miss. It runs the model under V8 block coverage, mutates input fields with literals from the model source and boundary values, and keeps inputs that run a new branch or reach a new screen. `check --synth` and `atlas --synth` explore them too. With no scenarios, Pico reaches its three failure screens and proves its recovery rule.
+- Save approved behavior with `laguna baseline save`, compare with `laguna diff --against REF`, and rerun affected journeys with `laguna check --affected`.
+- Simulations can switch actors, deliver external events, and advance a virtual clock. Scenarios can check action availability and state at each step.
+- Link requirements and open decisions to scenario and property evidence in `spec.json`. The CLI and HTML export report coverage, and `check --strict` fails on incomplete evidence.
+- Shared HTML embeds scenarios and exposes offline WebMCP tools for operating the prototype, running checks, and reading results.
+- At overview scale, the map groups checkpoints using an indexed layout. A worker runs supported model transitions in isolation.
 - On the Laguna website's own demos, the logo in the workspace goes back to the landing page. Everywhere else it is not a link.
-- The website lists the five live prototypes as links in place of an embedded preview.
+- The website lists six live prototypes, including the new Encore example.
+- Encore is a ticket checkout whose scenarios, rules and requirements all pass while it still lets a discount code push the total below zero. `laguna synth` finds the code and `check --synth` returns the three steps that reach a negative total. `laguna init --template encore` copies the example.
+- `docs/features.md` describes every feature with the command that uses it and real output, and `examples/README.md` says what each template shows.
+- The README opens with what Laguna finds that tests miss, using Encore and Pico.
+- `npm run tour` runs synth, the rule check, coverage, a behavioral diff and a two-person flow on fresh copies of the examples and prints the results. A test checks that the tour still finds what it says it finds, and another, when a browser is present, runs `check` on every template.
 
 ## 0.8.0
 

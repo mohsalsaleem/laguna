@@ -1,6 +1,6 @@
 {
   "name": "@mohsalsaleem/laguna",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "A prototype runtime with first-class agent support: a state model, every path run, every state kept, checked journeys and one HTML file to share",
   "keywords": [
     "prototype",
@@ -78,6 +78,7 @@
     "start": "node cli.js dev",
     "test": "node --test",
     "laguna": "node cli.js",
+    "tour": "npm run build && node scripts/tour.mjs",
     "test:review": "npm run build && node scripts/verify-review.mjs",
     "test:pack": "node scripts/verify-package.js",
     "build": "node scripts/build.mjs",
