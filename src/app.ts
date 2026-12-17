@@ -801,6 +801,7 @@ function inspect(){
   for(const finding of graph.review?.findings??[])
     if(finding.at===n.id)box.append(heading('Design review'),finding.question)
   if(n.parent)box.append(btn('← '+n.parent+' / '+n.label,()=>run({from:n.parent!})))
+  if(n.trigger)box.append(heading('Transition'),n.trigger.on+' · '+n.trigger.id+' · '+n.trigger.reason)
   if(n.input!=null)box.append(heading('Submitted input'),h('pre',{},JSON.stringify(n.input,null,2)))
   box.append(heading('State'),h('pre',{},JSON.stringify(n.state,null,2)),heading('Actions'))
   if(!n.actions.length)box.append('End of journey')
@@ -899,18 +900,26 @@ draw()
 
 // Simulation controls live outside the prototype so an incoming event never
 // masquerades as a control available to the person using the app.
-if(spec.actors||spec.clock||spec.events){
+const rules=Object.values(spec.transitions??{})
+const hasEvents=spec.events||rules.some(t=>t.on==='event')
+if(spec.actors||spec.clock||hasEvents||rules.some(t=>t.outcomes)){
   const panel=h('dialog',{id:'simulation','aria-labelledby':'simulationTitle'})
   const apply=(command:Command)=>{panel.close();void run(command,true)}
   const open=()=>{
-    const {state,actions}=observe(spec,graph)
+    const {state,actions,outcomes}=observe(spec,graph)
     panel.replaceChildren(h('form',{method:'dialog'},h('button',{'aria-label':'Close simulation'},'×')),
       h('h2',{id:'simulationTitle'},'Simulate · '+graph.active))
+    if(outcomes){
+      panel.append(h('h3',{},actions[0].label),h('div',{},outcomes.map(outcome=>
+        h('button',{onclick:()=>apply({outcome})},outcome))))
+      panel.showModal()
+      return
+    }
     if(spec.actors){
       panel.append(h('h3',{},'View as'),h('div',{},spec.actors.map(actor=>
         h('button',{disabled:state.actor===actor,onclick:()=>apply({actor})},actor))))
     }
-    if(spec.events){
+    if(hasEvents){
       const events=actions.filter(a=>a.id.startsWith('@event:'))
       panel.append(h('h3',{},'External events'))
       if(!events.length)panel.append(h('small',{},'No events available here'))

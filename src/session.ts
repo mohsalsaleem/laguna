@@ -5,6 +5,7 @@ import {createInterface} from 'node:readline'
 import {author,captureScenario,inspectForAgent,StepError} from './agent.js'
 import {contextFor,resolveViewport,start,type Graph,type Prototype} from './core.js'
 import {compare} from './baseline.js'
+import {gaps,checkGaps} from './gaps.js'
 import {assessment,requirements} from './coverage.js'
 import {replay,type Scenario} from './check.js'
 import {driveView,type ViewReport} from './rendered.js'
@@ -15,8 +16,9 @@ import {expand} from './tasks.js'
 import {listNotes} from './inbox.js'
 
 const fields={
+  gaps:['limit','strict'],explain:['gap','limit'],
   draft:[],propose:['title','steps','focus','replaces','draft'],feedback:[],
-  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],requirements:[],coverage:['strict','limit'],diff:['against','strict','limit'],check:['model','strict','limit','affected','against'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
+  context:['from','action','fields'],inspect:['from'],capture:['from','name','fields'],preview:['steps','focus'],apply:['steps','focus'],requirements:[],coverage:['strict','limit'],diff:['against','strict','limit'],check:['gaps','model','strict','limit','affected','against'],atlas:['limit'],audit:['limit'],goal:['name','expect','from','limit']
 }
 
 type ViewCheck=(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>
@@ -53,6 +55,13 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
       if(msg.op==='draft')return {ok:true,id,revision,saved:false,folder:openDraft(project)}
       const spec:Prototype=(await import(moduleURL(code.model))).default
       const info={ok:true,id,op:msg.op,version,revision,saved:false}
+      if(msg.op==='gaps'||msg.op==='explain'){
+        if(msg.op==='explain'&&typeof msg.gap!=='string')throw Error('Provide a gap ID')
+        const report=gaps(spec,JSON.parse(tests),requirements(project),msg.limit,msg.gap)
+        const ok=msg.op==='explain'||report.status!=='failed'&&(!msg.strict||report.status==='passed')
+        return {...info,...report,ok}
+      }
+      if(msg.gaps&&msg.affected)throw Error('Use gaps with a full check')
       if(msg.op==='diff'||msg.op==='check'&&msg.affected){
         const result=await compare(project,code,spec,JSON.parse(tests),msg,
           msg.affected&&!msg.model?viewCheck:undefined)
@@ -80,7 +89,7 @@ export function createSession(project:string,viewCheck:ViewCheck=(code,scenarios
         if(msg.op==='check'&&!scenarios.length)throw Error('Provide at least one scenario')
         const view=await import(moduleURL(code.view))
         const rendered=msg.op==='check'&&msg.model!==true?await viewCheck(code,scenarios):undefined
-        const report=assessment(spec,view,scenarios,requirements(project),msg.limit,rendered)
+        const report=(msg.gaps?checkGaps:assessment)(spec,view,scenarios,requirements(project),msg.limit,rendered)
         const ok=report.status!=='failed'&&(!msg.strict||report.status==='passed')
         return {...info,...report,ok}
       }

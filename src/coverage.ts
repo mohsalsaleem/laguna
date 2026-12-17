@@ -54,7 +54,7 @@ export function requirements(project:string):ProductSpec|undefined{
 
 type Outcome='passed'|'failed'|'missing'|'inconclusive'|'unexercised'
 type Results=ReturnType<typeof evaluate>
-function coverage(product:ProductSpec,results:Results,view?:ViewReport){
+export function coverage(product:ProductSpec,results:Results,view?:ViewReport){
   const scenarios=new Map<string,Outcome>(),properties=new Map<string,Outcome>()
   for(const name of results.passed)scenarios.set(name,'passed')
   for(const f of results.failed)scenarios.set(f.name,'failed')
@@ -84,18 +84,18 @@ function coverage(product:ProductSpec,results:Results,view?:ViewReport){
 }
 
 // Coverage and exports run the model only. A full check also incorporates browser evidence.
-export function assessment(spec:Prototype,view:View,cases:Scenario[],product?:ProductSpec,limit=5000,rendered?:ViewReport){
+export function assessment(spec:Prototype,view:View,cases:Scenario[],product?:ProductSpec,limit=5000,rendered?:ViewReport,verified?:Results){
   if(!Number.isSafeInteger(limit)||limit<1)throw Error('Expected a positive verification limit')
   if(!Array.isArray(cases))throw Error('Expected an array of scenarios')
   const seed=cases.length?validate(spec,view,cases):undefined
-  const results=evaluate(spec,cases,limit)
+  const results=verified??evaluate(spec,cases,limit)
   const {passed,failed,properties}=results
   const report=product?coverage(product,results,rendered):undefined
   const failure=!!(failed.length||properties?.failed.length||rendered&&'failed' in rendered&&rendered.failed.length)
-  const incomplete=!!(properties?.inconclusive.length||properties?.unexercised.length||
+  const incomplete=!!(spec.transitions&&properties&&!properties.complete||properties?.inconclusive.length||properties?.unexercised.length||
     rendered&&'skipped' in rendered||report&&(report.total!==report.counts.covered||report.unresolved.length))
   return {passed,failed,properties,coverage:report,view:rendered,
     checkpoints:seed?.nodes.length,selected:seed?.active,
-    status:failure?'failed':incomplete||!cases.length&&!properties?'inconclusive':'passed'}
+    status:failure?'failed':incomplete||!cases.length&&!Object.keys(spec.properties??{}).length?'inconclusive':'passed'}
 }
 export type Assessment=ReturnType<typeof assessment>

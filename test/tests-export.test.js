@@ -95,3 +95,34 @@ test('product tests enforce intermediate actions, titles and explicit fields, wi
   file.strict=true
   await assert.rejects(runJourney(page,journey,bindings),/required field optional/)
 })
+
+test('conformance checks the full visible action set and every screen on a separate product',async t=>{
+  const {chromium}=await import('playwright-core').catch(()=>({}))
+  const executablePath=browserPath()
+  if(!chromium||!executablePath)return t.skip('Requires Chromium and playwright-core')
+  const dir=join(out,'conformance')
+  exportTests(dir,'--all','--conformance')
+  const {file,journeys,runJourney}=await import(pathToFileURL(join(dir,'laguna.run.mjs')).href)
+  assert.deepEqual(file.start.actionIds,['order'])
+  assert.ok(journeys.some(j=>j.kind==='additional'))
+  const browser=await chromium.launch({executablePath,args:process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]})
+  t.after(()=>browser.close())
+  const page=await browser.newPage()
+  page.setDefaultTimeout(3000)
+  const url='http://localhost/prototype.html'
+  await page.route(url,r=>r.fulfill({path:join(dir,'prototype.html')}))
+  for(const journey of journeys)await runJourney(page,journey,{url,conformanceTimeout:0})
+  const bindings={conformanceTimeout:0,
+    start:async page=>page.setContent(`<title>Choose a drink</title>
+      <button data-laguna-action="order" data-laguna-input='{"drink":"Latte"}'
+        onclick="document.title='Order received';this.hidden=true;document.querySelector('#back').hidden=false">Order</button>
+      <button hidden id="back" data-laguna-action="back">New order</button>
+      <button disabled data-laguna-action="admin">Disabled</button>`),
+    expect:{drink:async(page,v)=>assert.equal(await page.locator('#back').isVisible(),v==='Latte'),
+      screen:async(page,v)=>assert.equal(await page.title(),v==='menu'?'Choose a drink':'Order received')}}
+  const check=async(overrides={})=>runJourney(page,journeys[0],{...bindings,...overrides})
+  await check()
+  await assert.rejects(check({actionIds:()=>['order','delete']}),/at the start.*unexpected actions delete/)
+  await assert.rejects(check({actionIds:()=>[]}),/missing actions order/)
+  await assert.rejects(check({actions:{order:async page=>page.evaluate(()=>document.title='Lost')}}),/step 1.*expected screen.*Lost.*missing actions back.*unexpected actions order/)
+})

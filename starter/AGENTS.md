@@ -2,12 +2,14 @@ Build the requested prototype in this folder by editing model.js, view.js and sc
 Keep model.js and view.js self-contained ES modules. Fake data only. Do not edit the Laguna runtime.
 Use `laguna`, or `node /path/to/laguna/cli.js` when it is not installed.
 
-model.js default-exports {name, initial, title(state), actions(state), journey?, properties?}.
+model.js default-exports {name, initial, title(state), actions(state)?, transitions?, journey?, properties?}.
 - initial: plain JSON. title: a short name for the current screen.
 - actions(state): only the actions valid now, as {id: {label, input?, examples?, run(state, input)}}.
   run is pure and returns the whole next state. Throw on invalid input. No DOM, randomness,
   clock, network or shared mutable state. input is the default; examples are other inputs to try.
-- journey: [{from?, action, input?}] seeds the map. IDs start at s1. A last {from:'s1'} selects home.
+- transitions can replace or extend actions. Use {id: {on:'condition', when, run}} for automatic
+  steps or {id: {on:'entry', when, outcomes:{success, offline}}} for named results.
+- journey: [{from?, action, input?}] seeds the map. IDs start at s1. The root precedes automatic steps.
 - properties: {name: state => boolean} must hold everywhere. {name: {when, reach}} means every
   state matching when can still reach a state matching reach.
 

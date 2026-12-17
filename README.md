@@ -72,6 +72,15 @@ laguna export dinner.html            # one file to share
 Templates: `starter`, `pico`, `encore`, `library`, `documents` (people, events and time),
 `operations` (desktop), `alpine` and `react`. [examples/](examples/README.md) says what each one shows.
 
+Run [`laguna gaps`](docs/reference.md#find-missing-behavior) to find untested outcomes,
+unresolved waiting states and missing requirement evidence. Use
+[`--conformance`](docs/reference.md#compare-screens-and-available-actions) when exporting
+Playwright tests to compare each product screen and its available actions with the model.
+
+Use [declarative transitions](docs/reference.md#declarative-transitions) to model
+what happens after a click, when a condition becomes true or when a deadline arrives.
+Laguna keeps intermediate states and explores each named outcome as a separate branch.
+
 ## Use it with your coding agent
 
 Add the skill, then describe the flow you want. The skill is one short page; a first build

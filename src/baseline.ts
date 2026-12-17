@@ -8,7 +8,7 @@ import {join} from 'node:path'
 import {atlas} from './atlas.js'
 import {replay,type Scenario} from './check.js'
 import {assessment,requirements as readSpec,type ProductSpec} from './coverage.js'
-import {actions,key,observe,start,step,type Graph,type Prototype,type Json} from './core.js'
+import {actions,key,observe,recordedStep,start,step,type Graph,type Prototype,type Json} from './core.js'
 import {moduleURL,type Sources} from './project.js'
 import type {ViewReport} from './rendered.js'
 
@@ -28,8 +28,8 @@ function changes<T>(before:T[],after:T[],id:(item:T)=>string){
   }
 }
 function snapshot(spec:Prototype,graph:Graph,id:string){
-  const {title,state}=observe(spec,graph,id)
-  const choices=Object.entries(actions(spec,state)).map(([id,a])=>({
+  const {title,state,pending}=observe(spec,graph,id)
+  const choices=Object.entries(actions(spec,state,pending)).map(([id,a])=>({
     id,label:a.label,input:a.input??null,examples:a.examples??[]
   }))
   return {title,state,choices}
@@ -110,7 +110,7 @@ function comparePaths(base:Baseline,spec:Prototype){
     // Report the first broken edge, not every descendant of that edge.
     if(i&&!from)continue
     try{
-      if(i)g=step(spec,g,{from,action:old.action,input:old.input})
+      g=i?recordedStep(spec,g,from!,old.action!,old.input):step(spec,g,{from:g.nodes[0].id})
       mapped.set(i,g.active)
       const now=snapshot(spec,g,g.active)
       const fields=[...new Set([...Object.keys(old.state),...Object.keys(now.state)])].filter(k=>

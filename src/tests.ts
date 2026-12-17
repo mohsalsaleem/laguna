@@ -1,30 +1,32 @@
 // Turns a prototype's journeys into tests that run against a real page.
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {start,observe,checkpoint,isControl} from './core.js'
+import {start,observe,checkpoint,automatic,isControl} from './core.js'
 import type {Graph,Json,Prototype,State} from './core.js'
 import {replay,type Scenario,type Assertions} from './check.js'
 
-interface Step extends Assertions {simulation?:boolean;action:string;label:string;input:Json;title:string;state:State}
+interface Step extends Assertions {actionIds?:string[];simulation?:boolean;action:string;label:string;input:Json;title:string;state:State}
 interface Journey {name:string;kind:'checked'|'additional';steps:Step[];expect?:State}
 
 // Each step records what the model says is true afterwards. A test compares the page with that.
-export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph){
+export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph,conformance=false){
   const journeys:Journey[]=[]
   const origin=start(spec,false)
   const first=observe(spec,origin)
+  const controls=(node:ReturnType<typeof observe>)=>conformance?
+    {actionIds:node.actions.filter(a=>!a.simulation).map(a=>a.id).sort()}:{}
   for(const scenario of scenarios){
     // Use the exact checkpoints whose assertions passed. Re-running the model
     // to generate expectations could silently diverge from the validated trace.
     const ends:string[]=[]
     const graph=replay(spec,origin,scenario,undefined,ends)
     const assertions=new Map(ends.map((id,i)=>{
-      const {action,actor,event,advance,input,...checks}=scenario.steps[i]
+      const {action,actor,event,outcome,advance,input,...checks}=scenario.steps[i]
       return [id,checks]
     }))
     const steps:Step[]=[]
     for(let n=checkpoint(graph);n.parent;n=checkpoint(graph,n.parent)){
-      steps.unshift({...assertions.get(n.id),action:n.action!,label:n.label??n.action!,input:n.input??null,
+      steps.unshift({...assertions.get(n.id),...(conformance?controls(observe(spec,graph,n.id)):{}),action:n.action!,label:n.label??n.action!,input:n.input??null,
         title:spec.title(structuredClone(n.state)),state:n.state})
     }
     journeys.push({name:scenario.name,kind:'checked',steps,expect:scenario.expect})
@@ -37,12 +39,25 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
     if(!path.length)continue
     journeys.push({name:journey.name,kind:'additional',steps:path.map(node=>{
       const before=observe(spec,explored!,node.parent!),now=observe(spec,explored!,node.id)
-      return {action:node.action!,label:before.actions.find(a=>a.id===node.action)?.label??node.action!,input:node.input??null,title:now.title,state:now.state}
+      return {...controls(now),action:node.action!,label:before.actions.find(a=>a.id===node.action)?.label??node.action!,input:node.input??null,title:now.title,state:now.state}
     })})
   }
-  if(spec.actors||spec.events||spec.clock)for(const journey of journeys)
+  // A product interaction already runs the entire automatic chain. Assert its
+  // settled result without asking the product driver to click a forced edge.
+  if(spec.transitions)for(const journey of journeys){
+    const steps:Step[]=[]
+    for(const edge of journey.steps){
+      if(!automatic(edge.action))steps.push(edge)
+      else if(steps.length){
+        const {action,label,input,...result}=edge
+        Object.assign(steps.at(-1)!,result)
+      }
+    }
+    journey.steps=steps
+  }
+  if(spec.actors||spec.events||spec.clock||spec.transitions)for(const journey of journeys)
     for(const step of journey.steps)if(isControl(step.action))step.simulation=true
-  return {laguna:'journeys',name:spec.name,start:{title:first.title,state:first.state},journeys}
+  return {laguna:'journeys',name:spec.name,start:{...controls(first),title:first.title,state:first.state},journeys}
 }
 
 // The prototype as an ordinary page: one screen at a time, no workspace around it.
@@ -79,8 +94,8 @@ laguna.reset()`
     '}</style><div id="app"></div><script type="importmap">'+JSON.stringify({imports})+'</script><script type="module">'+script.replaceAll('</','<\\/')+'</script></html>'
 }
 
-export function writeTests(root:string,dir:string,code:{model:string;view:string},spec:Prototype,scenarios:Scenario[],explored?:Graph,strict=false){
-  const file={...journeysFile(spec,scenarios,explored),strict}
+export function writeTests(root:string,dir:string,code:{model:string;view:string},spec:Prototype,scenarios:Scenario[],explored?:Graph,strict=false,conformance=false){
+  const file={...journeysFile(spec,scenarios,explored,conformance),strict,conformance}
   mkdirSync(dir,{recursive:true})
   writeFileSync(join(dir,'laguna.journeys.json'),JSON.stringify(file,null,1)+'\n')
   writeFileSync(join(dir,'prototype.html'),appPage(root,code,spec))

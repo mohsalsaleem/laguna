@@ -35,7 +35,7 @@ export function connectWebMCP(context:ModelContext,spec:Prototype,scenarios:Scen
   register('laguna_list','List embedded scenarios with steps and expectations, journeys with checkpoint IDs, and design findings.',
     {},[],()=>{
       const {review}=current()
-      return {name:spec.name,scenarios,journeys:review?.journeys??[],findings:review?.findings??[]}
+      return {name:spec.name,scenarios,rules:review?.rules,journeys:review?.journeys??[],findings:review?.findings??[]}
     },true)
   if(spec.actors){
     register('laguna_get_actors','List simulated actors and the active perspective.',{},[],
@@ -47,7 +47,14 @@ export function connectWebMCP(context:ModelContext,spec:Prototype,scenarios:Scen
         return inspect()
       })
   }
-  if(spec.events)register('laguna_emit_event','Deliver an external event using its name without the @event: prefix.',
+  const rules=Object.values(spec.transitions??{})
+  if(rules.some(t=>t.outcomes))register('laguna_choose_outcome','Choose a named outcome from the current checkpoint.',
+    {outcome:{type:'string'}},['outcome'],({outcome})=>{
+      if(typeof outcome!=='string')throw Error('Expected an outcome')
+      show(step(spec,current(),{outcome}))
+      return inspect()
+    })
+  if(spec.events||rules.some(t=>t.on==='event'))register('laguna_emit_event','Deliver an external event using its name without the @event: prefix.',
     {event:{type:'string'},input:{description:'Event input'}},['event'],({event,input})=>{
       if(typeof event!=='string')throw Error('Expected an event')
       show(step(spec,current(),{event,input}))
