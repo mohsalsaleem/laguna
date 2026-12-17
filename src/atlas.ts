@@ -47,7 +47,7 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     const from=queue[cursor]
     const n=observe(spec,g,from)
     const recorded=lookup(from).state
-    const entries=choicesFor(spec,n.state)
+    const entries=choicesFor(spec,n.state,n.pending)
     const children=new Set(n.children)
     for(const action of n.actions){
       const values=[action.input,...(entries[action.id].examples??[])]
@@ -59,7 +59,13 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
         attempts++
         try{
           g=step(spec,g,{from,action:action.id,input})
-          children.add(g.active)
+          let child=lookup(g.active)
+          while(child.parent!==from){
+            const parent=lookup(child.parent!)
+            visited.add(signature(parent.state,child.action!,child.input))
+            child=parent
+          }
+          children.add(child.id)
         }catch(e){
           errors.push({from,action:action.id,input,message:e.message})
         }
@@ -81,7 +87,9 @@ export function atlas(spec:Prototype,view:View,cases:Scenario[]=[],source:Graph=
     journeys.push({name,ids,kind:'additional'})
   }
   const screens=new Set(g.nodes.map(n=>spec.title(n.state))).size
-  const review={findings,...(search?{goal:search.goal}:{}),journeys,screens,attempts,limit,errors,pending:pending.size,
+  const observed=new Set(g.nodes.flatMap(n=>n.trigger?[n.trigger.id]:[]))
+  const rules=spec.transitions?{observed:[...observed],unseen:Object.keys(spec.transitions).filter(id=>!observed.has(id))}:undefined
+  const review={findings,...(rules?{rules}:{}),...(search?{goal:search.goal}:{}),journeys,screens,attempts,limit,errors,pending:pending.size,
     grouped:!!spec.explorationKey,checked:cases.length,transitions:visited.size-errors.length}
   return {...g,active:source.active,review}
 }

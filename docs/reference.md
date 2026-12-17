@@ -129,6 +129,66 @@ another does not. Nothing in titles or labels is interpreted, so the audit works
 language. These are questions drawn from the shape of the explored graph. They cannot assess visual clarity, accessibility, real user behaviour or
 production correctness. Refresh after adding branches with `atlas`.
 
+## Declarative transitions
+
+Declare what creates a child checkpoint in the model's optional `transitions` map.
+The key is a stable ID. You can keep `actions(state)` and `events(state)` alongside
+it. Use unique names within each kind. The view renders the available actions as usual.
+
+```js
+const is = phase => s => s.phase === phase
+const go = phase => s => ({...s, phase})
+export default {
+  name: 'Document sync',
+  initial: {phase: 'draft'},
+  title: s => s.phase,
+  transitions: {
+    save: {on: 'action', label: 'Save', when: is('draft'), run: go('queued')},
+    send: {on: 'condition', when: is('queued'), reason: 'A draft is waiting to sync',
+      run: go('syncing')},
+    sync: {on: 'entry', when: is('syncing'),
+      outcomes: {success: go('saved'), offline: go('local')}},
+    reconnect: {on: 'event', when: is('local'), run: go('queued')}
+  }
+}
+```
+
+| Trigger | When it runs |
+| --- | --- |
+| `action` | A person or agent invokes an available action. Supports `allowedActors`. |
+| `event` | A simulation delivers an external event. Both actions and events accept `input` and `examples`. |
+| `condition` | Automatically while the required `when(state)` guard holds. |
+| `entry` | Initially if enabled, then only when the guard changes from false to true. |
+| `time` | On reaching `at`, an absolute millisecond timestamp or pure function of state. Requires a finite `clock`. |
+| `outcome` | Pauses for a named result whenever enabled. Give it an `outcomes` map and leave the waiting state in each branch. |
+
+Guards return booleans. Each `run(state, input, fixtures)` returns a complete new JSON
+state. Automatic rules can replace `run` with `outcomes`. Each handler receives its
+outcome name as input. For an operation with multiple results, first enter a waiting
+state so the operation and its resolution have separate checkpoints.
+
+```json
+{"name":"Save through an outage","steps":[
+  {"action":"save","expectScreen":"syncing"},
+  {"outcome":"offline","expect":{"phase":"local"}},
+  {"event":"reconnect"},
+  {"outcome":"success"}
+],"expect":{"phase":"saved"}}
+```
+
+Laguna settles automatic rules before the next command or step assertion. It reports
+competing rules, cycles and chains longer than 100 automatic edges. A pending outcome
+pauses even a clock jump. Choose a result before advancing again. Use **Simulate**,
+`laguna outcome offline`, an agent step such as `{"outcome":"offline"}`, or the
+exported WebMCP tool `laguna_choose_outcome`. Inspect lists the possible `outcomes`.
+
+Every intermediate checkpoint is available to properties, Inspect and the timeline.
+Inspect reports the trigger ID, kind and reason (defaults to the label or ID).
+Agent traces list the transitions fired by each command. Atlas explores named results
+as siblings and reports `rules.observed` and `rules.unseen`. An unseen rule may need
+another input or a larger exploration budget. Generated product tests check the settled
+screen and use a simulation binding named `@outcome:sync` for the result in this example.
+
 ## Actors, external events and virtual time
 
 Try the collaboration example with `laguna init notes --template documents`. Run these

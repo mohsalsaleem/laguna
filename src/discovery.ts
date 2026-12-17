@@ -1,6 +1,6 @@
 import {actions as choicesFor} from './core.js'
-import {checkpoint,json,key,stateKey,step} from './core.js'
-import type {Finding,Goal,GoalResult,Graph,Json,Prototype,State} from './core.js'
+import {checkpoint,json,key,pointKey,recordedStep} from './core.js'
+import type {Checkpoint,Finding,Goal,GoalResult,Graph,Json,Prototype,State} from './core.js'
 
 // Follow exact states even when the atlas groups screens. Existing scenario
 // inputs are local to their checkpoint. Never transplant a form to another flow.
@@ -43,10 +43,10 @@ export function pursue(spec:Prototype,source:Graph,request:Goal){
   for(let i=0;i<queue.length;i++){
     const {id,depth}=queue[i]
     const n=checkpoint(g,id)
-    const hash=stateKey(n.state)
+    const hash=pointKey(n)
     if(seen.has(hash))continue
     seen.add(hash)
-    const actions=choicesFor(spec,n.state)
+    const actions=choicesFor(spec,n.state,n.pending)
     const samples=new Map<string,{action:string;input:Json}>()
     function add(action:string,input:Json=null){
       samples.set(key([action,input]),{action,input})
@@ -59,7 +59,7 @@ export function pursue(spec:Prototype,source:Graph,request:Goal){
     for(const command of samples.values()){
       if(attempts>=limit)return finish('limited')
       attempts++
-      try{g=step(spec,g,{from:id,...command})}
+      try{g=recordedStep(spec,g,id,command.action,command.input)}
       catch{blocked.push({from:id,action:command.action});continue}
       if(matches(checkpoint(g).state))return finish('found',g.active,depth+1)
       queue.push({id:g.active,depth:depth+1})
@@ -81,11 +81,11 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
   // Checkpoints with equal states are one place. Exploration expands only one of them.
   const place=new Map<string,{ids:string[];next:Set<string>;open:boolean;ends:boolean}>()
   const placeOf=new Map<string,string>()
-  const offers=(state:State)=>Object.values(choicesFor(spec,state))
+  const offers=(n:Checkpoint)=>Object.values(choicesFor(spec,n.state,n.pending))
   for(const n of g.nodes){
-    const hash=stateKey(n.state)
+    const hash=pointKey(n)
     placeOf.set(n.id,hash)
-    if(!place.has(hash))place.set(hash,{ids:[],next:new Set(),open:true,ends:!offers(n.state).length})
+    if(!place.has(hash))place.set(hash,{ids:[],next:new Set(),open:true,ends:!offers(n).length})
     place.get(hash)!.ids.push(n.id)
   }
   for(const n of g.nodes)if(n.parent){
@@ -132,7 +132,7 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
   for(const n of g.nodes){
     if(issues.size>=24)break
     const title=spec.title(n.state)
-    const actions=offers(n.state)
+    const actions=offers(n)
     if(!actions.length&&!(goal?.status==='found'&&goal.at===n.id))
       add(n.id,'ending',title+' has no next action. Should there be a way back?')
     const labels=new Set<string>()
@@ -150,10 +150,10 @@ export function audit(spec:Prototype,g:Graph,errors:{from:string;action:string}[
       placeOf.get(o.id)!==placeOf.get(n.id)&&!back(o.id)&&!place.get(placeOf.get(o.id)!)!.open)
     if(sibling&&back(n.id)&&placeOf.get(n.id)!==placeOf.get(n.parent))
       add(n.id,'recovery','“'+n.label+'” can end at “'+title+'” or “'+titleOf(sibling.id)+'”. From “'+title+'”, can people recover without losing progress?')
-    if(stateKey(p.state)===stateKey(n.state)){
+    if(pointKey(p)===pointKey(n)){
       if(Object.values(n.state).includes(n.label??null))continue
       add(n.id,'unchanged','“'+n.label+'” leaves the state unchanged. Should it be disabled or give feedback?')
-    }else if(p.parent&&actions.length===1&&stateKey(checkpoint(g,p.parent).state)===stateKey(n.state)){
+    }else if(p.parent&&actions.length===1&&pointKey(checkpoint(g,p.parent))===pointKey(n)){
       add(n.id,'return','“'+p.label+'” then “'+n.label+'” returns to the same state. Can someone get out of this loop?')
     }
     // Entering a region with no ending and no way back to the start.

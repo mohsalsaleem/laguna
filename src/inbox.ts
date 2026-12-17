@@ -1,7 +1,7 @@
 // Reviewer notes saved with a project. They arrive from an exported review or the local workspace.
 import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {key,start,step,observe,type Graph,type Prototype} from './core.js'
+import {key,start,recordedStep,step,observe,type Graph,type Prototype} from './core.js'
 import type {Note} from './feedback.js'
 const file=(project:string)=>join(project,'.laguna','feedback.json')
 function saved(project:string):Note[]{
@@ -47,7 +47,7 @@ export function mergeBranches(spec:Prototype,graph:Graph,data:any){
       let next=step(spec,graph,{from:graph.nodes[0].id})
       for(const {action,input} of path){
         if(typeof action!=='string'||!action)throw Error('Invalid step')
-        next=step(spec,next,{action,input:input??null})
+        next=recordedStep(spec,next,next.active,action,input??null)
       }
       graph=next
       merged++
@@ -61,7 +61,8 @@ export function listNotes(project:string,spec:Prototype){
   return saved(project).map(note=>{
     try{
       let graph=start(spec,false)
-      for(const {action,input} of note.path)graph=step(spec,graph,{action,input})
+      graph=step(spec,graph,{from:graph.nodes[0].id})
+      for(const {action,input} of note.path)graph=recordedStep(spec,graph,graph.active,action,input)
       const now=observe(spec,graph)
       return {...note,screen:now.title,state:now.state}
     }catch(e){return {...note,stale:'This path no longer exists: '+(e as Error).message}}

@@ -1,5 +1,5 @@
 import {themeCSS} from './kits.js'
-import {start,step,observe,key,json,checkpoint} from './core.js'
+import {start,step,settle,observe,key,json,checkpoint} from './core.js'
 import type {Command,State,Prototype,Graph} from './core.js'
 import type {View} from './sdk.js'
 import {verify,type Example} from './verify.js'
@@ -70,20 +70,25 @@ export function assertStep<S extends State>(spec:Prototype<S>,g:Graph<S>,before:
 }
 export function replay(spec:Prototype,g:Graph,c:Scenario,examples?:Example[],ends?:string[]){
   let from=g.nodes[0].id
+  function collect(){
+    if(examples)for(let n=checkpoint(g);n.id!==from;){
+      const parent=checkpoint(g,n.parent!)
+      examples.push({before:parent.state,beforePending:parent.pending,action:n.action!,input:n.input??null,state:n.state})
+      n=parent
+    }
+  }
+  g=settle(spec,step(spec,g,{from}))
+  collect()
+  from=g.active
   for(const [i,item] of c.steps.entries()){
     try{
-      const {action,input,actor,event,advance}=item
-      if(action===undefined&&actor===undefined&&event===undefined&&advance===undefined)throw Error('Missing action')
-      for(const k of Object.keys(item))if(!['action','actor','event','advance','input','expect','expectAvailable','expectUnavailable','expectScreen','expectUnchanged'].includes(k))
+      const {action,input,actor,event,outcome,advance}=item
+      if(action===undefined&&actor===undefined&&event===undefined&&outcome===undefined&&advance===undefined)throw Error('Missing action')
+      for(const k of Object.keys(item))if(!['action','actor','event','outcome','advance','input','expect','expectAvailable','expectUnavailable','expectScreen','expectUnchanged'].includes(k))
         throw Error('Unknown step field '+k)
       const before=checkpoint(g,from).state
-      g=step(spec,g,{from,actor,event,advance,action,input})
-      // Actor-qualified steps and clock jumps can span several real edges.
-      if(examples)for(let n=checkpoint(g);n.id!==from;){
-        const parent=checkpoint(g,n.parent!)
-        examples.push({before:parent.state,action:n.action!,input:n.input??null,state:n.state})
-        n=parent
-      }
+      g=step(spec,g,{from,actor,event,outcome,advance,action,input})
+      collect()
       from=g.active
       ends?.push(from)
       assertStep(spec,g,before,item)

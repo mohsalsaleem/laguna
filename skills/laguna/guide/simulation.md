@@ -33,3 +33,20 @@ be strictly in the future, at or before until. Simultaneous timers run in array 
 Exploration jumps to deadlines and the horizon. Add scenarios for relevant times in between.
 Verify with check --strict and atlas 500. Test both sides of a permission change, concurrent
 edits in different orders and cancellation before a deadline.
+
+## Transitions
+
+Use transitions alongside or instead of actions. Keys are stable IDs.
+
+    transitions:{
+      save:{on:'action',when:s=>s.draft,run:s=>({...s,draft:false,waiting:true})},
+      sync:{on:'entry',when:s=>!!s.waiting,outcomes:{
+        ok:s=>({...s,waiting:false}),
+        offline:s=>({...s,waiting:false,draft:true})
+      }}
+    }
+
+Entry fires initially or when its guard becomes true. Use condition to repeat while true,
+event for external input or time with at for an absolute clock deadline. Keep automatic
+guards exclusive. Inspect each child and its trigger. Scenarios and agents choose a result
+with {"outcome":"offline"}. Atlas explores every named result within budget.

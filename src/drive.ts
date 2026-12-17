@@ -45,7 +45,7 @@ export async function drive(spec:Prototype,view:View,scenarios:Scenario[]){
   let sent:Command[]=[]
   const passed:string[]=[],failed:Miss[]=[]
   for(const scenario of scenarios){
-    let graph=start(spec,false),from=graph.nodes[0].id,miss:Miss|undefined
+    let graph=start(spec,false),from=graph.active,miss:Miss|undefined
     const show_=(id:string)=>mount(host,view,observe(spec,graph,id),cmd=>{sent.push(cmd)})
     for(const [index,want] of scenario.steps.entries()){
       const fail=(reason:string)=>miss={name:scenario.name,step:index+1,action:want.action??'',reason}
@@ -91,7 +91,7 @@ export async function drive(spec:Prototype,view:View,scenarios:Scenario[]){
           graph=step(spec,graph,{from,actor:want.actor})
           from=graph.active
         }
-        if(!want.action||(spec.actors||spec.events||spec.clock)&&isControl(want.action)){
+        if(!want.action||(spec.actors||spec.events||spec.clock||spec.transitions)&&isControl(want.action)){
           graph=step(spec,graph,{...want,from})
           from=graph.active
           show_(from)

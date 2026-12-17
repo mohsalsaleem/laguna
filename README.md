@@ -35,6 +35,10 @@ laguna export dinner.html            # one file to share
 
 Templates: `starter`, `pico`, `library`, [`documents`](docs/reference.md#actors-external-events-and-virtual-time) (actors, events and time), `operations` (desktop), `alpine` and `react`.
 
+Use [declarative transitions](docs/reference.md#declarative-transitions) to model
+what happens after a click, when a condition becomes true or when a deadline arrives.
+Laguna keeps intermediate states and explores each named outcome as a separate branch.
+
 ## Use it with your coding agent
 
 Add the skill, then describe the flow you want. The skill is one short page; a first build

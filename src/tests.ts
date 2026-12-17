@@ -1,7 +1,7 @@
 // Turns a prototype's journeys into tests that run against a real page.
 import {copyFileSync,existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {start,observe,checkpoint,isControl} from './core.js'
+import {start,observe,checkpoint,automatic,isControl} from './core.js'
 import type {Graph,Json,Prototype,State} from './core.js'
 import {replay,type Scenario,type Assertions} from './check.js'
 
@@ -19,7 +19,7 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
     const ends:string[]=[]
     const graph=replay(spec,origin,scenario,undefined,ends)
     const assertions=new Map(ends.map((id,i)=>{
-      const {action,actor,event,advance,input,...checks}=scenario.steps[i]
+      const {action,actor,event,outcome,advance,input,...checks}=scenario.steps[i]
       return [id,checks]
     }))
     const steps:Step[]=[]
@@ -40,7 +40,20 @@ export function journeysFile(spec:Prototype,scenarios:Scenario[],explored?:Graph
       return {action:node.action!,label:before.actions.find(a=>a.id===node.action)?.label??node.action!,input:node.input??null,title:now.title,state:now.state}
     })})
   }
-  if(spec.actors||spec.events||spec.clock)for(const journey of journeys)
+  // A product interaction already runs the entire automatic chain. Assert its
+  // settled result without asking the product driver to click a forced edge.
+  if(spec.transitions)for(const journey of journeys){
+    const steps:Step[]=[]
+    for(const edge of journey.steps){
+      if(!automatic(edge.action))steps.push(edge)
+      else if(steps.length){
+        const {action,label,input,...result}=edge
+        Object.assign(steps.at(-1)!,result)
+      }
+    }
+    journey.steps=steps
+  }
+  if(spec.actors||spec.events||spec.clock||spec.transitions)for(const journey of journeys)
     for(const step of journey.steps)if(isControl(step.action))step.simulation=true
   return {laguna:'journeys',name:spec.name,start:{title:first.title,state:first.state},journeys}
 }

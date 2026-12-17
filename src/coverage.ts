@@ -92,10 +92,10 @@ export function assessment(spec:Prototype,view:View,cases:Scenario[],product?:Pr
   const {passed,failed,properties}=results
   const report=product?coverage(product,results,rendered):undefined
   const failure=!!(failed.length||properties?.failed.length||rendered&&'failed' in rendered&&rendered.failed.length)
-  const incomplete=!!(properties?.inconclusive.length||properties?.unexercised.length||
+  const incomplete=!!(spec.transitions&&properties&&!properties.complete||properties?.inconclusive.length||properties?.unexercised.length||
     rendered&&'skipped' in rendered||report&&(report.total!==report.counts.covered||report.unresolved.length))
   return {passed,failed,properties,coverage:report,view:rendered,
     checkpoints:seed?.nodes.length,selected:seed?.active,
-    status:failure?'failed':incomplete||!cases.length&&!properties?'inconclusive':'passed'}
+    status:failure?'failed':incomplete||!cases.length&&!Object.keys(spec.properties??{}).length?'inconclusive':'passed'}
 }
 export type Assessment=ReturnType<typeof assessment>
