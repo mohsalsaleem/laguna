@@ -35,6 +35,9 @@ export interface Prototype<S extends State=State> {
   events?:(state:S)=>Record<string,Action<S>>
   clock?:{until:number;schedule?:(state:S)=>{at:number;label:string;run:(state:S)=>S}[]}
   journey?:Command[]
+  terminal?:(state:S)=>boolean
+  waiting?:(state:S)=>boolean
+  failure?:(state:S)=>boolean
   explorationKey?:(state:S)=>Json
   // A function must hold in every reachable state. {when, reach} requires a path from each
   // state matching when to some state matching reach.

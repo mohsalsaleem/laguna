@@ -2,7 +2,7 @@ import {themeCSS} from './kits.js'
 import {start,step,settle,observe,key,json,checkpoint} from './core.js'
 import type {Command,State,Prototype,Graph} from './core.js'
 import type {View} from './sdk.js'
-import {verify,type Example} from './verify.js'
+import {verify,type Example,type InspectSearch} from './verify.js'
 
 export interface Assertions {
   expect?:State
@@ -99,13 +99,18 @@ export function replay(spec:Prototype,g:Graph,c:Scenario,examples?:Example[],end
 }
 
 // Collect independent failures so coverage can still explain the other requirements.
-export function evaluate(spec:Prototype,scenarios:Scenario[],limit=5000){
+export function evaluate(spec:Prototype,scenarios:Scenario[],limit=5000,inspect?:InspectSearch,covered?:Set<Example>){
   const passed:string[]=[],failed:{name:string;message:string}[]=[],examples:Example[]=[]
   for(const c of scenarios){
-    try{replay(spec,start(spec,false),c,examples);passed.push(c.name)}
+    const offset=examples.length
+    try{
+      replay(spec,start(spec,false),c,examples)
+      passed.push(c.name)
+      if(covered)for(let i=offset;i<examples.length;i++)covered.add(examples[i])
+    }
     catch(e){failed.push({name:c.name,message:e.message})}
   }
-  const properties=verify(spec,limit,examples)
+  const properties=verify(spec,limit,examples,inspect)
   return {passed,failed,properties}
 }
 export function check(spec:Prototype,view:View,scenarios:Scenario[]){

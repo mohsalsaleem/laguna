@@ -25,3 +25,10 @@ Steps need no binding when the page carries Laguna's markers. `button()` and the
 helpers add them. On a custom control set `data-laguna-action="id"`, plus
 `data-laguna-input` with the JSON it sends when that is fixed. Name form fields after the
 keys of the action's input (`name="card"`).
+
+Use laguna export DIR --tests --all --conformance to compare each screen and the entire
+set of enabled, visible action IDs at the start and after every interaction. Defaults
+use the document title and data-laguna-action. Supply screen(page, title, state) to
+assert a custom screen and actionIds(page) to list available product commands. Include
+unanticipated actions too. Use conformanceTimeout in milliseconds to adjust the wait
+for updates. Add --strict to require full state checks.

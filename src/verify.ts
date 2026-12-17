@@ -11,14 +11,20 @@ export interface Counterexample {
 }
 export interface Example {before:State;beforePending?:string;action:string;input:Json;state:State}
 export interface Verification {passed:string[];inconclusive:string[];unexercised:string[];limit:number;failed:Counterexample[];states:number;complete:boolean}
-export function verify<S extends State>(spec:Prototype<S>,limit=5000,examples:Example[]=[]):Verification|undefined{
+export interface SearchNode<S extends State=State> {
+  pending?:string;state:S;parent:number;action:string;input:Json;next:number[];expanded:boolean
+}
+export interface SearchEdge {from:number;to:number;action:string;input:Json;example?:Example}
+export type InspectSearch<S extends State=State>=(nodes:SearchNode<S>[],edges:SearchEdge[])=>void
+export function verify<S extends State>(spec:Prototype<S>,limit=5000,examples:Example[]=[],inspect?:InspectSearch<S>):Verification|undefined{
   const properties=Object.entries(spec.properties??{})
   validateTransitions(spec)
-  if(!properties.length&&!spec.transitions)return
+  if(!properties.length&&!spec.transitions&&!inspect)return
   for(const [name,p] of properties)
     if(typeof p!=='function'&&(typeof p?.when!=='function'||typeof p.reach!=='function'))
       throw Error('Property '+name+' must be a function of state or {when, reach}')
-  interface Seen {pending?:string;state:S;parent:number;action:string;input:Json;next:number[];expanded:boolean}
+  type Seen=SearchNode<S>
+  const edges:SearchEdge[]=[]
   const first=JSON.parse(json(spec.initial)) as S
   const seen:Seen[]=[{state:first,pending:pendingTransition(spec,first),parent:-1,action:'',input:null,next:[],expanded:false}]
   const ids=new Map([[pointKey(seen[0]),0]])
@@ -34,20 +40,21 @@ export function verify<S extends State>(spec:Prototype<S>,limit=5000,examples:Ex
   let complete=true
   for(let at=0;at<seen.length;at++){
     const node=seen[at]
-    function connect(action:string,input:Json,state:S,required=false){
+    function connect(action:string,input:Json,state:S,example?:Example){
       const pending=pendingTransition(spec,state,node.state)
       const hash=pointKey({state,pending})
       let id=ids.get(hash)
       if(id===undefined){
-        if(!required&&seen.length>=limit){complete=false;node.expanded=false;return}
+        if(!example&&seen.length>=limit){complete=false;node.expanded=false;return}
         id=seen.push({state,pending,parent:at,action,input,next:[],expanded:false})-1
         ids.set(hash,id)
       }
       node.next.push(id)
+      if(inspect)edges.push({from:at,to:id,action,input,example})
     }
     const tried=new Set<string>()
     for(const e of recorded.get(pointKey(node))??[]){
-      connect(e.action,e.input,e.state as S,true)
+      connect(e.action,e.input,e.state as S,e)
       tried.add(key([e.action,e.input]))
     }
     if(at>=limit){complete=false;continue}
@@ -78,6 +85,7 @@ export function verify<S extends State>(spec:Prototype<S>,limit=5000,examples:Ex
       path.add(n)
     }
   }
+  inspect?.(seen,edges)
   const trace=(id:number)=>{
     const steps:Counterexample['steps']=[]
     for(let n=seen[id];n.parent>=0;n=seen[n.parent])steps.unshift({action:n.action,input:n.input})

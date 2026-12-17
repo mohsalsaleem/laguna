@@ -41,6 +41,35 @@ async function marked(page,step){
   throw Error(`${count} controls are marked "${step.action}" and none sends ${show(input)}. Add data-laguna-input, or actions.${step.action} to laguna.bindings.mjs`)
 }
 
+// Compare the complete modeled action surface, including controls a journey never clicks.
+// Playwright selectors traverse open shadow roots, including the exported prototype.
+async function conform(page,expected,bindings,label){
+  const read=async()=>{
+    const title=bindings.screen?expected.title:await page.title()
+    const ids=bindings.actionIds?await bindings.actionIds(page):
+      await page.locator('[data-laguna-action]:visible').evaluateAll(els=>
+        els.filter(el=>!el.matches(':disabled')&&!el.closest('[aria-disabled=true]')).map(el=>el.getAttribute('data-laguna-action')))
+    if(!Array.isArray(ids)||ids.some(id=>typeof id!=='string'))throw Error(label+': actionIds must return an array of strings')
+    const missing=expected.actionIds.filter(id=>!ids.includes(id))
+    const unexpected=[...new Set(ids)].filter(id=>!expected.actionIds.includes(id)).sort()
+    return {title,missing,unexpected}
+  }
+  // Allow a product to render after navigation or asynchronous updates.
+  const timeout=bindings.conformanceTimeout??2000
+  if(!Number.isFinite(timeout)||timeout<0)throw Error('Invalid conformanceTimeout')
+  const deadline=Date.now()+timeout
+  for(;;){
+    const {title,missing,unexpected}=await read()
+    const differences=[]
+    if(title!==expected.title)differences.push('expected screen '+show(expected.title)+', got '+show(title))
+    if(missing.length)differences.push('missing actions '+missing.join(', '))
+    if(unexpected.length)differences.push('unexpected actions '+unexpected.join(', '))
+    if(!differences.length)return
+    if(Date.now()>=deadline)throw Error(label+': '+differences.join(' / '))
+    await new Promise(resolve=>setTimeout(resolve,50))
+  }
+}
+
 async function verify(page,expected,bindings,label,seen,final){
   const required=new Set([...Object.keys(expected.expect??{}),...Object.keys(final??{}),...expected.expectUnchanged??[]])
   const strict=file.strict||process.env.LAGUNA_STRICT==='1'
@@ -51,10 +80,14 @@ async function verify(page,expected,bindings,label,seen,final){
   // The prototype's own page reports its state. A product does not, so it needs bindings.
   const own=await page.evaluate(()=>globalThis.laguna?.state?.()??null).catch(()=>null)
   if(bindings.screen){await bindings.screen(page,expected.title,expected.state);seen.checked++}
-  else if(expected.expectScreen){
+  else if(expected.expectScreen&&!file.conformance){
     const title=await page.evaluate(()=>globalThis.laguna?.title?.())
     if(title!==expected.expectScreen)throw Error(label+': expected screen '+expected.expectScreen+' (provide bindings.screen)')
     seen.checked++
+  }
+  if(file.conformance){
+    await conform(page,expected,bindings,label)
+    seen.checked+=bindings.screen?1:2
   }
   for(const [kind,available] of [['expectAvailable',true],['expectUnavailable',false]]){
     for(const action of expected[kind]??[]){
@@ -92,7 +125,11 @@ export async function runJourney(page,journey,bindings={}){
       }else await marked(page,step)
     }
     catch(error){throw Error(`${label}: ${error.message}`,{cause:error})}
-    await verify(page,step,bindings,label,seen,index===journey.steps.length-1?journey.expect:undefined)
+    try{await verify(page,step,bindings,label,seen,index===journey.steps.length-1?journey.expect:undefined)}
+    catch(error){
+      if(error.message.startsWith(label))throw error
+      throw Error(label+': '+error.message,{cause:error})
+    }
   }
   if(!seen.checked)throw Error(`${journey.name}: nothing was verified. Add screen or expect entries to laguna.bindings.mjs`)
   return {checked:seen.checked,unverified:[...seen.unverified]}

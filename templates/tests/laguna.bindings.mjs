@@ -17,6 +17,11 @@ export default {
     // },
   },
 
+  // With --conformance, supply all enabled, visible model action IDs if your
+  // product doesn't use data-laguna-action. Use screen below for custom titles.
+  // async actionIds(page) { return page.locator('[data-command]:visible:enabled').evaluateAll(els=>els.map(el=>el.dataset.command)) },
+  // conformanceTimeout: 2000,
+
   // Return a boolean for expectAvailable and expectUnavailable assertions.
   // async available(page, action) { return page.locator(`[data-laguna-action="${action}"]:enabled`).count().then(n=>n>0) },
 

@@ -315,6 +315,56 @@ excludes the browser. Projects without a spec can still check scenarios and prop
 Exported HTML includes the spec and decisions. **Coverage** shows model results at export
 time, independent of later exploration or product tests.
 
+## Find missing behavior
+
+Run these commands from a project directory. Use the ID returned by the first command.
+
+```sh
+laguna gaps
+laguna explain GAP-5fcfb54fa3b7
+laguna check --gaps --strict
+```
+
+The example ID identifies Encore’s negative total property. To reproduce it, run
+`laguna gaps --synth` in Encore, then add `--synth` to the explanation command.
+The explanation identifies the input, the sequence of actions and the failing state.
+Use the same limit and inputs when explaining a finding. IDs depend on the kind of
+finding and the subject, so renaming a rule or screen can change its ID.
+
+Laguna searches the exact states produced by default inputs, examples and recorded
+scenario steps. The search ignores Atlas grouping and does not change saved journeys.
+The usual budget is 5,000 states, or 100,000 with synthesized inputs. Set `--limit N`
+to change it. A complete search covers only those inputs.
+
+| Level | Meaning | Effect on the command |
+| --- | --- | --- |
+| `failure` | A scenario failed or a property has a counterexample. | Fails |
+| `evidence` | A named outcome lacks a passing scenario, a property never applied, or a requirement lacks passing checks. | Fails in strict mode |
+| `inconclusive` | A search limit leaves a question open. | Fails in strict mode |
+| `review` | A potential omission needs product judgment. | Advisory |
+
+Use optional predicates on the model to describe intent. For example, a file transfer
+can wait for processing, fail offline or finish successfully.
+
+```js
+waiting: s => s.phase === 'processing',
+failure: s => s.phase === 'offline',
+terminal: s => s.phase === 'saved',
+```
+
+Laguna asks about waiting and failure states without a sampled exit, including loops.
+An unexplored path keeps the question open. Use a `{when, reach}` property when a
+specific recovery is mandatory. An intentional terminal state suppresses the ending
+question. Other review prompts cover unused transitions, operations with one named
+outcome and, when `failure` is declared, operations with no observed failure result.
+
+Agent requests use `{"op":"gaps","strict":true}`, `{"op":"explain","gap":"GAP-…"}`
+and `{"op":"check","gaps":true,"strict":true}`. The first two accept `limit` and
+leave project files untouched. For an uncovered reachable outcome, `gap.scenario`
+contains a replayed draft when the resulting state has fields to assert. Inspect those
+fields against the intended behavior before adding it to scenarios.json. A failed
+scenario does not count as coverage. Run the checks again after editing.
+
 ## Behavioral versioning
 
 Save an approved model before changing a feature. Run these commands inside a project.
@@ -630,6 +680,28 @@ A journey that verifies nothing fails. Three things remain yours: mapping action
 mapping state to what the product shows, and making the product's services behave like the
 model's simulated ones, for example with a test card that declines. The tests are a
 baseline only while the prototype is kept current.
+
+### Compare screens and available actions
+
+```sh
+laguna export tests --tests --all --conformance
+cd tests
+LAGUNA_URL=https://staging.example.com npx playwright test
+```
+
+With `--conformance`, the runner checks the initial screen and every settled step.
+It compares the document title and the set of visible, enabled `data-laguna-action`
+IDs with the model. It reports the journey, step, wrong screen and missing or unexpected
+actions. Hidden controls, disabled controls and simulation commands are excluded.
+The comparison allows two seconds for updates. Set `conformanceTimeout` in milliseconds
+in the bindings to tune it.
+
+If the product uses different titles, implement `screen(page, title, state)` and throw
+on a mismatch. If the product uses other control markers, implement
+`actionIds(page)` to return an array of all available model action IDs, including
+actions the current journey never invokes. Laguna can only compare controls you expose.
+The existing state assertions still apply. Add `--strict` to require every state field
+to be verified. Regenerating the suite preserves your bindings.
 
 ## Author branches with a coding agent
 

@@ -22,6 +22,7 @@ import {assessment,requirements} from './coverage.js'
 import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
 import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
+import {gaps,checkGaps} from './gaps.js'
 import {writeTests} from './tests.js'
 import {synthesize,withSynthesized,type Synthesis} from './synth.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
@@ -32,7 +33,8 @@ const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|reac
 laguna skill codex|claude
 laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
-laguna check [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
+laguna gaps [--strict] [--limit STATES] [--synth] | explain GAP-ID [--limit STATES] [--synth]
+laguna check [--gaps] [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
 laguna baseline save [--replace] [--limit STATES]
 laguna diff [--against REF] [--strict]
 laguna requirements | coverage [--strict] [--limit STATES] [--synth]
@@ -40,7 +42,7 @@ laguna synth [MAX_RUNS] [--seconds N]  (find inputs that change behaviour, under
 laguna audit [MAX_ACTIONS] [--synth]  (read-only design findings)
 laguna atlas [MAX_ACTIONS] [--dry] [--synth] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
 laguna export FILE.html [--raw] [--sandbox]
-laguna export DIR --tests [--all] [--strict]  (journeys as Playwright tests)
+laguna export DIR --tests [--conformance] [--all] [--strict]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
 laguna inspect [ID] [--diff ID] [--all [--raw]]
 laguna act ACTION [JSON] [--actor ID] [--from ID] [--fork]
@@ -163,6 +165,16 @@ async function main(){
   await (async()=>{
   if(c.against!==undefined&&cmd!=='diff'&&!(cmd==='check'&&flags.affected))throw Error('Use --against with diff or check --affected')
   if(flags.affected&&cmd!=='check')throw Error('Use --affected with check')
+  if(flags.conformance&&!(cmd==='export'&&flags.tests))throw Error('Use --conformance with export DIR --tests')
+  if(flags.gaps&&(cmd!=='check'||flags.affected))throw Error('Use --gaps with a full check')
+  if(cmd==='gaps'||cmd==='explain'){
+    if(cmd==='explain'&&!arg)throw Error('Provide a gap ID from laguna gaps')
+    const found=flags.synth?(await synthesized()).discoveries:undefined
+    const model=found?withSynthesized(spec,found):spec
+    const report=gaps(model,cases(),requirements(project),Number(budget??(found?100000:5000)),cmd==='explain'?arg:undefined)
+    if(cmd==='gaps'&&(report.status==='failed'||flags.strict&&report.status!=='passed'))status=1
+    return print(report)
+  }
   if(cmd==='baseline'){
     if(arg!=='save')throw Error('Use laguna baseline save [--replace]')
     return print(await saveBaseline(project,code,spec,cases(),flags.replace,Number(budget??5000)))
@@ -187,7 +199,7 @@ async function main(){
     const found=flags.synth?(await synthesized()).discoveries:undefined
     const model=found?withSynthesized(spec,found):spec
     // Synthesized inputs reach many more states, so their default state budget is larger.
-    const report={...assessment(model,view,scenarios,product,Number(budget??(found?100000:5000)),rendered),...(found?{synthesized:found.length}:{})}
+    const report={...(flags.gaps?checkGaps:assessment)(model,view,scenarios,product,Number(budget??(found?100000:5000)),rendered),...(found?{synthesized:found.length}:{})}
     if(cmd==='check'&&report.failed.length){
       print({name:spec.name,version,files:code.files.length,...report})
       throw Error(report.failed[0].message)
@@ -236,7 +248,7 @@ async function main(){
     const scenarios=cases()
     validate(spec,await import(moduleURL(code.view)),scenarios)
     const explored=flags.all?await expand(code,scenarios,read(),read().review?.limit):undefined
-    return print({wrote:arg,...writeTests(root,arg,code,spec,scenarios,explored,flags.strict)})
+    return print({wrote:arg,...writeTests(root,arg,code,spec,scenarios,explored,flags.strict,flags.conformance)})
   }
   if(cmd==='export'){
     if(!arg?.endsWith('.html')) throw Error('Provide a new .html destination')
