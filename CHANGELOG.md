@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compile current product journeys or existing test exports with `laguna native DIR`. Swift and Kotlin runners check the same screen, action and field expectations through app-owned test bindings.
+
 ## 0.10.0
 
 - Declare guarded transitions that run on actions, external events, conditions, state entry, or clock deadlines. Laguna keeps intermediate checkpoints and explores named outcomes as separate branches.

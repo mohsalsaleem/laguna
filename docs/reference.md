@@ -630,6 +630,8 @@ Tools and clicks share the same in-memory session. Reload to return to the expor
 
 ## Test the product against the prototype
 
+For iOS and Android test targets, see [native journeys](native/README.md). Run `laguna native DIR` on a test export or supply a current app journey directly.
+
 The scenarios describe what the product should do. `export --tests` turns them into
 Playwright tests, with the model as the source of the expected result after every step.
 

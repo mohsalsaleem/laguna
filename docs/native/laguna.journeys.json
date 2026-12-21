@@ -1,0 +1,13 @@
+{
+  "laguna": "journeys",
+  "name": "Workout navigation",
+  "start": { "title": "Home" },
+  "journeys": [{
+    "name": "Inspect a scheduled workout",
+    "steps": [
+      { "action": "workoutTab", "title": "Workout", "expectAvailable": ["overview", "start"], "expectUnavailable": ["manage"] },
+      { "action": "overview", "title": "Workout Overview", "expectAvailable": ["begin", "manage"] },
+      { "action": "manage", "title": "Manage Workout", "expectAvailable": ["move"] }
+    ]
+  }]
+}

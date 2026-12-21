@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
-import {mkdtempSync,rmSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+import {mkdtempSync,realpathSync,rmSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -52,7 +52,7 @@ test('generated journeys run in a browser against the prototype and against anot
     await page.route('http://localhost/product',r=>r.fulfill({contentType:'text/html',body:productHTML}))
     return page
   }
-  assert.equal(bindings.url,pathToFileURL(join(dir,'prototype.html')).href)
+  assert.equal(bindings.url,pathToFileURL(realpathSync(join(dir,'prototype.html'))).href)
   bindings.url='http://localhost/prototype.html'
 
   // The prototype's own page: marked controls, and its state compared with the model.

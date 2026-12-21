@@ -132,6 +132,7 @@ scenario, or propose a change for you to approve in the open workspace, all as J
 | **[One file](docs/features.md#one-file-to-share)** | `export` writes a single offline HTML file with the whole map, the journeys and [WebMCP tools](docs/features.md#webmcp). |
 | **[Feedback](docs/features.md#reviewer-feedback)** | Reviewers pin notes to screens in the exported file. Import the notes and the paths they explored. |
 | **[Product tests](docs/features.md#testing-the-real-product)** | `export DIR --tests` turns journeys into Playwright tests. Add `--conformance` to compare the screens and all available actions. |
+| **[Native app tests](docs/native/README.md)** | `laguna native DIR` prepares one journey plan for iOS UI tests and Android instrumentation. A project can supply its own journeys independently of a prototype. |
 
 ![One journey on the map: a declined card recovered with a wallet payment](docs/map.png)
 

@@ -23,6 +23,7 @@ import {driveView,openBrowser,skipped,type Browser} from './rendered.js'
 import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
 import {gaps,checkGaps} from './gaps.js'
+import {writeNative} from './native.js'
 import {writeTests} from './tests.js'
 import {synthesize,withSynthesized,type Synthesis} from './synth.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
@@ -41,6 +42,7 @@ laguna requirements | coverage [--strict] [--limit STATES] [--synth]
 laguna synth [MAX_RUNS] [--seconds N]  (find inputs that change behaviour, under block coverage)
 laguna audit [MAX_ACTIONS] [--synth]  (read-only design findings)
 laguna atlas [MAX_ACTIONS] [--dry] [--synth] [--goal 'JSON_EXPECT' [--name LABEL] [--from ID] [--limit N]]
+laguna native DIR [--strict] [--conformance]  (compile laguna.journeys.json for iOS and Android)
 laguna export FILE.html [--raw] [--sandbox]
 laguna export DIR --tests [--conformance] [--all] [--strict]  (journeys as Playwright tests)
 laguna feedback [FILE.json|-|clear]  (reviewer notes from an exported review)
@@ -53,6 +55,11 @@ Scripts and agents can use laguna agent for context, previews, scenarios and pro
 async function main(){
   if(!cmd||['help','--help'].includes(cmd)) return console.log(help)
   if(cmd==='--version'||cmd==='-v')return console.log(packageVersion)
+  if(cmd==='native'){
+    if(!arg||call.data||Object.entries(call.flags).some(([flag,on])=>on&&!['strict','conformance'].includes(flag)))
+      throw Error('Use laguna native DIR [--strict] [--conformance]')
+    return print(writeNative(root,arg,call.flags.strict,call.flags.conformance))
+  }
   if(cmd==='skill')return console.log('Installed Laguna in '+skill(arg))
   if(cmd==='init'){
     if(!arg) throw Error(help)
