@@ -21,13 +21,12 @@ const goalText=option('goal')
 const other=option('diff')
 const seconds=option('seconds')
 const against=option('against')
-export const storage=option('storage')
 function flag(name:string){
   const i=args.indexOf('--'+name)
   if(i>=0)args.splice(i,1)
   return i>=0
 }
-const flags={gaps:flag('gaps'),conformance:flag('conformance'),affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests'),synth:flag('synth'),suggest:flag('suggest'),accept:flag('accept')}
+const flags={gaps:flag('gaps'),conformance:flag('conformance'),affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests'),synth:flag('synth'),suggest:flag('suggest')}
 export const port=Number(option('port',process.env.PORT??'3000'))
 export const [cmd,arg,data]=args
 export const rest=args.slice(1)

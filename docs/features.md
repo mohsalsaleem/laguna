@@ -14,7 +14,6 @@ The [reference](reference.md) has the full detail for each feature. This page is
 - [Rules on every path](#rules-on-every-path)
 - [The rendered-control check](#the-rendered-control-check)
 - [Design rules on the rendered UI](#design-rules-on-the-rendered-ui)
-- [Design rules for React apps](#design-rules-for-react-apps)
 - [Atlas: journeys nobody wrote](#atlas-journeys-nobody-wrote)
 - [Design questions](#design-questions)
 - [Goals](#goals)
@@ -209,54 +208,6 @@ Measurements use a fixed viewport with animation off, so repeated runs on one ma
 Another machine's fonts can wrap text differently. The rules hold only what they state: `ui`
 does not judge whether a design is good. By default it measures up to 500 states and reports
 `inconclusive` when there are more, so raise `--limit` for a complete run. `check` does not run it.
-
-## Design rules for React apps
-
-`laguna react` checks a running React app. It needs no model. A part can name a component:
-
-```json
-{"parts": {"title": {"component": "Title"}, "lead": {"component": "Lead"}, "button": "button",
-           "Button": {"component": "Button"}},
- "rules": [{"id": "title-lead", "gap": ["title", "lead"], "is": 8},
-           {"id": "button", "style": "Button", "is": {"height": 40}},
-           {"id": "known", "known": "button", "as": ["Button"]}]}
-```
-
-```sh
-laguna react http://localhost:5173/team            # check pages of the running app
-laguna react http://localhost:5173/ … --suggest    # draft rules from what the pages do now
-laguna react http://localhost:5173/ … --accept     # record today's violations, fail only on new ones
-```
-
-`--suggest` finds the components your app reuses, ignores the ones inside packages, and counts each
-place in the code once, however many pages show it. It then checks its own draft and drops rules
-that do not hold. Nothing is written: save the parts you agree with as `ui.json`.
-
-`--accept` writes `ui.accepted.json`. Violations are recorded by file rather than line, so moving
-code does not bring them back, and one more copy of an accepted mistake still fails.
-
-Pages behind a login need a Playwright storage state: `--storage state.json`. A page that redirects
-or fails to load is listed, and the run is `inconclusive` rather than `passed`.
-
-A failure in a development build names the component and the line that used it:
-
-```json
-{"rule":"button","at":"main > button:nth-of-type(1)","text":"Invite","component":"Button",
-  "source":"src/Team.tsx:7","property":"height","actual":36,"expected":40,"screens":["/team"],"states":1}
-```
-
-To check states behind a click, add one line to a Playwright test that already gets there:
-
-```js
-import {expectUI} from '@mohsalsaleem/laguna/react/test'
-await expectUI(page)   // reads ui.json, throws with every broken rule
-```
-
-Development builds need no setup. A minified build shortens component names, so register them once
-in the app: `import {register} from '@mohsalsaleem/laguna/react'`, then `register({Title, Lead, Button})`.
-
-React has no public API for this. Laguna reads its internal tree, and tests cover React 18 and 19.
-Server Components are matched only in development builds. Use a CSS selector for them elsewhere.
 
 ## Atlas: journeys nobody wrote
 

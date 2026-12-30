@@ -1,7 +1,5 @@
 # Hold the rendered UI to a design system
 
-For a React app, read this, then [react.md](react.md).
-
 laguna ui measures what the browser drew and compares it with ui.json.
 
     laguna ui --suggest          # draft rules from what most screens do, list outliers
@@ -30,7 +28,6 @@ design source. Keep the few rules a designer would defend.
 - parts are CSS selectors. @text is every element with its own words, @surface every visible
   box, next (in a gap) whatever is seen below. A list in "is" allows several values.
 - gap: pixels. Add "axis":"x" for side by side. Invisible padding counts as spacing.
-  "adjacent": true skips pairs with something else between them.
 - align: left, right, center, top, bottom or middle. "within": part compares inside each card.
 - style: numbers are pixels, strings are CSS values.
 - same: the value on the most screens is the convention.

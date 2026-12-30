@@ -37,9 +37,9 @@ test('a product extends a shared design system and mistakes in either file are n
 
 test('one cause is reported once, and a rule that matched nothing never passes',()=>{
   const spec={parts:{},rules:[{id:'gap',gap:['a','next'],is:8,except:['Quiet']},{id:'never',style:'a',is:{}},{id:'same',same:'a',of:['height']}]}
-  const empty={matched:0,places:[],misses:[],values:[]}
-  const wrong={matched:1,places:[],misses:[{at:'h1',to:'p',actual:12,expected:8}],values:[]}
-  const height=value=>({matched:1,places:[],misses:[],values:[{at:'button',property:'height',value}]})
+  const empty={matched:0,misses:[],values:[]}
+  const wrong={matched:1,misses:[{at:'h1',to:'p',actual:12,expected:8}],values:[]}
+  const height=value=>({matched:1,misses:[],values:[{at:'button',property:'height',value}]})
   const screens=['One','Two','Quiet','Two'].map((title,i)=>({title,steps:Array(i).fill({action:'go',input:null})}))
   const report=uiReport(spec,screens,[[wrong,empty,height(40)],[wrong,empty,height(40)],[wrong,empty,height(44)],[wrong,empty,height(40)]])
   assert.deepEqual(report.unexercised,['never'])
@@ -74,6 +74,17 @@ test('Encore conforms, and regressions its scenarios cannot see are caught',{ski
   }))
 })
 
+test('labels side by side are each measured to what is below them',{skip},async t=>{
+  const server=createServer((req,res)=>res.writeHead(200,{'Content-Type':'text/html'}).end(`<style>*{margin:0}main{display:grid;grid-template-columns:100px 100px}</style>
+    <main><h2>One</h2><h2>Two</h2><p style="margin-top:12px">Under one</p><p style="margin-top:8px">Under two</p></main>`))
+  await new Promise(done=>server.listen(0,'127.0.0.1',done))
+  t.after(()=>server.close())
+  const dir=folder(t)
+  writeFileSync(join(dir,'ui.json'),JSON.stringify({parts:{title:'h2',lead:'p'},rules:[{id:'gap',gap:['title','lead'],is:8}]}))
+  const {report}=await run('ui','http://127.0.0.1:'+server.address().port+'/','--project',dir)
+  assert.deepEqual(report.failed.map(f=>[f.text,f.actual]),[['One',12]])
+})
+
 test('product pages are measured under a strict policy, and a page that drifts stands out without a spec',{skip},async t=>{
   const page=(gap,extra='')=>`<!doctype html><style>body{margin:0;font:16px/20px sans-serif}h1{font-size:28px;margin:0 0 ${gap}px}p{margin:0 0 16px}
     button{height:40px;border:0;background:#06c;transition:height 9s}</style><main><h1>Title</h1><p>Words</p><button>Go</button>${extra}</main>`
@@ -88,9 +99,7 @@ test('product pages are measured under a strict policy, and a page that drifts s
   const dir=join(folder(t),'product')
   mkdirSync(dir)
   const draft=(await run('ui','--suggest',...urls,'--project',dir)).report
-  const odd=draft.outliers.find(o=>o.part==='h1')
-  assert.deepEqual(odd?.differs,{'gap to p':{is:14,usual:8,agree:'3 of 4'}},JSON.stringify(draft.outliers))
-  assert.deepEqual(odd.places[0].screens,[urls[3]])
+  assert(draft.outliers.some(o=>o.part==='h1'&&o.to==='p'&&o.usual===8&&o.actual===14&&o.screens[0]===urls[3]),JSON.stringify(draft.outliers))
   draft.spec.parts.button='button:not(.rogue)'
   draft.spec.parts.any='button'
   draft.spec.rules.push({id:'system-buttons',known:'any',as:['button']})

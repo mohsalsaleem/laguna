@@ -122,7 +122,6 @@ scenario, or propose a change for you to approve in the open workspace, all as J
 | **[Journeys and Map](docs/features.md#the-workspace)** | Every checked scenario and every extra path the explorer found. Step back to any decision and choose differently. |
 | **[`check`](docs/features.md#rules-on-every-path)** | Runs the scenarios, proves rules on every reachable state with the shortest path to any violation, and clicks the real controls in a headless browser. |
 | **[`ui`](docs/features.md#design-rules-on-the-rendered-ui)** | Measures spacing, alignment, type, color and components in every reachable state, or on product pages, against a design system in `ui.json`. |
-| **[`react`](docs/features.md#design-rules-for-react-apps)** | Checks a running React app against the same rules, by component, and names the line to edit. |
 | **[`synth`](docs/features.md#synth-inputs-nobody-wrote)** | Finds inputs nobody wrote by watching which branches of the model each input runs. `check`, `atlas` and `coverage` take `--synth`. |
 | **[Declarative transitions](docs/features.md#declarative-transitions)** | Model automatic steps and named outcomes. Each intermediate state stays playable. |
 | **[Behavioral gaps](docs/features.md#behavioral-gaps)** | Find untested outcomes, missing evidence, and counterexamples. Use `explain` to see the path to a finding. |

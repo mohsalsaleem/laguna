@@ -68,6 +68,6 @@ Do not publish anything externally unless asked.
 | [guide/explore.md](guide/explore.md) | Properties, findings, goals, large models, seeding the map |
 | [guide/agent.md](guide/agent.md) | `laguna agent`: inspect, preview, apply, capture |
 | [guide/review.md](guide/review.md) | Live approval with `dev`, drafts, proposals, reviewer feedback |
-| [guide/ui.md](guide/ui.md) | UI spacing, alignment; React apps |
-| [guide/tests.md](guide/tests.md) | Journeys as Playwright tests |
+| [guide/ui.md](guide/ui.md) | UI spacing, alignment, tokens |
+| [guide/tests.md](guide/tests.md) | Journeys as Playwright tests for the product |
 | [guide/formats.md](guide/formats.md) | Desktop workspaces, React and TypeScript projects |
