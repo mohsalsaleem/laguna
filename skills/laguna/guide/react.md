@@ -4,7 +4,16 @@ laguna react applies the rules in ui.json ([format](ui.md)) to a running React 1
 It needs no Laguna model. Start the app's development server first.
 
     laguna react --suggest URL URL URL   # draft ui.json from at least three pages
-    laguna react --strict URL ...        # check pages against ui.json in this folder
+    laguna react URL ...                 # check pages against ui.json in this folder
+    laguna react --accept URL ...        # record today's violations in ui.accepted.json
+
+--suggest prints "spec" and "outliers". Read both before saving the spec as ui.json: a convention
+is only what most places do now. Delete rules that are coincidence and fix or accept outliers.
+Commit both files. Later runs fail only on new violations, or on more copies of an accepted one.
+Never run --accept to get past a failure you caused. Pass it every page you check.
+
+"beside" is the second place of a wrong gap. "redirected" and "errors" list pages that were not
+measured. Behind a login, pass a Playwright storage state with --storage state.json.
 
 A part can be a component instead of a selector:
 
@@ -20,7 +29,7 @@ A part can be a component instead of a selector:
 - "on" and "except" take paths such as "/team".
 - Failures give "component" and, in a development build, "source": the file and line to edit.
 
-Check states behind a login or a click from a browser test that already reaches them:
+Check states behind a click from a browser test that already reaches them:
 
     import {expectUI} from '@mohsalsaleem/laguna/react/test'
     await expectUI(page, {spec: 'ui.json'})

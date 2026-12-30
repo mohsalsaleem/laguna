@@ -40,10 +40,10 @@ export function componentTree(document:Document):Tree|undefined{
   return tree
 }
 // Where the JSX for this fiber was written. Development builds only.
-export function writtenAt(fiber:any):string|undefined{
+export function writtenAt(fiber:any,exact=false):string|undefined{
   const source=fiber?._debugSource
   if(source)return source.fileName+':'+source.lineNumber
   // The first frame is React's own element factory.
   return String(fiber?._debugStack?.stack??'').split('\n').filter(line=>/^\s*at /.test(line)).slice(1)
-    .find(line=>!line.includes('/node_modules/'))?.match(/([a-z-]+:\/\/.*:\d+:\d+)\)?$/)?.[1]
+    .find(line=>exact||!line.includes('/node_modules/'))?.match(/([a-z-]+:\/\/.*:\d+:\d+)\)?$/)?.[1]
 }

@@ -29,7 +29,10 @@ export function locator(){
   return async(frame:string)=>{
     const [,url,line,column]=frame.replace(/^about:\/\/React\/\w+\/(file:.*?)(\?\d+)?(:\d+:\d+)$/,'$1$3').match(/^([a-z-]+:\/\/.*):(\d+):(\d+)$/)??[]
     // React 18 gives a file and line directly.
-    if(!url)return frame
+    if(!url){
+      const path=frame.replace(/:\d+$/,'')
+      return isAbsolute(path)?(inside(pathToFileURL(path).href)??path)+frame.slice(path.length):frame
+    }
     // The path is right for code run with eval, but the line belongs to generated code.
     if(!/^(https?|file):/.test(url))return url.replace(/^[a-z-]+:\/+(\([^)]*\)\/)?(\.\/)?/,'').replace(/\?.*$/,'')
     if(!maps.has(url))maps.set(url,load(url))

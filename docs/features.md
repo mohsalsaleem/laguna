@@ -225,7 +225,18 @@ does not judge whether a design is good. By default it measures up to 500 states
 ```sh
 laguna react http://localhost:5173/team            # check pages of the running app
 laguna react http://localhost:5173/ … --suggest    # draft rules from what the pages do now
+laguna react http://localhost:5173/ … --accept     # record today's violations, fail only on new ones
 ```
+
+`--suggest` finds the components your app reuses, ignores the ones inside packages, and counts each
+place in the code once, however many pages show it. It then checks its own draft and drops rules
+that do not hold. Nothing is written: save the parts you agree with as `ui.json`.
+
+`--accept` writes `ui.accepted.json`. Violations are recorded by file rather than line, so moving
+code does not bring them back, and one more copy of an accepted mistake still fails.
+
+Pages behind a login need a Playwright storage state: `--storage state.json`. A page that redirects
+or fails to load is listed, and the run is `inconclusive` rather than `passed`.
 
 A failure in a development build names the component and the line that used it:
 
@@ -234,7 +245,7 @@ A failure in a development build names the component and the line that used it:
   "source":"src/Team.tsx:7","property":"height","actual":36,"expected":40,"screens":["/team"],"states":1}
 ```
 
-To check states behind a login or a click, add one line to a Playwright test that already gets there:
+To check states behind a click, add one line to a Playwright test that already gets there:
 
 ```js
 import {expectUI} from '@mohsalsaleem/laguna/react/test'

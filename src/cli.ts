@@ -28,7 +28,7 @@ import {ui} from './ui.js'
 import {writeTests} from './tests.js'
 import {synthesize,withSynthesized,type Synthesis} from './synth.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
-import {root,project,template,port,cmd,arg,rest,call,type Call} from './args.js'
+import {root,project,template,port,cmd,arg,rest,storage,call,type Call} from './args.js'
 const text=(x:unknown,pretty?:boolean)=>typeof x==='string'?x:JSON.stringify(x,null,pretty?2:undefined)
 const print=(x:unknown)=>console.log(text(x,call.pretty))
 const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|react]
@@ -38,7 +38,7 @@ laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna gaps [--strict] [--limit STATES] [--synth] | explain GAP-ID [--limit STATES] [--synth]
 laguna check [--gaps] [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
 laguna ui [URL...] [--strict] [--limit STATES] | ui --suggest [URL...]  (rendered layout and style against ui.json)
-laguna react URL... [--strict] [--suggest]  (a running React app against ui.json, by component)
+laguna react URL... [--strict] [--suggest] [--accept] [--storage STATE.json]  (a running React app against ui.json, by component)
 laguna baseline save [--replace] [--limit STATES]
 laguna diff [--against REF] [--strict]
 laguna requirements | coverage [--strict] [--limit STATES] [--synth]
@@ -64,7 +64,7 @@ async function main(){
     return print(writeNative(root,arg,call.flags.strict,call.flags.conformance))
   }
   if(cmd==='ui'||cmd==='react'){
-    const report=await ui(root,project,rest,{limit:call.limit,strict:call.flags.strict,suggest:call.flags.suggest,react:cmd==='react'})
+    const report=await ui(root,project,rest,{limit:call.limit,strict:call.flags.strict,suggest:call.flags.suggest,accept:call.flags.accept,storage,react:cmd==='react'})
     print(report)
     if('status' in report&&(report.status==='failed'||call.flags.strict&&report.status!=='passed'))process.exitCode=1
     return

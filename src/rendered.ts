@@ -86,15 +86,25 @@ export function probe(root:string,spec:UISpec|null,{react=false,opened=false}){
         watch.observe(document,{subtree:true,childList:true,attributes:true,characterData:true})
       })
       await document.fonts.ready
-      const spec=${JSON.stringify(spec)},tree=${react?'componentTree(document)':'undefined'}
-      const look=inspector(document,tree${react?',writtenAt':''})
+      const spec=${JSON.stringify(spec)}
+      let tree,found,last,settled=false
+      // Two equal measurements in a row mean the page has stopped changing.
+      for(let i=0;i<10&&!settled;i++){
+        if(i)await new Promise(done=>setTimeout(done,pause))
+        tree=${react?'componentTree(document)':'undefined'}
+        const look=inspector(document,tree${react?',writtenAt':''})
+        found=spec?look.measure(spec):look.facts()
+        const now=JSON.stringify(found)
+        settled=now===last
+        last=now
+      }
       const wanted=Object.values(spec?.parts??{}).flatMap(p=>p.component??[])
-      return {found:spec?look.measure(spec):look.facts(),
+      return {url:location.href,settled,found,
         ...(tree?{react:{production:tree.production,missing:wanted.filter(name=>!tree.names.has(name))}}:{})}
     }finally{restore()}
   })()`
 }
-export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;screens:(view:string,states:object[],size:Size,spec:UISpec|null)=>Promise<unknown[]>;page:(url:string,size:Size,spec:UISpec|null,react?:boolean)=>Promise<unknown>;close:()=>Promise<void>}
+export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;screens:(view:string,states:object[],size:Size,spec:UISpec|null)=>Promise<unknown[]>;page:(url:string,size:Size,spec:UISpec|null,react?:boolean)=>Promise<unknown>;signIn:(cookies:object[],origins:{origin:string;localStorage?:{name:string;value:string}[]}[])=>Promise<void>;close:()=>Promise<void>}
 // One browser can check many times. A long-running server keeps it open between checks.
 export async function openBrowser(root:string):Promise<Browser|undefined>{
   const bin=browserPath()
@@ -104,6 +114,7 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     '--no-first-run','--no-default-browser-check','--disable-gpu','--disable-extensions',
     ...(process.env.LAGUNA_CHROME_ARGS?.split(' ').filter(Boolean)??[]),'about:blank'],{stdio:['ignore','ignore','pipe']})
   const waiting=new Map<number,{done:(value:any)=>void;fail:(e:Error)=>void}>()
+  const busy=new Map<string,{open:Set<string>;since:number}>()
   let socket:WebSocket|undefined,next=0
   async function close(){
     socket?.close()
@@ -127,6 +138,15 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     await new Promise((done,fail)=>{ws.onopen=done;ws.onerror=()=>fail(Error('Could not connect to the browser'))})
     ws.onmessage=event=>{
       const message=JSON.parse(String(event.data)),entry=waiting.get(message.id)
+      const traffic=busy.get(message.sessionId)
+      if(traffic){
+        // Open connections such as a hot reload socket never finish, so they do not count.
+        const {requestId,type}=message.params??{}
+        if(message.method==='Network.requestWillBeSent'&&!['EventSource','WebSocket','Ping'].includes(type))traffic.open.add(requestId)
+        else if(['Network.loadingFinished','Network.loadingFailed'].includes(message.method))traffic.open.delete(requestId)
+        else if(message.method==='Network.responseReceived'&&message.params.response.mimeType==='text/event-stream')traffic.open.delete(requestId)
+        if(String(message.method).startsWith('Network.'))traffic.since=Date.now()
+      }
       if(!entry)return
       waiting.delete(message.id)
       message.error?entry.fail(Error(message.error.message)):entry.done(message.result)
@@ -149,8 +169,19 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
         await send('Emulation.setScrollbarsHidden',{hidden:true},sessionId)
       }
       if('url' in content){
+        const local=stored.find(o=>o.origin===new URL(content.url).origin)?.localStorage
+        if(local?.length){
+          await send('Page.enable',{},sessionId)
+          await send('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.origin===${JSON.stringify(new URL(content.url).origin)})for(const {name,value} of ${JSON.stringify(local)})localStorage.setItem(name,value)`},sessionId)
+        }
+        const traffic={open:new Set<string>(),since:Date.now()}
+        busy.set(sessionId,traffic)
+        await send('Network.enable',{},sessionId)
         const {errorText}=await send('Page.navigate',{url:content.url},sessionId)
         if(errorText)throw Error('Could not open '+content.url+': '+errorText)
+        // Code and data that load late change the page. Wait until nothing has moved for half a second.
+        for(const end=Date.now()+20000;Date.now()<end&&(traffic.open.size||Date.now()-traffic.since<500);)await new Promise(done=>setTimeout(done,50))
+        busy.delete(sessionId)
       }else{
         // The check page is self-contained. Load it into this fresh target
         // without a temporary file or a race with navigation.
@@ -181,7 +212,13 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
   const screens=async(view:string,states:object[],size:Size,spec:UISpec|null)=>
     (await visit({html:measurePage(root,view,states,size,spec)},poll,size)).found
   const measurePageAt=(url:string,size:Size,spec:UISpec|null,react=false)=>visit({url},probe(root,spec,{react,opened:true}),size)
-  return {drive,screens,page:measurePageAt,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
+  // Playwright's saved storage state: cookies and local storage of a signed-in browser.
+  let stored:Parameters<Browser['signIn']>[1]=[]
+  const signIn:Browser['signIn']=async(cookies,origins)=>{
+    await send('Storage.setCookies',{cookies:cookies.map((c:any)=>({...c,expires:c.expires>0?c.expires:undefined}))})
+    stored=origins
+  }
+  return {drive,screens,signIn,page:measurePageAt,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
 }
 export const skipped:ViewReport={skipped:'No Chrome, Chromium or Edge found. Set CHROME_BIN to check the rendered view.'}
 export async function driveView(root:string,code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{

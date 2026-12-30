@@ -2,7 +2,7 @@ import type {Owner,Tree} from './fibers.js'
 // Runs in a browser, on any page. Keep it free of runtime imports: its source is also sent to product pages.
 export interface UIRule {
   id:string;note?:string;on?:string[];except?:string[];tolerance?:number
-  gap?:[string,string];axis?:'x'|'y'
+  gap?:[string,string];axis?:'x'|'y';adjacent?:boolean
   align?:string[];edge?:'left'|'right'|'center'|'top'|'bottom'|'middle';within?:string
   style?:string;same?:string;of?:string[];known?:string;as?:string[]
   // A gap takes numbers. A style takes a value or a list of allowed values per CSS property.
@@ -12,16 +12,23 @@ export interface UIRule {
 export interface ComponentPart {component:string;props?:Record<string,unknown>}
 export interface UISpec {parts:Record<string,string|ComponentPart>;rules:UIRule[]}
 export interface Spot {at:string;text?:string;component?:string;source?:string}
-export interface UIMiss extends Spot {actual:string|number;expected:unknown;property?:string;to?:string}
+// The space between two elements belongs to both places, so beside is where the second one is written.
+export interface Place {source?:string;beside?:Place}
+export interface UIMiss extends Spot {actual:string|number;expected:unknown;property?:string;to?:string;beside?:Place}
 export interface UIValue extends Spot {property:string;value:string|number}
-export interface RuleResult {matched:number;misses:UIMiss[];values:UIValue[]}
-export interface Role {tag:string;classes:string[];part?:ComponentPart}
+// places are the distinct lines of code that drew the matched elements.
+export interface RuleResult {matched:number;places:Place[];misses:UIMiss[];values:UIValue[]}
+// Every component that owns an element, outermost first, with the place that used it.
+export interface Use {name:string;registered:boolean;props:Record<string,string>;source?:string}
+export interface Role {tag:string;classes:string[];owners?:Use[];part?:ComponentPart;site?:string}
 export interface Fact extends Spot,Role {left:number;values:Record<string,string|number>;next?:Role&{gap:number}}
 type Box={left:number;right:number;top:number;bottom:number}
 
-export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:any)=>string|undefined){
+export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:any,exact?:boolean)=>string|undefined){
   const round=(n:number)=>Math.round(n*100)/100
   const px=(value:string)=>parseFloat(value)||0
+  // Browsers print a pill radius as a huge number that depends on the browser.
+  const plain=(raw:string)=>/^-?[\d.]+(e\+\d+)?(px)?$/.test(raw)?Math.min(9999,round(parseFloat(raw))):raw
   const styles=new Map<Element,CSSStyleDeclaration>()
   function css(el:Element){
     let style=styles.get(el)
@@ -31,7 +38,8 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
   const order=Array.from(root.querySelectorAll<HTMLElement>('*')).filter(el=>{
     if((el as unknown as SVGElement).ownerSVGElement)return false
     const {width,height}=el.getBoundingClientRect()
-    return width>0&&height>0&&css(el).visibility==='visible'
+    // Text for screen readers is clipped to a pixel.
+    return width>0&&height>0&&(width>1||height>1)&&css(el).visibility==='visible'
   })
   const index=new Map(order.map((el,i)=>[el,i]))
   const replaced=new Set(['IMG','SVG','VIDEO','CANVAS','INPUT','SELECT','TEXTAREA','HR','IFRAME'])
@@ -64,7 +72,7 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
     const names:string[]=[]
     for(let n:Element|null=el;n&&names.length<3&&!['BODY','HTML'].includes(n.tagName);n=n.parentElement){
       const twins=n.parentNode?Array.from(n.parentNode.children).filter(e=>e.tagName===n!.tagName):[]
-      names.unshift(n.tagName.toLowerCase()+Array.from(n.classList,c=>'.'+c).join('')+(twins.length>1?':nth-of-type('+(twins.indexOf(n)+1)+')':''))
+      names.unshift(n.tagName.toLowerCase()+Array.from(n.classList).slice(0,2).map(c=>'.'+c).join('')+(twins.length>1?':nth-of-type('+(twins.indexOf(n)+1)+')':''))
     }
     const text=el.textContent!.trim().replace(/\s+/g,' ').slice(0,40)
     // Name the component the rule is about, not a wrapper around it or a piece inside it.
@@ -122,20 +130,33 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
       if(property==='width'||property==='height')return round(el.getBoundingClientRect()[property])
       const value=css(el).getPropertyValue(property)
       if(!value&&!CSS.supports(property,'inherit'))throw Error('Unknown CSS property '+property)
-      return /^-?[\d.]+(px)?$/.test(value)?round(parseFloat(value)):value
+      return plain(value)
     }
     return spec.rules.map(rule=>{
-      const result:RuleResult={matched:0,misses:[],values:[]},near=rule.tolerance??.5
+      const result:RuleResult={matched:0,places:[],misses:[],values:[]},near=rule.tolerance??.5
+      const places=new Set<string>()
+      const place=(el:Element,part:string):Place=>{
+        const {source}:Spot=tree?spot(el,spec.parts[part]):{at:''}
+        return source?{source}:{}
+      }
+      const matched=(el:Element,part:string,beside?:Place)=>{
+        result.matched++
+        const found={...place(el,part),...(beside?.source?{beside}:{})},id=JSON.stringify(found)
+        if(!places.has(id)){places.add(id);result.places.push(found)}
+      }
       if(rule.gap){
         const [from,to]=rule.gap,axis=rule.axis??'y',allowed=[rule.is].flat() as number[]
         const starts=part(from)
-        for(const [i,a] of starts.entries()){
-          const next=index.get(starts[i+1])??Infinity
+        for(const a of starts){
+          // A second title further along belongs to the next card, unless the rule is about the space between cards.
+          const further=from===to?undefined:follows(a,axis,starts),next=further?index.get(further)!:Infinity
           const b=follows(a,axis,to==='next'?order.filter(painted):part(to).filter(el=>index.get(el)!<next))
-          if(!b)continue
-          result.matched++
+          // An adjacent pair has nothing else between it.
+          if(!b||rule.adjacent&&b!==follows(a,axis,order.filter(painted)))continue
+          const beside=place(b,to)
+          matched(a,from,beside)
           const actual=distance(a,b,axis)
-          if(!allowed.some(n=>Math.abs(n-actual)<=near))result.misses.push({...spot(a,spec.parts[from]),to:spot(b).component??spot(b).at,actual,expected:rule.is})
+          if(!allowed.some(n=>Math.abs(n-actual)<=near))result.misses.push({...spot(a,spec.parts[from]),to:spot(b).component??spot(b).at,actual,expected:rule.is,...(beside.source?{beside:{...beside}}:{})})
         }
       }else if(rule.align){
         const edge=rule.edge!
@@ -153,23 +174,23 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
         }
       }else if(rule.style){
         for(const el of part(rule.style)){
-          result.matched++
+          matched(el,rule.style)
           for(const [property,want] of Object.entries(rule.is as Record<string,unknown>)){
             const actual=read(el,property),slack=rule.tolerance??(property==='width'||property==='height'?.5:.05)
-            const ok=([want].flat() as (string|number)[]).some(v=>typeof v==='number'?typeof actual==='number'&&Math.abs(actual-v)<=slack:
+            const ok=([want].flat() as (string|number)[]).some(v=>typeof v==='number'?typeof actual==='number'&&Math.abs(actual-Math.min(9999,v))<=slack:
               String(css(el).getPropertyValue(property))===resolve(property,v))
             if(!ok)result.misses.push({...spot(el,spec.parts[rule.style]),property,actual,expected:want})
           }
         }
       }else if(rule.same){
         for(const el of part(rule.same)){
-          result.matched++
+          matched(el,rule.same!)
           for(const property of rule.of!)result.values.push({...spot(el,spec.parts[rule.same]),property,value:read(el,property)})
         }
       }else if(rule.known){
         const members=new Set(rule.as!.flatMap(part))
         for(const el of part(rule.known)){
-          result.matched++
+          matched(el,rule.known)
           if(!members.has(el))result.misses.push({...spot(el),actual:'not a known part',expected:rule.as})
         }
       }
@@ -177,13 +198,12 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
     })
   }
   function facts():Fact[]{
-    const visible=order.filter(painted),variants=['variant','size','kind','tone','intent','appearance']
+    const visible=order.filter(painted),variants=['variant','size','color','kind','tone','intent','appearance','orientation']
     const name=(el:Element):Role=>{
-      const owners=tree?.owners.get(el)??[]
       // Shortened names in a production build mean nothing to a reader.
-      const owner=owners.findLast(o=>o.registered)??(tree?.production?undefined:owners.at(-1))
-      const props=owner&&Object.fromEntries(variants.filter(k=>typeof owner.props[k]==='string').map(k=>[k,owner.props[k]]))
-      return {tag:el.tagName.toLowerCase(),classes:Array.from(el.classList).sort(),...(owner?{part:{component:owner.name,props}}:{})}
+      const owners=tree?.owners.get(el)?.filter(o=>o.registered||!tree.production).map(o=>({name:o.name,registered:o.registered,source:writtenAt?.(o.fiber,true),
+        props:Object.fromEntries(variants.filter(k=>typeof o.props[k]==='string'&&/^[a-z][\w-]*$/i.test(o.props[k])).map(k=>[k,o.props[k] as string]))}))
+      return {tag:el.tagName.toLowerCase(),classes:Array.from(el.classList).sort(),...(tree?{owners:owners??[]}:{})}
     }
     return visible.map(el=>{
       const values:Record<string,string|number>={}
@@ -192,7 +212,7 @@ export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:
         ...(surface(el)&&(worded(el)||!el.childElementCount)?['height']:[]),...(surface(el)?['padding','border-radius','background-color']:[])]
       for(const property of wanted){
         const raw=property==='height'?String(round(el.getBoundingClientRect().height)):css(el).getPropertyValue(property)
-        values[property]=/^-?[\d.]+(px)?$/.test(raw)?round(parseFloat(raw)):raw
+        values[property]=plain(raw)
       }
       const next=follows(el,'y',visible)
       return {...name(el),...spot(el),left:round(box(el).left),values,...(next?{next:{...name(next),gap:distance(el,next,'y')}}:{})}

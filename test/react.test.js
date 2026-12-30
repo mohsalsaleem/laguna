@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {execFile} from 'node:child_process'
 import {createServer} from 'node:http'
-import {mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join,resolve} from 'node:path'
+import {join,relative,resolve} from 'node:path'
 import {browserPath} from '../dist/rendered.js'
 import {checkUI,expectUI} from '../dist/react.js'
 import {register} from '../dist/register.js'
@@ -35,6 +35,9 @@ const pages={
   '/a':<Page name="A"><Lead>Words</Lead><Button>Go</Button><Button variant="quiet">Back</Button></Page>,
   '/b':<Page name="B"><Lead>Words</Lead><Button>Go</Button><Button variant="quiet">Back</Button></Page>,
   '/c':<Page name="C"><Lead>Words</Lead><Button>Go</Button><Button variant="quiet">Back</Button></Page>,
+  '/copy':<Page name="Copy">
+    <Lead gap={12}>Words</Lead>
+  </Page>,
   '/drift':<Page name="Drift">
     <Lead gap={12}>Words</Lead>
     <button style={{height:40}}>Rogue</button>
@@ -53,6 +56,8 @@ async function serve(t,{version='',minify=false,registered=false}={}){
     ...(version?{alias:{react:'react'+version,'react-dom':'react-dom'+version}}:{})})
   const js=out.outputFiles[0].text
   const server=createServer((req,res)=>{
+    if(req.url==='/gone')return res.writeHead(404).end()
+    if(req.url==='/drift?private'&&!req.headers.cookie?.includes('session=yes'))return res.writeHead(302,{Location:'/a'}).end()
     res.writeHead(200,{'Content-Type':req.url==='/app.js'?'text/javascript':'text/html'})
     res.end(req.url==='/app.js'?js:req.url==='/plain'?'<h1>No React</h1>':'<!doctype html><body style="margin:0"><div id="root"></div><script src="/app.js"></script>')
   })
@@ -95,8 +100,9 @@ test('a development build needs no setup and failures name the line to edit',{sk
   const [bad,draft,plain]=await Promise.all([run('/drift'),run('/a','/b','/c','/drift','--suggest'),run('/plain')])
   const rogue=bad.report.failed.find(f=>f.rule==='known')
   assert.equal(rogue.source,'src/pages.jsx:'+line('>Rogue<'),JSON.stringify(bad))
-  const gap=draft.report.outliers.find(o=>o.part==='Title'&&o.to==='Lead')
-  assert.deepEqual([gap?.usual,gap?.actual,gap?.screens],[8,12,['/drift']],JSON.stringify(draft.report))
+  const odd=draft.report.outliers.find(o=>o.part==='h1')
+  assert.deepEqual(odd?.differs,{'gap to Lead':{is:12,usual:8,agree:'3 of 4'}},JSON.stringify(draft.report))
+  assert.deepEqual(odd.places[0].screens,['/drift'])
   assert.match(plain.err,/No React app found/)
 })
 
@@ -118,6 +124,33 @@ test('a minified build without registration explains itself instead of passing',
   assert.match(report.hint,/Register these components/)
 })
 
+test('accepted violations stay quiet until there are more of them',{skip},async t=>{
+  const {run,dir}=await serve(t)
+  assert.match((await run('/drift','/gone','--accept')).err,/Nothing accepted, because \/gone was not measured/)
+  assert.equal((await run('/drift','/a')).code,1)
+  assert.equal((await run('/drift','/a','--accept')).report.accepted,2)
+  // Moving code changes line numbers only.
+  assert(!readFileSync(join(dir,'ui.accepted.json'),'utf8').match(/jsx:\d/))
+  const [same,copied]=await Promise.all([run('/drift','/a'),run('/drift','/a','/copy')])
+  assert.deepEqual([same.code,same.report.status,same.report.accepted],[0,'passed',2])
+  assert.equal(copied.code,1)
+  assert.deepEqual([...new Set(copied.report.failed.map(f=>f.rule))],['title-lead'])
+  assert.equal(copied.report.failed[0].accepted,1)
+})
+
+test('pages behind a login are measured with a saved session, and a redirect is never mistaken for the page',{skip},async t=>{
+  const {run,dir,origin}=await serve(t),state=join(dir,'state.json')
+  writeFileSync(state,JSON.stringify({cookies:[{name:'session',value:'yes',domain:'127.0.0.1',path:'/',expires:-1,httpOnly:true,secure:false,sameSite:'Lax'}],origins:[{origin,localStorage:[]}]}))
+  const [out,signed,partial]=await Promise.all([run('/drift?private'),run('/drift?private','--storage',relative('.',state)),run('/a','/gone')])
+  assert.deepEqual(out.report.redirected,[{from:'/drift?private',to:'/a'}])
+  assert.equal(out.report.status,'inconclusive')
+  assert.equal(signed.report.redirected,undefined)
+  assert(signed.report.failed.length)
+  // One page that fails to load does not hide the others, and the run does not pass.
+  assert.equal(partial.report.status,'inconclusive')
+  assert.equal(partial.report.errors[0].page,'/gone')
+})
+
 test('a browser test checks the state it reached and leaves the page as it was',{skip},async t=>{
   const {chromium}=await import('playwright-core').catch(()=>({}))
   if(!chromium)return t.skip('Requires playwright-core')
@@ -131,4 +164,6 @@ test('a browser test checks the state it reached and leaves the page as it was',
   await assert.rejects(expectUI(page,options),new RegExp('button: Button "Send" at src/pages\\.jsx:'+line('>Send<')+' has height 36, expected 40'))
   assert.equal(await page.evaluate('document.adoptedStyleSheets.length'),0)
   assert.equal((await checkUI(page,options)).failed.length,1)
+  writeFileSync(join(dir,'ui.accepted.json'),JSON.stringify({[JSON.stringify(['button','src/pages.jsx','Button','height',36])]:1}))
+  assert.equal((await expectUI(page,options)).accepted,1)
 })
