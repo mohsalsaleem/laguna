@@ -48,6 +48,14 @@
     "./agent": {
       "types": "./src/agent.ts",
       "default": "./dist/agent.js"
+    },
+    "./react": {
+      "types": "./src/register.ts",
+      "default": "./dist/register.js"
+    },
+    "./react/test": {
+      "types": "./src/react.ts",
+      "default": "./dist/react.js"
     }
   },
   "files": [
@@ -95,8 +103,18 @@
     "prepublishOnly": "npm test && node scripts/verify-package.js"
   },
   "devDependencies": {
+    "esbuild": "~0.25.0",
     "playwright-core": "1.56.1",
+    "react": "^19",
+    "react-18": "npm:react@^18",
+    "react-dom": "^19",
+    "react-dom-18": "npm:react-dom@^18",
     "typescript": "~5.7.3",
     "@types/node": "^22"
+  },
+  "overrides": {
+    "react-dom-18": {
+      "react": "$react"
+    }
   }
 }

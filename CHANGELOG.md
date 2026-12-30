@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `laguna ui` measures the rendered interface in every reachable state, or on product pages given by URL, and checks it against design rules in `ui.json`: gaps, alignment, tokens, consistency and unknown components. `ui --suggest` drafts the rules from what most screens already do and lists what differs.
+- `laguna react URL...` checks a running React app against the same `ui.json`, with parts that name components and props. Failures in a development build give the file and line. `expectUI(page)` from `@mohsalsaleem/laguna/react/test` runs the rules inside a browser test, and `register` from `@mohsalsaleem/laguna/react` keeps components recognizable in minified builds.
 - A project's `ui.json` can extend a design system file shared by many products. The Encore example includes one.
 - Fix `laguna skill`, which installed a copy that failed to start because the native runner was missing.
 - Compile current product journeys or existing test exports with `laguna native DIR`. Swift and Kotlin runners check the same screen, action and field expectations through app-owned test bindings.

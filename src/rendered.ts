@@ -63,7 +63,38 @@ function measurePage(root:string,view:string,states:object[],size:Size,spec:UISp
   window.lagunaResult={found}
 `)
 }
-export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;screens:(view:string,states:object[],size:Size,spec:UISpec|null)=>Promise<unknown[]>;page:(url:string,size:Size,spec:UISpec|null)=>Promise<unknown>;close:()=>Promise<void>}
+// Product code stays untouched. This expression is evaluated in the loaded page.
+export function probe(root:string,spec:UISpec|null,{react=false,opened=false}){
+  const source=['measure',...(react?['fibers']:[])].map(name=>readFileSync(join(root,'dist',name+'.js'),'utf8').replaceAll('export function','function')
+    .replace(/^import .*$/gm,'')).join('\n')
+  return `(async()=>{${source}
+    ${opened?`if(document.readyState!=='complete')await new Promise(done=>addEventListener('load',done,{once:true}))
+    const status=performance.getEntriesByType('navigation')[0]?.responseStatus
+    if(status>=400)throw Error('The page answered '+status+' at '+location.href)`:''}
+    ${react?`for(let i=0;!componentTree(document);i++){
+      if(i===100)throw Error('No React app found at '+location.href)
+      await new Promise(done=>setTimeout(done,50))
+    }`:''}
+    const restore=still(document),pause=${opened?250:100}
+    try{
+      // Wait for client rendering to go quiet.
+      await new Promise(done=>{
+        const finish=()=>{watch.disconnect();clearTimeout(cap);done()}
+        let quiet=setTimeout(finish,pause)
+        const cap=setTimeout(finish,5000)
+        const watch=new MutationObserver(()=>{clearTimeout(quiet);quiet=setTimeout(finish,pause)})
+        watch.observe(document,{subtree:true,childList:true,attributes:true,characterData:true})
+      })
+      await document.fonts.ready
+      const spec=${JSON.stringify(spec)},tree=${react?'componentTree(document)':'undefined'}
+      const look=inspector(document,tree${react?',writtenAt':''})
+      const wanted=Object.values(spec?.parts??{}).flatMap(p=>p.component??[])
+      return {found:spec?look.measure(spec):look.facts(),
+        ...(tree?{react:{production:tree.production,missing:wanted.filter(name=>!tree.names.has(name))}}:{})}
+    }finally{restore()}
+  })()`
+}
+export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;screens:(view:string,states:object[],size:Size,spec:UISpec|null)=>Promise<unknown[]>;page:(url:string,size:Size,spec:UISpec|null,react?:boolean)=>Promise<unknown>;close:()=>Promise<void>}
 // One browser can check many times. A long-running server keeps it open between checks.
 export async function openBrowser(root:string):Promise<Browser|undefined>{
   const bin=browserPath()
@@ -149,27 +180,7 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
   }
   const screens=async(view:string,states:object[],size:Size,spec:UISpec|null)=>
     (await visit({html:measurePage(root,view,states,size,spec)},poll,size)).found
-  // Product code stays untouched. The measuring code is evaluated in the loaded page.
-  const measurePageAt=async(url:string,size:Size,spec:UISpec|null)=>{
-    const source=readFileSync(join(root,'dist/measure.js'),'utf8').replaceAll('export function','function')
-    return (await visit({url},`(async()=>{${source}
-      if(document.readyState!=='complete')await new Promise(done=>addEventListener('load',done,{once:true}))
-      const status=performance.getEntriesByType('navigation')[0]?.responseStatus
-      if(status>=400)throw Error('The page answered '+status+' at '+location.href)
-      still(document)
-      // Wait for client rendering to go quiet.
-      await new Promise(done=>{
-        const finish=()=>{watch.disconnect();clearTimeout(cap);done()}
-        let quiet=setTimeout(finish,250)
-        const cap=setTimeout(finish,5000)
-        const watch=new MutationObserver(()=>{clearTimeout(quiet);quiet=setTimeout(finish,250)})
-        watch.observe(document,{subtree:true,childList:true,attributes:true,characterData:true})
-      })
-      await document.fonts.ready
-      const spec=${JSON.stringify(spec)},look=inspector(document)
-      return {found:spec?look.measure(spec):look.facts()}
-    })()`,size)).found
-  }
+  const measurePageAt=(url:string,size:Size,spec:UISpec|null,react=false)=>visit({url},probe(root,spec,{react,opened:true}),size)
   return {drive,screens,page:measurePageAt,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
 }
 export const skipped:ViewReport={skipped:'No Chrome, Chromium or Edge found. Set CHROME_BIN to check the rendered view.'}

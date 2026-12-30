@@ -1,5 +1,7 @@
 # Hold the rendered UI to a design system
 
+For a React app, read this, then [react.md](react.md).
+
 laguna ui measures what the browser drew and compares it with ui.json.
 
     laguna ui --suggest          # draft rules from what most screens do, list outliers

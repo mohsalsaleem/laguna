@@ -1,4 +1,5 @@
-// Runs in a browser, on any page. Keep it free of imports: its source is also sent to product pages.
+import type {Owner,Tree} from './fibers.js'
+// Runs in a browser, on any page. Keep it free of runtime imports: its source is also sent to product pages.
 export interface UIRule {
   id:string;note?:string;on?:string[];except?:string[];tolerance?:number
   gap?:[string,string];axis?:'x'|'y'
@@ -7,15 +8,18 @@ export interface UIRule {
   // A gap takes numbers. A style takes a value or a list of allowed values per CSS property.
   is?:unknown
 }
-export interface UISpec {parts:Record<string,string>;rules:UIRule[]}
-export interface Spot {at:string;text?:string}
+// null means the prop was not passed, which is how a default value looks from outside.
+export interface ComponentPart {component:string;props?:Record<string,unknown>}
+export interface UISpec {parts:Record<string,string|ComponentPart>;rules:UIRule[]}
+export interface Spot {at:string;text?:string;component?:string;source?:string}
 export interface UIMiss extends Spot {actual:string|number;expected:unknown;property?:string;to?:string}
 export interface UIValue extends Spot {property:string;value:string|number}
 export interface RuleResult {matched:number;misses:UIMiss[];values:UIValue[]}
-export interface Fact extends Spot {tag:string;classes:string[];left:number;values:Record<string,string|number>;next?:{tag:string;classes:string[];gap:number}}
+export interface Role {tag:string;classes:string[];part?:ComponentPart}
+export interface Fact extends Spot,Role {left:number;values:Record<string,string|number>;next?:Role&{gap:number}}
 type Box={left:number;right:number;top:number;bottom:number}
 
-export function inspector(root:Document|ShadowRoot){
+export function inspector(root:Document|ShadowRoot,tree?:Tree,writtenAt?:(fiber:any)=>string|undefined){
   const round=(n:number)=>Math.round(n*100)/100
   const px=(value:string)=>parseFloat(value)||0
   const styles=new Map<Element,CSSStyleDeclaration>()
@@ -54,14 +58,20 @@ export function inspector(root:Document|ShadowRoot){
     const side=(name:string)=>px(s.getPropertyValue('padding-'+name))+px(s.getPropertyValue('border-'+name+'-width'))
     return {left:r.left+side('left'),right:r.right-side('right'),top:r.top+side('top'),bottom:r.bottom-side('bottom')}
   }
-  function spot(el:Element):Spot{
+  const matches=(owner:Owner,part:ComponentPart)=>owner.name===part.component&&
+    Object.entries(part.props??{}).every(([name,want])=>[want].flat().some(v=>v===(owner.props[name]??null)))
+  function spot(el:Element,wanted?:string|ComponentPart):Spot{
     const names:string[]=[]
     for(let n:Element|null=el;n&&names.length<3&&!['BODY','HTML'].includes(n.tagName);n=n.parentElement){
       const twins=n.parentNode?Array.from(n.parentNode.children).filter(e=>e.tagName===n!.tagName):[]
       names.unshift(n.tagName.toLowerCase()+Array.from(n.classList,c=>'.'+c).join('')+(twins.length>1?':nth-of-type('+(twins.indexOf(n)+1)+')':''))
     }
     const text=el.textContent!.trim().replace(/\s+/g,' ').slice(0,40)
-    return {at:names.join(' > '),...(text?{text}:{})}
+    // Name the component the rule is about, not a wrapper around it or a piece inside it.
+    const owners=tree?.owners.get(el)??[]
+    const owner=owners.find(o=>typeof wanted==='object'&&matches(o,wanted))??owners.at(-1)
+    const source=writtenAt?.(owner?.fiber??tree?.fibers.get(el))
+    return {at:names.join(' > '),...(text?{text}:{}),...(owner&&(owner.registered||!tree!.production)?{component:owner.name}:{}),...(source?{source}:{})}
   }
   function follows(a:Element,axis:'x'|'y',among:HTMLElement[]){
     const from=box(a)
@@ -82,8 +92,11 @@ export function inspector(root:Document|ShadowRoot){
       if(!list){
         if(name==='@text')list=order.filter(worded)
         else if(name==='@surface')list=order.filter(surface)
-        else{
-          try{list=Array.from(root.querySelectorAll<HTMLElement>(spec.parts[name])).filter(el=>index.has(el))}
+        else if(typeof spec.parts[name]==='object'){
+          const wanted=spec.parts[name]
+          list=order.filter(el=>tree?.owners.get(el)?.some(o=>matches(o,wanted)))
+        }else{
+          try{list=Array.from(root.querySelectorAll<HTMLElement>(spec.parts[name] as string)).filter(el=>index.has(el))}
           catch{throw Error('Invalid selector for part '+name+': '+spec.parts[name])}
         }
         found.set(name,list)
@@ -122,7 +135,7 @@ export function inspector(root:Document|ShadowRoot){
           if(!b)continue
           result.matched++
           const actual=distance(a,b,axis)
-          if(!allowed.some(n=>Math.abs(n-actual)<=near))result.misses.push({...spot(a),to:spot(b).at,actual,expected:rule.is})
+          if(!allowed.some(n=>Math.abs(n-actual)<=near))result.misses.push({...spot(a,spec.parts[from]),to:spot(b).component??spot(b).at,actual,expected:rule.is})
         }
       }else if(rule.align){
         const edge=rule.edge!
@@ -136,7 +149,7 @@ export function inspector(root:Document|ShadowRoot){
           result.matched+=group.length
           const spots=group.map(at),votes=spots.map(n=>spots.filter(m=>Math.abs(m-n)<=near).length)
           const line=spots[votes.indexOf(Math.max(...votes))]
-          group.forEach((el,i)=>{if(Math.abs(spots[i]-line)>near)result.misses.push({...spot(el),property:edge,actual:spots[i],expected:line})})
+          group.forEach((el,i)=>{if(Math.abs(spots[i]-line)>near)result.misses.push({...spot(el,rule.align!.map(name=>spec.parts[name]).find(p=>typeof p==='object'&&tree?.owners.get(el)?.some(o=>matches(o,p)))),property:edge,actual:spots[i],expected:line})})
         }
       }else if(rule.style){
         for(const el of part(rule.style)){
@@ -145,13 +158,13 @@ export function inspector(root:Document|ShadowRoot){
             const actual=read(el,property),slack=rule.tolerance??(property==='width'||property==='height'?.5:.05)
             const ok=([want].flat() as (string|number)[]).some(v=>typeof v==='number'?typeof actual==='number'&&Math.abs(actual-v)<=slack:
               String(css(el).getPropertyValue(property))===resolve(property,v))
-            if(!ok)result.misses.push({...spot(el),property,actual,expected:want})
+            if(!ok)result.misses.push({...spot(el,spec.parts[rule.style]),property,actual,expected:want})
           }
         }
       }else if(rule.same){
         for(const el of part(rule.same)){
           result.matched++
-          for(const property of rule.of!)result.values.push({...spot(el),property,value:read(el,property)})
+          for(const property of rule.of!)result.values.push({...spot(el,spec.parts[rule.same]),property,value:read(el,property)})
         }
       }else if(rule.known){
         const members=new Set(rule.as!.flatMap(part))
@@ -164,7 +177,14 @@ export function inspector(root:Document|ShadowRoot){
     })
   }
   function facts():Fact[]{
-    const visible=order.filter(painted),name=(el:Element)=>({tag:el.tagName.toLowerCase(),classes:Array.from(el.classList).sort()})
+    const visible=order.filter(painted),variants=['variant','size','kind','tone','intent','appearance']
+    const name=(el:Element):Role=>{
+      const owners=tree?.owners.get(el)??[]
+      // Shortened names in a production build mean nothing to a reader.
+      const owner=owners.findLast(o=>o.registered)??(tree?.production?undefined:owners.at(-1))
+      const props=owner&&Object.fromEntries(variants.filter(k=>typeof owner.props[k]==='string').map(k=>[k,owner.props[k]]))
+      return {tag:el.tagName.toLowerCase(),classes:Array.from(el.classList).sort(),...(owner?{part:{component:owner.name,props}}:{})}
+    }
     return visible.map(el=>{
       const values:Record<string,string|number>={}
       const wanted=[...(worded(el)?['font-size','font-weight','line-height','color']:[]),
@@ -185,4 +205,5 @@ export function still(root:Document|ShadowRoot){
   const sheet=new CSSStyleSheet()
   sheet.replaceSync('*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}')
   root.adoptedStyleSheets=[...root.adoptedStyleSheets,sheet]
+  return ()=>{root.adoptedStyleSheets=root.adoptedStyleSheets.filter(s=>s!==sheet)}
 }

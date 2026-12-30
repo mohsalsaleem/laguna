@@ -5,7 +5,8 @@ import {evaluate,type Scenario} from './check.js'
 import {observe,resolveViewport,type Json,type Prototype,type Viewport} from './core.js'
 import {moduleURL,sources} from './project.js'
 import {openBrowser,skipped} from './rendered.js'
-import type {Fact,RuleResult,Spot,UIRule,UISpec} from './measure.js'
+import {locator} from './locate.js'
+import type {ComponentPart,Fact,Role,RuleResult,Spot,UIRule,UISpec} from './measure.js'
 import type {SearchNode} from './verify.js'
 
 interface UIFile extends UISpec {viewport?:Viewport}
@@ -30,11 +31,17 @@ function load(path:string,seen:string[]=[]){
   return {viewport:file.viewport??base.viewport,tokens:{...base.tokens,...file.tokens as object},parts:{...base.parts,...file.parts as object},
     rules:[...base.rules,...(file.rules as unknown[]??[])]}
 }
-export function uiSpec(path:string):UIFile{
-  const file=load(path),{tokens}=file,parts:Record<string,string>=file.parts
+export function uiSpec(path:string,react=false):UIFile{
+  const file=load(path),{tokens}=file,parts:Record<string,string|ComponentPart>=file.parts
   for(const [name,selector] of Object.entries(parts)){
     if(name==='next'||name.startsWith('@')||!name.trim())throw Error('Reserved part name '+name)
-    if(!word(selector))throw Error('Expected a CSS selector for part '+name)
+    if(object(selector)){
+      const {component,props,...rest}=selector as Record<string,unknown>
+      if(!react)throw Error('Part '+name+' names a React component. Use laguna react')
+      if(!word(component)||Object.keys(rest).length||props!==undefined&&(!object(props)||
+        !Object.values(props).flat().every(v=>v===null||['string','number','boolean'].includes(typeof v))))
+        throw Error('Expected {component, props} with plain values for part '+name)
+    }else if(!word(selector))throw Error('Expected a CSS selector'+(react?' or a component':'')+' for part '+name)
   }
   function expand(value:unknown,where:string):unknown{
     if(typeof value==='string'&&value.startsWith('$')){
@@ -92,7 +99,7 @@ const screenName=(s:Screen)=>s.title
 // One wrong stylesheet line breaks many states. Report it once, with the shortest way to see it.
 export function uiReport(spec:UISpec,screens:Screen[],results:RuleResult[][]){
   const passed:string[]=[],unexercised:string[]=[]
-  const failed:{rule:string;note?:string;at:string;text?:string;property?:string;to?:string;actual:string|number;expected:unknown;screens:string[];states:number;steps?:Screen['steps']}[]=[]
+  const failed:({rule:string;note?:string;property?:string;to?:string;actual:string|number;expected:unknown;screens:string[];states:number;steps?:Screen['steps']}&Spot)[]=[]
   spec.rules.forEach((rule,r)=>{
     const applies=screens.map((s,i)=>i).filter(i=>(!rule.on||rule.on.includes(screens[i].title))&&!rule.except?.includes(screens[i].title))
     if(!applies.some(i=>results[i][r].matched)){unexercised.push(rule.id);return}
@@ -111,7 +118,7 @@ export function uiReport(spec:UISpec,screens:Screen[],results:RuleResult[][]){
     if(!misses.length){passed.push(rule.id);return}
     const groups=new Map<string,typeof failed[number]&{seen:Set<number>}>()
     for(const {i,miss} of misses){
-      const id=JSON.stringify([miss.at,miss.property,miss.to,miss.actual])
+      const id=JSON.stringify([miss.source??miss.at,miss.property,miss.to,miss.actual])
       let group=groups.get(id)
       if(!group)groups.set(id,group={rule:rule.id,...(rule.note?{note:rule.note}:{}),...miss,screens:[],states:0,
         ...(screens[i].steps?{steps:screens[i].steps}:{}),seen:new Set()})
@@ -125,15 +132,21 @@ export function uiReport(spec:UISpec,screens:Screen[],results:RuleResult[][]){
 
 // Drafts a ui.json from what most screens already do, and lists what differs from it.
 export function suggest(screens:Screen[],facts:Fact[][]){
-  type Role={tag:string;classes:string[]}
-  const id=(r:Role)=>[r.tag,...r.classes].join('.')
+  const id=(r:Role)=>r.part?[r.part.component,...Object.entries(r.part.props??{}).map(([k,v])=>k+'='+v)].join(' '):[r.tag,...r.classes].join('.')
   const roles=new Map<string,Role>()
-  for(const f of facts.flat())roles.set(id(f),{tag:f.tag,classes:f.classes})
+  for(const f of facts.flat())roles.set(id(f),{tag:f.tag,classes:f.classes,part:f.part})
   const escape=(name:string)=>'.'+name.replace(/^\d/,d=>'\\3'+d+' ').replace(/[^\w\- \\\u0080-\uffff]/g,'\\$&')
-  const parts:Record<string,string>={}
+  const parts:Record<string,string|ComponentPart>={}
   for(const [name,r] of roles){
+    if(r.part){
+      // A plain <Button> and <Button variant="quiet"> are different parts.
+      const props={...r.part.props}
+      for(const o of roles.values())if(o.part?.component===r.part.component)for(const k of Object.keys(o.part.props??{}))props[k]??=null
+      parts[name]={component:r.part.component,...(Object.keys(props).length?{props}:{})}
+      continue
+    }
     // Keep button.quiet out of button.
-    const extra=new Set([...roles.values()].filter(o=>o.tag===r.tag&&o.classes.length>r.classes.length&&r.classes.every(c=>o.classes.includes(c)))
+    const extra=new Set([...roles.values()].filter(o=>!o.part&&o.tag===r.tag&&o.classes.length>r.classes.length&&r.classes.every(c=>o.classes.includes(c)))
       .flatMap(o=>o.classes.filter(c=>!r.classes.includes(c))))
     parts[name]=r.tag+r.classes.map(escape).join('')+[...extra].map(c=>':not('+escape(c)+')').join('')
   }
@@ -142,7 +155,7 @@ export function suggest(screens:Screen[],facts:Fact[][]){
   const add=(key:string[],s:Seen)=>{const k=JSON.stringify(key);seen.set(k,[...(seen.get(k)??[]),s])}
   const once=new Set<string>()
   facts.forEach((list,i)=>{for(const f of list){
-    const where={screen:screens[i].title,at:f.at,...(f.text?{text:f.text}:{})}
+    const where={screen:screens[i].title,at:f.at,...(f.text?{text:f.text}:{}),...(f.source?{source:f.source}:{})}
     const put=(key:string[],value:string|number)=>{
       const mark=JSON.stringify([key,where.screen,f.at,value])
       if(!once.has(mark)){once.add(mark);add(key,{...where,value})}
@@ -171,7 +184,7 @@ export function suggest(screens:Screen[],facts:Fact[][]){
     for(const s of list)if(s.value!==value)odd.set(s.value,[...(odd.get(s.value)??[]),s])
     for(const [actual,[first,...more]] of odd)outliers.push({part,...(kind==='gap'?{to:other}:{property:other}),
       usual:value,agree:support.size+' of '+total+' screens',actual,screens:[...new Set([first,...more].map(s=>s.screen))],
-      at:first.at,...(first.text?{text:first.text}:{})})
+      at:first.at,...(first.text?{text:first.text}:{}),...(first.source?{source:first.source}:{})})
   }
   for(const [part,is] of styles)rules.push({id:part+' style',style:part,is})
   for(const [left,names] of lefts)if(names.length>1){
@@ -181,17 +194,42 @@ export function suggest(screens:Screen[],facts:Fact[][]){
   return {spec:{parts:Object.fromEntries(Object.entries(parts).filter(([name])=>used.has(name))),rules},outliers}
 }
 
-export async function ui(root:string,project:string,urls:string[],options:{limit?:string;strict:boolean;suggest:boolean}){
+// Frames point into served code. Replace them with the file and line a person can open.
+export async function locate(pages:unknown[]){
+  const find=locator(),spots=(pages as (RuleResult|Fact)[][]).flat().flatMap((r):Spot[]=>'misses' in r?[...r.misses,...r.values]:[r])
+  await Promise.all(spots.map(async spot=>{
+    if(!spot.source)return
+    const source=await find(spot.source)
+    if(source)spot.source=source
+    else delete spot.source
+  }))
+}
+export function reactHint(pages:{production:boolean;missing:string[]}[]){
+  const missing=pages[0].missing.filter((name,i,all)=>all.indexOf(name)===i&&pages.every(p=>p.missing.includes(name)))
+  if(!missing.length)return {}
+  return {missing,hint:pages.some(p=>p.production)?'This is a production build, which can shorten component names. Register these components, or use a development build.':
+    'No component with these names was rendered. Check the names, or register the components.'}
+}
+export function explain(failed:ReturnType<typeof uiReport>['failed']){
+  const size=(v:unknown)=>typeof v==='number'?String(v):[v].flat().join(' or ')
+  return failed.map(f=>'- '+f.rule+': '+(f.component??f.at)+(f.text?' "'+f.text+'"':'')+(f.source?' at '+f.source:'')+
+    (f.property?' has '+f.property+' '+f.actual+', expected '+size(f.expected):f.to?' is '+f.actual+'px from '+f.to+', expected '+size(f.expected)+'px':
+      ' is '+f.actual+', expected '+size(f.expected))+(f.note?' ('+f.note+')':'')).join('\n')
+}
+
+export async function ui(root:string,project:string,urls:string[],options:{react?:boolean;limit?:string;strict:boolean;suggest:boolean}){
   const path=join(project,'ui.json')
-  if(!options.suggest&&!existsSync(path))throw Error('No ui.json in '+project+'. Draft one with laguna ui --suggest')
-  const file=existsSync(path)?uiSpec(path):undefined
+  if(!options.suggest&&!existsSync(path))throw Error('No ui.json in '+project+'. Draft one with laguna '+(options.react?'react':'ui')+' --suggest')
+  const file=existsSync(path)?uiSpec(path,options.react):undefined
   const limit=Number(options.limit??500)
   if(!Number.isSafeInteger(limit)||limit<1)throw Error('Expected a positive state limit')
   for(const url of urls)if(!/^https?:$/.test(URL.canParse(url)?new URL(url).protocol:''))throw Error('Expected an http or https page, got '+url)
+  if(options.react&&!urls.length)throw Error('Provide the pages of a running React app: laguna react URL...')
   let screens:Screen[],complete=true,name:string|undefined,work:(browser:NonNullable<Awaited<ReturnType<typeof openBrowser>>>)=>Promise<unknown[]>
+  let extra={}
   const wanted=options.suggest?null:{parts:file!.parts,rules:file!.rules}
   if(urls.length){
-    screens=urls.map(url=>({title:url}))
+    screens=urls.map(url=>({title:options.react?new URL(url).pathname+new URL(url).search:url}))
     work=async browser=>{
       const found:unknown[]=[]
       let next=0
@@ -199,10 +237,15 @@ export async function ui(root:string,project:string,urls:string[],options:{limit
       await Promise.all(Array.from({length:Math.min(4,urls.length)},async()=>{
         while(next<urls.length){
           const i=next++
-          found[i]=await browser.page(urls[i],resolveViewport(file?.viewport??'desktop'),wanted)
+          found[i]=await browser.page(urls[i],resolveViewport(file?.viewport??'desktop'),wanted,options.react)
         }
       }))
-      return found
+      const pages=found as {found:unknown;react?:Parameters<typeof reactHint>[0][number]}[]
+      if(options.react){
+        await locate(pages.map(p=>p.found))
+        extra=reactHint(pages.map(p=>p.react!))
+      }
+      return pages.map(p=>p.found)
     }
   }else{
     const code=sources(project),spec:Prototype=(await import(moduleURL(code.model))).default
@@ -228,6 +271,6 @@ export async function ui(root:string,project:string,urls:string[],options:{limit
     const measured={...(name?{name}:{}),[urls.length?'pages':'states']:screens.length,screens:new Set(screens.map(s=>s.title)).size,complete}
     if(options.suggest)return {...measured,...suggest(screens,results as Fact[][])}
     const report=uiReport(file!,screens,results as RuleResult[][])
-    return {...measured,...report,status:report.failed.length?'failed':report.unexercised.length||!complete?'inconclusive':'passed'}
+    return {...measured,...report,...extra,status:report.failed.length?'failed':report.unexercised.length||!complete?'inconclusive':'passed'}
   }finally{await browser.close()}
 }

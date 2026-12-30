@@ -38,6 +38,7 @@ laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna gaps [--strict] [--limit STATES] [--synth] | explain GAP-ID [--limit STATES] [--synth]
 laguna check [--gaps] [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
 laguna ui [URL...] [--strict] [--limit STATES] | ui --suggest [URL...]  (rendered layout and style against ui.json)
+laguna react URL... [--strict] [--suggest]  (a running React app against ui.json, by component)
 laguna baseline save [--replace] [--limit STATES]
 laguna diff [--against REF] [--strict]
 laguna requirements | coverage [--strict] [--limit STATES] [--synth]
@@ -62,8 +63,8 @@ async function main(){
       throw Error('Use laguna native DIR [--strict] [--conformance]')
     return print(writeNative(root,arg,call.flags.strict,call.flags.conformance))
   }
-  if(cmd==='ui'){
-    const report=await ui(root,project,rest,{limit:call.limit,strict:call.flags.strict,suggest:call.flags.suggest})
+  if(cmd==='ui'||cmd==='react'){
+    const report=await ui(root,project,rest,{limit:call.limit,strict:call.flags.strict,suggest:call.flags.suggest,react:cmd==='react'})
     print(report)
     if('status' in report&&(report.status==='failed'||call.flags.strict&&report.status!=='passed'))process.exitCode=1
     return
