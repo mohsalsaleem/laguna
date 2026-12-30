@@ -30,3 +30,14 @@ test('skill examples include runnable scenarios and useful failures', () => {
   assert.throws(() => check(library,{},cases), /render/)
   assert.throws(() => check(library,view,[{...cases[0],steps:[{action:'cancel'}]}]), /step 1/)
 })
+
+test('an installed skill carries every module its runtime loads', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'laguna-skill-'))
+  t.after(() => rmSync(dir, { recursive:true, force:true }))
+  execFileSync(process.execPath, [join(process.cwd(),'cli.js'), 'skill', 'claude'], { cwd:dir, stdio:'pipe' })
+  const installed = join(dir, '.claude/skills/laguna')
+  assert.match(execFileSync(process.execPath, [join(installed,'cli.js'), 'help'], { encoding:'utf8', stdio:'pipe' }), /laguna ui/)
+  assert(existsSync(join(installed, 'guide/ui.md')))
+  for (const [, name] of readFileSync(join(installed,'dist/cli.js'),'utf8').matchAll(/from '\.\/(\w+\.js)'/g))
+    assert(existsSync(join(installed, 'dist', name)), name)
+})

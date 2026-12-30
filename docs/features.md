@@ -13,6 +13,7 @@ The [reference](reference.md) has the full detail for each feature. This page is
 - [Scenarios](#scenarios)
 - [Rules on every path](#rules-on-every-path)
 - [The rendered-control check](#the-rendered-control-check)
+- [Design rules on the rendered UI](#design-rules-on-the-rendered-ui)
 - [Atlas: journeys nobody wrote](#atlas-journeys-nobody-wrote)
 - [Design questions](#design-questions)
 - [Goals](#goals)
@@ -179,6 +180,34 @@ the coffee starter with its Back button removed:
 
 `check --strict` also fails on skipped browser checks, inconclusive rules, unexercised recovery
 rules, missing requirement evidence and unanswered decisions. Use it in CI.
+
+## Design rules on the rendered UI
+
+A screen can do the right thing and still look wrong. `laguna ui` renders every reachable state
+in headless Chrome, measures it, and compares it with the rules in `ui.json`. Encore's says the
+line under a title sits 8px below it. Change that margin to 12px and every scenario still passes:
+
+```json
+{"rule":"title-lead","note":"The line under a title belongs to it","at":"main > h2","text":"Night Swim · live",
+  "to":"main > p","actual":12,"expected":8,"screens":["Night Swim · live","Choose seats",…],"states":16,"steps":[]}
+```
+
+Rules cover gaps, alignment, allowed tokens, values that must match across screens, and
+components the design system does not know. A product's `ui.json` can extend a shared one.
+
+```sh
+laguna ui                                 # the prototype, every reachable state
+laguna ui --suggest                       # draft rules from what most screens do, list what differs
+laguna ui http://localhost:3000/billing   # a product page, against the same rules
+```
+
+`--suggest` needs no spec. On Pico it reports that dish names are weight 900 while the same bold
+text is 700 on other screens. The [spec format](../skills/laguna/guide/ui.md) is one page.
+
+Measurements use a fixed viewport with animation off, so repeated runs on one machine agree.
+Another machine's fonts can wrap text differently. The rules hold only what they state: `ui`
+does not judge whether a design is good. By default it measures up to 500 states and reports
+`inconclusive` when there are more, so raise `--limit` for a complete run. `check` does not run it.
 
 ## Atlas: journeys nobody wrote
 
@@ -534,7 +563,7 @@ From [BENCHMARKS.md](../BENCHMARKS.md), measured on version 0.5.1 on an Apple M2
 - It explores the inputs it is given or can derive from the model. A complete search is complete
   over those inputs, not over every possible value. Synth only tries values of the kind each field
   already has.
-- Design questions come from the graph's shape. They cannot judge layout, accessibility, wording
+- Design questions come from the graph's shape. They cannot judge layout (state those rules in `ui.json`), accessibility, wording
   or real user behavior.
 - Models run in Node as your user and views run as JavaScript in the browser. Run only prototypes
   you trust, and use made-up data: exports contain the state and inputs.

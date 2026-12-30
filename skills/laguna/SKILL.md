@@ -63,10 +63,11 @@ Do not publish anything externally unless asked.
 
 | Open | When |
 | --- | --- |
-| [guide/simulation.md](guide/simulation.md) | Transitions, outcomes, actors, events and time |
+| [guide/simulation.md](guide/simulation.md) | Transitions, outcomes, actors, time |
 | [guide/kit.md](guide/kit.md) | Writing a view: `ui` helpers, themes, service fixtures |
 | [guide/explore.md](guide/explore.md) | Properties, findings, goals, large models, seeding the map |
-| [guide/agent.md](guide/agent.md) | Scripted branches through `laguna agent`: inspect, preview, apply, capture |
+| [guide/agent.md](guide/agent.md) | `laguna agent`: inspect, preview, apply, capture |
 | [guide/review.md](guide/review.md) | Live approval with `dev`, drafts, proposals, reviewer feedback |
-| [guide/tests.md](guide/tests.md) | Turning journeys into Playwright tests for the real product |
+| [guide/ui.md](guide/ui.md) | UI spacing, alignment, tokens |
+| [guide/tests.md](guide/tests.md) | Journeys as Playwright tests for the product |
 | [guide/formats.md](guide/formats.md) | Desktop workspaces, React and TypeScript projects |

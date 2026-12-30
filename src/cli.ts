@@ -24,10 +24,11 @@ import {addNotes,clearNotes,listNotes,mergeBranches} from './inbox.js'
 import {standalone,sandboxDocument} from './export.js'
 import {gaps,checkGaps} from './gaps.js'
 import {writeNative} from './native.js'
+import {ui} from './ui.js'
 import {writeTests} from './tests.js'
 import {synthesize,withSynthesized,type Synthesis} from './synth.js'
 import {start,step,observe,key,checkpoint,extendIndex} from './core.js'
-import {root,project,template,port,cmd,arg,call,type Call} from './args.js'
+import {root,project,template,port,cmd,arg,rest,call,type Call} from './args.js'
 const text=(x:unknown,pretty?:boolean)=>typeof x==='string'?x:JSON.stringify(x,null,pretty?2:undefined)
 const print=(x:unknown)=>console.log(text(x,call.pretty))
 const help=`laguna init DIR [--template ${catalog.map(c=>c.name).join('|')}|react]
@@ -36,6 +37,7 @@ laguna dev [--port 3000]
 laguna agent [REQUEST.json]  (one JSON request per stdin line without a file)
 laguna gaps [--strict] [--limit STATES] [--synth] | explain GAP-ID [--limit STATES] [--synth]
 laguna check [--gaps] [--model] [--strict] [--limit STATES] [--synth] [--affected [--against REF]]
+laguna ui [URL...] [--strict] [--limit STATES] | ui --suggest [URL...]  (rendered layout and style against ui.json)
 laguna baseline save [--replace] [--limit STATES]
 laguna diff [--against REF] [--strict]
 laguna requirements | coverage [--strict] [--limit STATES] [--synth]
@@ -59,6 +61,12 @@ async function main(){
     if(!arg||call.data||Object.entries(call.flags).some(([flag,on])=>on&&!['strict','conformance'].includes(flag)))
       throw Error('Use laguna native DIR [--strict] [--conformance]')
     return print(writeNative(root,arg,call.flags.strict,call.flags.conformance))
+  }
+  if(cmd==='ui'){
+    const report=await ui(root,project,rest,{limit:call.limit,strict:call.flags.strict,suggest:call.flags.suggest})
+    print(report)
+    if('status' in report&&(report.status==='failed'||call.flags.strict&&report.status!=='passed'))process.exitCode=1
+    return
   }
   if(cmd==='skill')return console.log('Installed Laguna in '+skill(arg))
   if(cmd==='init'){

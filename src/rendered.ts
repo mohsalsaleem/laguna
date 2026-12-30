@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import type {Scenario} from './check.js'
 import type {Miss} from './drive.js'
+import type {UISpec} from './measure.js'
 export type ViewReport={passed:number;failed:Miss[]}|{skipped:string}
 export function browserPath(){
   const local=process.env.LOCALAPPDATA??'',programs=process.env.PROGRAMFILES??'C:/Program Files'
@@ -18,21 +19,51 @@ export function browserPath(){
     programs+' (x86)/Microsoft/Edge/Application/msedge.exe'
   ].find(path=>path&&existsSync(path))
 }
-function page(root:string,code:{model:string;view:string},scenarios:Scenario[]){
+const data=(text:string)=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64')
+const page=(script:string)=>`<!doctype html><meta charset="utf-8"><title>Laguna check</title><body><script type="module">
+const fail=e=>window.lagunaResult??={error:String(e?.reason?.message??e?.message??e)}
+addEventListener('error',fail);addEventListener('unhandledrejection',fail)
+try{${script}}catch(e){fail(e)}</script>`
+function drivePage(root:string,code:{model:string;view:string},scenarios:Scenario[]){
   const read=(name:string)=>readFileSync(join(root,'dist',name),'utf8')
-  const data=(text:string)=>'data:text/javascript;base64,'+Buffer.from(text).toString('base64')
   const core=data(read('core.js'))
   const sdk=data(read('sdk.js').replaceAll("'./kits.js'","'"+data(read('kits.js'))+"'"))
   const drive=data(read('drive.js').replaceAll("'./core.js'","'"+core+"'").replaceAll("'./sdk.js'","'"+sdk+"'"))
-  const script=`const fail=e=>window.lagunaResult??={error:String(e?.reason?.message??e?.message??e)}
-addEventListener('error',fail);addEventListener('unhandledrejection',fail)
-try{
+  return page(`
   const [{default:spec},view,{drive}]=await Promise.all([import('${data(code.model)}'),import('${data(code.view)}'),import('${drive}')])
   window.lagunaResult=await drive(spec,view,${JSON.stringify(scenarios).replaceAll('<','\\u003c')})
-}catch(e){fail(e)}`
-  return '<!doctype html><meta charset="utf-8"><title>Laguna check</title><body><script type="module">'+script+'</script>'
+`)
 }
-export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;close:()=>Promise<void>}
+type Size={width:number;height:number}
+// Mounts each state alone and measures it before moving to the next.
+function measurePage(root:string,view:string,states:object[],size:Size,spec:UISpec|null){
+  const read=(name:string)=>readFileSync(join(root,'dist',name),'utf8')
+  const sdk=data(read('sdk.js').replaceAll("'./kits.js'","'"+data(read('kits.js'))+"'"))
+  const json=(value:unknown)=>JSON.stringify(value).replaceAll('<','\\u003c')
+  return page(`
+  const [view,{mount},{inspector,still}]=await Promise.all([import('${data(view)}'),import('${sdk}'),import('${data(read('measure.js'))}')])
+  const spec=${json(spec)},found=[]
+  document.body.style.margin=0
+  const host=document.body.appendChild(document.createElement('div'))
+  Object.assign(host.style,{width:'${size.width}px',height:'${size.height}px'})
+  // Yields a task, so a framework that renders after mount has finished.
+  const pause=()=>new Promise(done=>{const c=new MessageChannel();c.port1.onmessage=()=>{c.port1.close();done()};c.port2.postMessage(0)})
+  let quiet=false
+  for(const state of ${json(states)}){
+    try{
+      mount(host,view,state,()=>{})
+      if(!quiet){still(host.shadowRoot);quiet=true}
+      await pause();await pause()
+      await document.fonts.ready
+      await Promise.all(Array.from(host.shadowRoot.querySelectorAll('img'),i=>i.decode().catch(()=>{})))
+    }catch(e){throw Error('The view failed to render '+state.title+': '+e.message)}
+    const look=inspector(host.shadowRoot)
+    found.push(spec?look.measure(spec):look.facts())
+  }
+  window.lagunaResult={found}
+`)
+}
+export interface Browser {alive:boolean;drive:(code:{model:string;view:string},scenarios:Scenario[])=>Promise<ViewReport>;screens:(view:string,states:object[],size:Size,spec:UISpec|null)=>Promise<unknown[]>;page:(url:string,size:Size,spec:UISpec|null)=>Promise<unknown>;close:()=>Promise<void>}
 // One browser can check many times. A long-running server keeps it open between checks.
 export async function openBrowser(root:string):Promise<Browser|undefined>{
   const bin=browserPath()
@@ -76,30 +107,70 @@ export async function openBrowser(root:string):Promise<Browser|undefined>{
     waiting.set(++next,{done,fail})
     socket!.send(JSON.stringify({id:next,method,params,sessionId}))
   })
-  async function drive(code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
+  const poll='new Promise(done=>{const t=setInterval(()=>{if(window.lagunaResult){clearInterval(t);done(window.lagunaResult)}},10)})'
+  async function visit(content:{html:string}|{url:string},expression:string,size?:Size){
     const {targetId}=await send('Target.createTarget',{url:'about:blank'})
     const expire=setTimeout(()=>void send('Target.closeTarget',{targetId}).catch(()=>{}),60000)
     try{
       const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true})
-      // The check page is self-contained. Load it into this fresh target
-      // without a temporary file or a race with navigation.
-      const {frameTree}=await send('Page.getFrameTree',{},sessionId)
-      await send('Page.setDocumentContent',{frameId:frameTree.frame.id,html:page(root,code,scenarios)},sessionId)
-      const expression='new Promise(done=>{const t=setInterval(()=>{if(window.lagunaResult){clearInterval(t);done(window.lagunaResult)}},10)})'
+      if(size){
+        await send('Emulation.setDeviceMetricsOverride',{...size,deviceScaleFactor:1,mobile:false},sessionId)
+        await send('Emulation.setScrollbarsHidden',{hidden:true},sessionId)
+      }
+      if('url' in content){
+        const {errorText}=await send('Page.navigate',{url:content.url},sessionId)
+        if(errorText)throw Error('Could not open '+content.url+': '+errorText)
+      }else{
+        // The check page is self-contained. Load it into this fresh target
+        // without a temporary file or a race with navigation.
+        const {frameTree}=await send('Page.getFrameTree',{},sessionId)
+        await send('Page.setDocumentContent',{frameId:frameTree.frame.id,html:content.html},sessionId)
+      }
       let reply
       for(let tries=0;;tries++){
         try{reply=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId);break}
         catch(e){if(tries>=3||!/context|navigat/i.test((e as Error).message))throw e}
       }
+      if(reply.exceptionDetails){
+        const {exception,text}=reply.exceptionDetails
+        throw Error((exception?.description?.split('\n')[0]??text).replace(/^Error: /,''))
+      }
       const result=reply.result?.value
-      if(!result||result.error)throw Error('View check failed to start: '+(result?.error??reply.exceptionDetails?.text??'no result'))
-      return {passed:result.passed.length,failed:result.failed}
+      if(!result||result.error)throw Error('View check failed to start: '+(result?.error??'no result'))
+      return result
     }finally{
       clearTimeout(expire)
       await send('Target.closeTarget',{targetId}).catch(()=>{})
     }
   }
-  return {drive,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
+  async function drive(code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{
+    const result=await visit({html:drivePage(root,code,scenarios)},poll)
+    return {passed:result.passed.length,failed:result.failed}
+  }
+  const screens=async(view:string,states:object[],size:Size,spec:UISpec|null)=>
+    (await visit({html:measurePage(root,view,states,size,spec)},poll,size)).found
+  // Product code stays untouched. The measuring code is evaluated in the loaded page.
+  const measurePageAt=async(url:string,size:Size,spec:UISpec|null)=>{
+    const source=readFileSync(join(root,'dist/measure.js'),'utf8').replaceAll('export function','function')
+    return (await visit({url},`(async()=>{${source}
+      if(document.readyState!=='complete')await new Promise(done=>addEventListener('load',done,{once:true}))
+      const status=performance.getEntriesByType('navigation')[0]?.responseStatus
+      if(status>=400)throw Error('The page answered '+status+' at '+location.href)
+      still(document)
+      // Wait for client rendering to go quiet.
+      await new Promise(done=>{
+        const finish=()=>{watch.disconnect();clearTimeout(cap);done()}
+        let quiet=setTimeout(finish,250)
+        const cap=setTimeout(finish,5000)
+        const watch=new MutationObserver(()=>{clearTimeout(quiet);quiet=setTimeout(finish,250)})
+        watch.observe(document,{subtree:true,childList:true,attributes:true,characterData:true})
+      })
+      await document.fonts.ready
+      const spec=${JSON.stringify(spec)},look=inspector(document)
+      return {found:spec?look.measure(spec):look.facts()}
+    })()`,size)).found
+  }
+  return {drive,screens,page:measurePageAt,close,get alive(){return chrome.exitCode===null&&chrome.signalCode===null}}
 }
 export const skipped:ViewReport={skipped:'No Chrome, Chromium or Edge found. Set CHROME_BIN to check the rendered view.'}
 export async function driveView(root:string,code:{model:string;view:string},scenarios:Scenario[]):Promise<ViewReport>{

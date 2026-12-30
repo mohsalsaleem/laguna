@@ -11,7 +11,7 @@ function option(name:string,fallback?:string) {
   return args.splice(i,2)[1]
 }
 const explicitProject=option('project')
-export const project=resolve(explicitProject??((existsSync('model.js')||existsSync('model.ts'))?'.':join(root,'sample')))
+export const project=resolve(explicitProject??(['model.js','model.ts','ui.json'].some(name=>existsSync(name))?'.':join(root,'sample')))
 export const template=option('template','starter')
 const itemName=option('name')
 const from=option('from')
@@ -26,9 +26,10 @@ function flag(name:string){
   if(i>=0)args.splice(i,1)
   return i>=0
 }
-const flags={gaps:flag('gaps'),conformance:flag('conformance'),affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests'),synth:flag('synth')}
+const flags={gaps:flag('gaps'),conformance:flag('conformance'),affected:flag('affected'),replace:flag('replace'),strict:flag('strict'),fork:flag('fork'),all:flag('all'),dry:flag('dry'),model:flag('model'),raw:flag('raw'),sandbox:flag('sandbox'),tests:flag('tests'),synth:flag('synth'),suggest:flag('suggest')}
 export const port=Number(option('port',process.env.PORT??'3000'))
 export const [cmd,arg,data]=args
+export const rest=args.slice(1)
 // Everything a command needs, so a running dev server can run it for another process.
 export interface Call {
   cmd:string;against?:string;actor?:string;arg?:string;data?:string;from?:string;name?:string;limit?:string;goal?:string;diff?:string;seconds?:string

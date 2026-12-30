@@ -1,0 +1,27 @@
+{
+  "tokens": {
+    "type": [11, 13, 15, 22, 30],
+    "ink": ["#f4efe6", "#b9b2c6", "#f2b84b", "#1b1424", "#ff8b7a"]
+  },
+  "parts": {
+    "title": "h2",
+    "lead": "h2 + p",
+    "button": "button",
+    "primary": "button:not(.quiet)",
+    "quiet": "button.quiet",
+    "label": "label",
+    "field": "input, select"
+  },
+  "rules": [
+    {"id": "title-lead", "gap": ["title", "lead"], "is": 8, "note": "The line under a title belongs to it"},
+    {"id": "stacked-buttons", "gap": ["primary", "quiet"], "is": 10},
+    {"id": "label-field", "gap": ["field", "label"], "is": 12},
+    {"id": "left-edge", "align": ["title", "lead", "primary", "quiet", "label", "field"], "edge": "left"},
+    {"id": "right-edge", "align": ["primary", "quiet", "field"], "edge": "right"},
+    {"id": "button-size", "style": "primary", "is": {"height": 47, "border-radius": 999, "font-weight": 700}},
+    {"id": "buttons-match", "same": "quiet", "of": ["height", "border-radius", "font-size"]},
+    {"id": "type-scale", "style": "@text", "is": {"font-size": "$type"}},
+    {"id": "text-colors", "style": "@text", "is": {"color": "$ink"}},
+    {"id": "known-buttons", "known": "button", "as": ["primary", "quiet"]}
+  ]
+}
